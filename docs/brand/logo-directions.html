@@ -1,0 +1,278 @@
+<title>Sigstack Logo Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one row per direction; each row shows the mark on light + dark tiles, at icon sizes, and as a lockup. */
+:root {
+  --bg: #f7f6f1;
+  --surface: #fefdf4;
+  --fg: #171717;
+  --muted: #5f5f5a;
+  --border: #e4e3dc;
+  --accent-text: #9a5a00;
+  /* brand pair */
+  --orange: #ff9602;
+  --lime: #92ff33;
+  --lime-deep: #4f9a0c;   /* lime adjusted to read on light grounds */
+  --ink: #171717;
+  --paper: #fefdf4;
+  --font: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0d0d; --surface: #171717; --fg: #fefdf4; --muted: #a8a8a2; --border: #2a2a2a; --accent-text: #ffb84d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0d0d; --surface: #171717; --fg: #fefdf4; --muted: #a8a8a2; --border: #2a2a2a; --accent-text: #ffb84d;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.55;
+}
+.wrap {
+  max-width: 72rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 3rem 4rem;
+  display: grid; gap: 3rem;
+}
+header.intro { display: grid; gap: .75rem; max-width: 44rem; }
+.eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.swatches { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.sw { display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.sw i { width: 1.1rem; height: 1.1rem; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+
+/* overview strip */
+.overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.ov { display: grid; gap: .5rem; justify-items: center; text-align: center; }
+.ov .tile { width: 100%; aspect-ratio: 1; max-width: 100%; }
+.ov span { font-size: .85rem; color: var(--muted); }
+.ov b { font-weight: 500; color: var(--fg); display: block; }
+
+/* tiles: each sets the palette the mark draws with */
+.tile { border-radius: 14px; display: grid; place-items: center; border: 1px solid var(--border); }
+.tile svg { width: 58%; height: auto; }
+.tile.light { background: var(--paper); --a: var(--orange); --b: var(--lime-deep); --k: var(--ink); --cut: var(--paper); }
+.tile.dark  { background: var(--ink);   --a: var(--orange); --b: var(--lime);      --k: var(--ink); --cut: var(--ink); border-color: #2a2a2a; }
+
+/* concept rows */
+.concept { display: grid; gap: 1.25rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.concept-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
+.concept-head h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }
+.tag { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; padding: .2rem .5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.tag.pick { border-color: var(--orange); color: var(--accent-text); }
+.concept-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.stage { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.stage .tile { aspect-ratio: 1; }
+.notes { display: grid; gap: 1rem; min-width: 0; }
+.notes p { margin: 0; max-width: 60ch; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: .92rem; }
+.pc h3 { margin: 0 0 .25rem; font-size: .72rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.pc ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+
+/* small sizes + lockups */
+.sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.size { display: grid; gap: .35rem; justify-items: center; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.fav { border-radius: 22%; background: var(--ink); display: grid; place-items: center; --a: var(--orange); --b: var(--lime); --k: var(--ink); --cut: var(--ink); }
+.fav svg { width: 78%; height: 78%; }
+.lockups { display: grid; gap: .75rem; }
+.lockup { display: flex; align-items: center; gap: .6rem; padding: .9rem 1.1rem; border-radius: 12px; font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; }
+.lockup svg { width: 2.1rem; height: 2.1rem; flex: none; }
+.lockup.light { background: var(--paper); color: var(--ink); border: 1px solid var(--border); --a: var(--orange); --b: var(--lime-deep); --k: var(--ink); --cut: var(--paper); }
+.lockup.dark  { background: var(--ink); color: var(--paper); --a: var(--orange); --b: var(--lime); --k: var(--ink); --cut: var(--ink); }
+
+footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
+footer.next h2 { margin: 0; font-size: 1.25rem; }
+footer.next p { margin: 0; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .concept-body { grid-template-columns: 1fr; }
+  .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .pc { grid-template-columns: 1fr; }
+}
+</style>
+
+<!-- Mark definitions. Colors come from the context: --a orange, --b lime, --k ink, --cut background. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 1. Stacked bubbles -->
+    <symbol id="m1" viewBox="0 0 64 64">
+      <rect x="4" y="8" width="40" height="26" rx="9" fill="var(--b)"/>
+      <path d="M10 31 L9 41 L19 33 Z" fill="var(--b)"/>
+      <g stroke="var(--cut)" stroke-width="3.5" stroke-linejoin="round">
+        <rect x="20" y="26" width="40" height="27" rx="9" fill="var(--a)"/>
+      </g>
+      <path d="M54 50 L56 60 L45 52 Z" fill="var(--a)"/>
+      <rect x="27" y="33.5" width="20" height="3.6" rx="1.8" fill="var(--k)"/>
+      <rect x="27" y="41.5" width="26" height="3.6" rx="1.8" fill="var(--k)"/>
+    </symbol>
+
+    <!-- 2. Waveform into text -->
+    <symbol id="m2" viewBox="0 0 64 64">
+      <rect x="3"  y="25" width="6" height="14" rx="3" fill="var(--a)"/>
+      <rect x="12" y="15" width="6" height="34" rx="3" fill="var(--a)"/>
+      <rect x="21" y="9"  width="6" height="46" rx="3" fill="var(--a)"/>
+      <rect x="30" y="21" width="6" height="22" rx="3" fill="var(--a)"/>
+      <rect x="40" y="19" width="21" height="6" rx="3" fill="var(--b)"/>
+      <rect x="40" y="29" width="15" height="6" rx="3" fill="var(--b)"/>
+      <rect x="40" y="39" width="19" height="6" rx="3" fill="var(--b)"/>
+    </symbol>
+
+    <!-- 3. Sealed stack -->
+    <symbol id="m3" viewBox="0 0 64 64">
+      <rect x="10" y="6"  width="44" height="10" rx="5" fill="var(--b)"/>
+      <rect x="4"  y="21" width="56" height="22" rx="7" fill="var(--a)"/>
+      <circle cx="32" cy="29.5" r="3.6" fill="var(--k)"/>
+      <path d="M30.4 31 h3.2 l1 6.5 h-5.2 Z" fill="var(--k)"/>
+      <rect x="10" y="48" width="44" height="10" rx="5" fill="var(--b)"/>
+    </symbol>
+
+    <!-- 4. Bar S monogram -->
+    <symbol id="m4" viewBox="0 0 64 64">
+      <path d="M52 12 H24 A10 10 0 0 0 24 32 H26" fill="none" stroke="var(--a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M38 32 H40 A10 10 0 0 1 40 52 H12" fill="none" stroke="var(--b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Sigstack · brand exploration · round 1</span>
+    <h1>Four logo directions</h1>
+    <p>First sketches for the Sigstack mark, each drawn in the site's two accent colours. Every direction is shown on the light and dark site backgrounds, at browser-tab size, and next to the wordmark. Lime is deepened on light backgrounds so it stays readable.</p>
+    <div class="swatches">
+      <span class="sw"><i style="background:#ff9602"></i>orange #ff9602</span>
+      <span class="sw"><i style="background:#92ff33"></i>lime #92ff33</span>
+      <span class="sw"><i style="background:#4f9a0c"></i>lime on light #4f9a0c</span>
+      <span class="sw"><i style="background:#171717"></i>ink #171717</span>
+    </div>
+  </header>
+
+  <section class="overview" aria-label="All four marks">
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Stacked bubbles mark"><use href="#m1"/></svg></div><span><b>1 · Stacked bubbles</b>chat</span></div>
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Waveform into text mark"><use href="#m2"/></svg></div><span><b>2 · Waveform to text</b>transcription</span></div>
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Sealed stack mark"><use href="#m3"/></svg></div><span><b>3 · Sealed stack</b>privacy</span></div>
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Bar S monogram mark"><use href="#m4"/></svg></div><span><b>4 · Bar S</b>name</span></div>
+  </section>
+
+  <!-- 1 -->
+  <section class="concept">
+    <div class="concept-head"><h2>1 · Stacked bubbles</h2><span class="tag">chat + stack</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>Two messages stacked like cards. The lime one is what someone said, and the orange one in front, with lines of text, is what Sigstack posts back: a translation or a transcript.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Reads as messaging at once</li><li>Two colours map to two speakers or languages</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Bubble marks are common</li><li>Text lines fade at 16px</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m1"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m1"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="concept">
+    <div class="concept-head"><h2>2 · Waveform to text</h2><span class="tag">voice notes</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>A voice note in orange, read left to right, turns into lime lines of text. It shows the transcription feature exactly, and the text lines double as a stack.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Explains the product in one glance</li><li>Simple geometry, holds up small</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Says nothing about translation or privacy</li><li>Could read as a generic audio app</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m2"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m2"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="concept">
+    <div class="concept-head"><h2>3 · Sealed stack</h2><span class="tag">enclave</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>Message in on top, message out below, and the locked orange block in the middle where Sigstack runs. Nobody, including the operator, can open that block.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Puts the privacy promise first</li><li>Strong silhouette at every size</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Keyhole is a familiar security symbol</li><li>Needs the name beside it to say "chat"</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m3"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m3"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="concept">
+    <div class="concept-head"><h2>4 · Bar S</h2><span class="tag pick">recommended</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>An S drawn as three stacked bars. It splits in the middle: the orange half hands off to the lime half, like one language passing to another. It's the name, a stack, and lines of text in one shape.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Clearest at 16px</li><li>Owns the letter, clear of Signal's mark</li><li>Pairs cleanly with the wordmark</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Abstract; the story needs telling once</li><li>Letter monograms are a crowded space</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="next">
+    <h2>Next round</h2>
+    <p>Pick one, or name parts to combine (for example the Bar S with the waveform's left edge). The chosen mark gets refined, exported as SVG for light and dark, turned into the favicon and a link-preview image, and wired into the site header and footer.</p>
+  </footer>
+</main>

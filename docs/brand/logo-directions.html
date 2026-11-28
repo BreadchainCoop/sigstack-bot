@@ -87,6 +87,22 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weigh
 .lockup.light { background: var(--paper); color: var(--ink); border: 1px solid var(--border); --a: var(--orange); --b: var(--lime-deep); --k: var(--ink); --cut: var(--paper); }
 .lockup.dark  { background: var(--ink); color: var(--paper); --a: var(--orange); --b: var(--lime); --k: var(--ink); --cut: var(--ink); }
 
+/* palette study */
+.pairs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.pair { display: grid; gap: .6rem; align-content: start; min-width: 0; }
+.pair .duo { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.pair .tile { aspect-ratio: 1; }
+.pair .tile svg { width: 62%; }
+.pair h3 { margin: 0; font-size: 1rem; }
+.pair p { margin: 0; font-size: .88rem; color: var(--muted); }
+.pair .row { display: flex; align-items: center; gap: .6rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.pair .chip { width: .9rem; height: .9rem; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+.p-cur  .light { --a: #ff9602; --b: #4f9a0c; } .p-cur  .dark, .p-cur  .fav { --a: #ff9602; --b: #92ff33; }
+.p-ink  .light { --a: #ff9602; --b: #171717; } .p-ink  .dark, .p-ink  .fav { --a: #ff9602; --b: #fefdf4; }
+.p-vio  .light { --a: #ff9602; --b: #4b3bb5; } .p-vio  .dark, .p-vio  .fav { --a: #ff9602; --b: #a99bff; }
+.p-teal .light { --a: #0d6b63; --b: #2fbf9b; } .p-teal .dark, .p-teal .fav { --a: #5fe3c6; --b: #1f9e84; }
+@media (max-width: 760px) { .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
 footer.next h2 { margin: 0; font-size: 1.25rem; }
 footer.next p { margin: 0; color: var(--muted); }
@@ -267,6 +283,33 @@ footer.next p { margin: 0; color: var(--muted); }
           <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
           <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal">
+    <div class="concept-head"><h2 id="pal">Bar S · colour pairs for privacy</h2><span class="tag">round 2</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Orange and lime read as energetic and a little crypto. Privacy tools tend toward calmer, darker pairs. Blue is left out on purpose, since it is Signal's colour.</p>
+    <div class="pairs">
+      <div class="pair p-cur">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Orange + lime</h3><p>Current site colours. Friendly and loud; says energy more than safety.</p>
+      </div>
+      <div class="pair p-ink">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Ink + orange</h3><p>One warm accent on black or paper. Quiet and serious; the half in ink flips with the theme.</p>
+      </div>
+      <div class="pair p-vio">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Violet + orange</h3><p>Violet is the colour people know from Tor and Proton. Keeps the site's orange, so only lime changes.</p>
+      </div>
+      <div class="pair p-teal">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Deep teal + mint</h3><p>Calm and secure, like a vault. Means replacing both site accents.</p>
       </div>
     </div>
   </section>

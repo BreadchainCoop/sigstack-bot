@@ -57,4 +57,4 @@ Suggested description:
 > 1:08 Privacy and !verify
 > 1:31 Get started
 
-Suggested tags: Signal translation bot, Signal group chat translation, auto translate group chat, multilingual group chat, voice message transcription, voice to text, private translation, end-to-end encrypted translation.
+Suggested tags: Signal translation bot, Signal group chat translation, auto translate group chat, multilingual group chat, voice message transcription, voice to text, private translation bot, Signal bot.

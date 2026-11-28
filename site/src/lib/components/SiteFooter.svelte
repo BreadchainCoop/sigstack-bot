@@ -2,12 +2,13 @@
 	import type { Pathname } from '$app/types';
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages';
+	import Logo from './Logo.svelte';
 </script>
 
 <footer class="footer">
 	<div class="shell grid">
 		<div>
-			<p class="brand">Sigstack</p>
+			<p class="brand"><Logo size={22} /><span>Sigstack</span></p>
 			<p class="muted">{m.footer_tagline()}</p>
 		</div>
 		<div>
@@ -49,6 +50,9 @@
 	}
 
 	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
 		font-family: var(--font-sans);
 		font-weight: 700;
 		font-size: 1.1rem;

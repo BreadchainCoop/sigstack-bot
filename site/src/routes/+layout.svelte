@@ -4,16 +4,24 @@
 	import SiteFooter from '$lib/components/SiteFooter.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '$lib/assets/logo.svg';
 
 	let { children } = $props();
+
+	/** Absolute URL: link-preview crawlers do not resolve relative paths. */
+	const ogImage = 'https://breadchaincoop.github.io/sigstack-bot/sigstack/og.png';
 
 	const locale = $derived(getLocale());
 	const showStubNote = $derived(locale === 'es' || locale === 'fr');
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={favicon} type="image/svg+xml" />
+	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content={ogImage} />
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 	<link

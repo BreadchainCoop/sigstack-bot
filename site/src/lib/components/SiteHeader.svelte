@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import { appPathname } from '$lib/appPathname';
 	import { toggleTheme, type Theme } from '$lib/theme';
+	import Logo from './Logo.svelte';
 
 	let open = $state(false);
 	let productsOpen = $state(false);
@@ -70,7 +71,9 @@
 
 <header class="header">
 	<div class="shell bar">
-		<a class="brand" href={resolve('/' as Pathname)} onclick={close}>Sigstack</a>
+		<a class="brand" href={resolve('/' as Pathname)} onclick={close}
+			><Logo size={28} /><span>Sigstack</span></a
+		>
 
 		<button
 			type="button"
@@ -224,6 +227,9 @@
 	}
 
 	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 		font-family: var(--font-sans);
 		font-weight: 700;
 		font-size: 1.2rem;

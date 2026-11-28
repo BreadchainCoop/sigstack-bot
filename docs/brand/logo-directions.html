@@ -119,6 +119,18 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weigh
 .bw-sig { --blue: #3a76f0; }
 .bw-mid { --blue: #1c2a6b; }
 @media (max-width: 760px) { .pairs.two { grid-template-columns: 1fr; } }
+.pairs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.tw .tl { background: #ffffff; border-color: var(--border); --a: var(--la); --b: var(--lb); }
+.tw .tb, .tw .fav { background: var(--g); border-color: var(--g); --a: var(--da); --b: var(--db); }
+.tw .lockup { background: var(--g); color: #ffffff; --a: var(--da); --b: var(--db); font-size: 1.35rem; }
+.tw-1 { --g: #3a76f0; --la: #3a76f0; --lb: #1c2a6b; --da: #ffffff; --db: #1c2a6b; }
+.tw-2 { --g: #1c2a6b; --la: #1c2a6b; --lb: #4f8cff; --da: #ffffff; --db: #6fa3ff; }
+.tw-3 { --g: #1c2a6b; --la: #3a76f0; --lb: #0fa3b1; --da: #6fa3ff; --db: #3fe0e8; }
+.tw-4 { --g: #3a76f0; --la: #3a76f0; --lb: #8fb4ff; --da: #ffffff; --db: #bcd4ff; }
+.tw-5 { --g: #1c2a6b; --la: #3a76f0; --lb: #6b4fd6; --da: #6fa3ff; --db: #b39dff; }
+.tw-6 { --g: #1c2a6b; --la: #1c2a6b; --lb: #1f9e84; --da: #ffffff; --db: #5fe3c6; }
+@media (max-width: 900px) { .pairs.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .pairs.three { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
@@ -398,6 +410,49 @@ footer.next p { margin: 0; color: var(--muted); }
         <div class="lockup lk1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
         <div class="lockup lk2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
         <h3>Midnight + white</h3><p>Same calm, trustworthy blue family, dark enough that it won't be mistaken for Signal's own icon. Reads as secure and grown-up.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal5">
+    <div class="concept-head"><h2 id="pal5">Bar S · two-tone blues</h2><span class="tag">round 5</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Blue-led pairs that bring back the two-tone handoff. Each is shown on white and on a blue ground, at tab size, and next to the name.</p>
+    <div class="pairs three">
+      <div class="pair tw tw-1">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Signal blue + midnight</h3><p>Bright blue hands off to deep navy. Closest to Signal, with a second tone that makes it its own.</p>
+      </div>
+      <div class="pair tw tw-2">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span class="tag pick">recommended</span></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Midnight + sky</h3><p>Navy leads, a lighter blue follows. Calm and secure, still in the blue family, clearly not Signal's icon.</p>
+      </div>
+      <div class="pair tw tw-4">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>White + ice on Signal blue</h3><p>Soft tone-on-tone. Gentle split, but it sits nearest Signal's own icon.</p>
+      </div>
+      <div class="pair tw tw-3">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Blue + aqua</h3><p>Fresh and techy. The aqua half pops, which makes the handoff easy to see at small sizes.</p>
+      </div>
+      <div class="pair tw tw-5">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Blue + violet</h3><p>Blue for Signal, violet for privacy tools. Close hues, so the split is subtle.</p>
+      </div>
+      <div class="pair tw tw-6">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Navy + mint</h3><p>Navy for trust, mint for "verified". The strongest contrast of the set.</p>
       </div>
     </div>
   </section>

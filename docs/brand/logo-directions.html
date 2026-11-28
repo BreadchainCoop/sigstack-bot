@@ -131,6 +131,20 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weigh
 .tw-6 { --g: #1c2a6b; --la: #1c2a6b; --lb: #1f9e84; --da: #ffffff; --db: #5fe3c6; }
 @media (max-width: 900px) { .pairs.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .pairs.three { grid-template-columns: 1fr; } }
+/* fixed-colour candidate: same two colours on every ground */
+.fixed { --a: #3a76f0; --b: #0fa3b1; --k: #171717; --cut: transparent; }
+.fixed .tile, .fixed .fav { --a: #3a76f0; --b: #0fa3b1; }
+.grounds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
+.ground { display: grid; gap: .4rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); min-width: 0; }
+.ground .tile { aspect-ratio: 1; }
+.ground .tile svg { width: 56%; }
+.ground.avoid .tile { outline: 2px dashed #b42318; outline-offset: 3px; }
+.fixed-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.fixed-row .sizes { gap: 1rem; }
+.fixed .lockup.on-light { background: #ffffff; color: #171717; border: 1px solid var(--border); }
+.fixed .lockup.on-dark { background: #171717; color: #ffffff; }
+.spec { display: flex; flex-wrap: wrap; gap: 1rem; font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+@media (max-width: 760px) { .grounds { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fixed-row { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
@@ -455,6 +469,35 @@ footer.next p { margin: 0; color: var(--muted); }
         <h3>Navy + mint</h3><p>Navy for trust, mint for "verified". The strongest contrast of the set.</p>
       </div>
     </div>
+  </section>
+
+  <section class="concept fixed" aria-labelledby="pal6">
+    <div class="concept-head"><h2 id="pal6">Blue + aqua · fixed colours</h2><span class="tag pick">round 6 · front-runner</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">One pair of colours that never changes. The aqua is set a shade deeper than before so it holds up on white as well as on black. Only the word "Sigstack" swaps between black and white.</p>
+    <div class="spec"><span class="sw"><i style="background:#3a76f0"></i>top · blue #3a76f0</span><span class="sw"><i style="background:#0fa3b1"></i>bottom · aqua #0fa3b1</span></div>
+    <div class="grounds">
+      <div class="ground"><div class="tile" style="background:#ffffff"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>white</div>
+      <div class="ground"><div class="tile" style="background:#fefdf4"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>site paper</div>
+      <div class="ground"><div class="tile" style="background:#e9e8e2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>light grey</div>
+      <div class="ground"><div class="tile" style="background:#171717;border-color:#2a2a2a"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>ink</div>
+      <div class="ground"><div class="tile" style="background:#000000;border-color:#2a2a2a"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>black</div>
+      <div class="ground avoid"><div class="tile" style="background:#1c2a6b;border-color:#1c2a6b"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>navy · avoid</div>
+    </div>
+    <div class="fixed-row">
+      <div class="sizes">
+        <div class="size"><div class="fav" style="width:16px;height:16px;background:#ffffff;border:1px solid var(--border)"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>16</div>
+        <div class="size"><div class="fav" style="width:32px;height:32px;background:#ffffff;border:1px solid var(--border)"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>32</div>
+        <div class="size"><div class="fav" style="width:64px;height:64px;background:#ffffff;border:1px solid var(--border)"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>64 white</div>
+        <div class="size"><div class="fav" style="width:16px;height:16px;background:#171717"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>16</div>
+        <div class="size"><div class="fav" style="width:32px;height:32px;background:#171717"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>32</div>
+        <div class="size"><div class="fav" style="width:64px;height:64px;background:#171717"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>64 ink</div>
+      </div>
+      <div class="lockups">
+        <div class="lockup on-light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <div class="lockup on-dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+      </div>
+    </div>
+    <p style="margin:0;max-width:62ch;color:var(--muted);font-size:.92rem">Works on white, the site's paper, light greys, ink and black. On navy or Signal blue the top half sinks into the background, so keep the logo off blue grounds, or place it on a white or ink tile there.</p>
   </section>
 
   <footer class="next">

@@ -110,6 +110,15 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weigh
 .p-fg .light { --a: #1f5a3a; --b: #b8860b; } .p-fg .dark, .p-fg .fav { --a: #6fcf97; --b: #f2c94c; }
 .p-bs .light { --a: #7a1f3d; --b: #a8865a; } .p-bs .dark, .p-bs .fav { --a: #e07a9a; --b: #e6c99a; }
 .pairs + .pairs { margin-top: .5rem; }
+.pairs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.pairs.two .tile svg { width: 52%; }
+.bw .t1, .bw .fav { background: var(--blue); border-color: var(--blue); --a: #ffffff; --b: #ffffff; }
+.bw .t2 { background: #ffffff; border-color: var(--border); --a: var(--blue); --b: var(--blue); }
+.bw .lk1 { background: var(--blue); color: #ffffff; --a: #ffffff; --b: #ffffff; }
+.bw .lk2 { background: #ffffff; color: var(--blue); border: 1px solid var(--border); --a: var(--blue); --b: var(--blue); }
+.bw-sig { --blue: #3a76f0; }
+.bw-mid { --blue: #1c2a6b; }
+@media (max-width: 760px) { .pairs.two { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
@@ -368,6 +377,27 @@ footer.next p { margin: 0; color: var(--muted); }
         <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
         <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
         <h3>Burgundy + sand</h3><p>Quiet and editorial. Low contrast between the halves, so the split is subtle at 16px.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal4">
+    <div class="concept-head"><h2 id="pal4">Bar S · blue and white</h2><span class="tag">round 4</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Signal's blue with white, shown both ways round, beside a deeper midnight blue for comparison. With one colour plus white, the S is a single colour and the gap in the middle carries the split.</p>
+    <div class="pairs two">
+      <div class="pair bw bw-sig">
+        <div class="duo"><div class="tile t1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile t2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span>#3a76f0 + #ffffff</span></div>
+        <div class="lockup lk1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <div class="lockup lk2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Signal blue + white</h3><p>Instantly says "this is for Signal". Next to the Signal icon on a phone, it reads as part of the same family, which is the appeal and the risk: people may assume Signal makes it, and Signal's trademark policy can object to that.</p>
+      </div>
+      <div class="pair bw bw-mid">
+        <div class="duo"><div class="tile t1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile t2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span>#1c2a6b + #ffffff</span></div>
+        <div class="lockup lk1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <div class="lockup lk2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Midnight + white</h3><p>Same calm, trustworthy blue family, dark enough that it won't be mistaken for Signal's own icon. Reads as secure and grown-up.</p>
       </div>
     </div>
   </section>

@@ -101,6 +101,15 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weigh
 .p-ink  .light { --a: #ff9602; --b: #171717; } .p-ink  .dark, .p-ink  .fav { --a: #ff9602; --b: #fefdf4; }
 .p-vio  .light { --a: #ff9602; --b: #4b3bb5; } .p-vio  .dark, .p-vio  .fav { --a: #ff9602; --b: #a99bff; }
 .p-teal .light { --a: #0d6b63; --b: #2fbf9b; } .p-teal .dark, .p-teal .fav { --a: #5fe3c6; --b: #1f9e84; }
+.p-vm .light { --a: #4b3bb5; --b: #1f9e84; } .p-vm .dark, .p-vm .fav { --a: #a99bff; --b: #5fe3c6; }
+.p-vl .light { --a: #4b3bb5; --b: #4f9a0c; } .p-vl .dark, .p-vl .fav { --a: #a99bff; --b: #92ff33; }
+.p-iv .light { --a: #171717; --b: #5b47d6; } .p-iv .dark, .p-iv .fav { --a: #fefdf4; --b: #a99bff; }
+.p-im .light { --a: #171717; --b: #1f9e84; } .p-im .dark, .p-im .fav { --a: #fefdf4; --b: #5fe3c6; }
+.p-pr .light { --a: #5b2a6e; --b: #d4537e; } .p-pr .dark, .p-pr .fav { --a: #c58be0; --b: #ff8fb1; }
+.p-tl .light { --a: #0d6b63; --b: #7a5fd6; } .p-tl .dark, .p-tl .fav { --a: #5fe3c6; --b: #b9a8ff; }
+.p-fg .light { --a: #1f5a3a; --b: #b8860b; } .p-fg .dark, .p-fg .fav { --a: #6fcf97; --b: #f2c94c; }
+.p-bs .light { --a: #7a1f3d; --b: #a8865a; } .p-bs .dark, .p-bs .fav { --a: #e07a9a; --b: #e6c99a; }
+.pairs + .pairs { margin-top: .5rem; }
 @media (max-width: 760px) { .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
@@ -310,6 +319,55 @@ footer.next p { margin: 0; color: var(--muted); }
         <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
         <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
         <h3>Deep teal + mint</h3><p>Calm and secure, like a vault. Means replacing both site accents.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal3">
+    <div class="concept-head"><h2 id="pal3">Bar S · pairs without orange</h2><span class="tag">round 3</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Eight pairs with no orange. The first colour is the top half of the S, the second is the bottom half. Each colour is a little deeper on light backgrounds and a little brighter on dark so both halves stay readable. Still no blue.</p>
+    <div class="pairs">
+      <div class="pair p-vm">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span class="tag pick">recommended</span></div>
+        <h3>Violet + mint</h3><p>Privacy violet with a calm green that says "safe". Clear contrast between the halves in both themes.</p>
+      </div>
+      <div class="pair p-iv">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Ink + violet</h3><p>The most serious option. One colour does the work; the ink half flips with the theme.</p>
+      </div>
+      <div class="pair p-tl">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Teal + lilac</h3><p>Cool and soft. Feels like a health or wellbeing app as much as a security one.</p>
+      </div>
+      <div class="pair p-vl">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Violet + lime</h3><p>Keeps the site's lime. Loud on dark, a bit clashing on light.</p>
+      </div>
+    </div>
+    <div class="pairs">
+      <div class="pair p-im">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Ink + mint</h3><p>Clean and technical, like a terminal. Mint reads as "verified".</p>
+      </div>
+      <div class="pair p-pr">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Plum + rose</h3><p>Warm and personal. Suits a community or co-op voice more than a security one.</p>
+      </div>
+      <div class="pair p-fg">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Forest + gold</h3><p>Steady and trustworthy, like a bank or a seal. Gold can look dull on light.</p>
+      </div>
+      <div class="pair p-bs">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Burgundy + sand</h3><p>Quiet and editorial. Low contrast between the halves, so the split is subtle at 16px.</p>
       </div>
     </div>
   </section>

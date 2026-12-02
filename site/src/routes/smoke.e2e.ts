@@ -99,7 +99,7 @@ test.describe('smoke', () => {
 	test('privacy page loads trust sections', async ({ page }) => {
 		await page.goto('./privacy/');
 		await expect(page.getByRole('heading', { level: 1, name: 'Privacy and trust' })).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2, name: 'What a TEE is' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'What is a TEE?' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Promise vs proof' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Privacy Policy' }).first()).toBeVisible();
 	});

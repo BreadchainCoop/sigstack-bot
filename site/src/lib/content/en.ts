@@ -72,8 +72,8 @@ export const en: SiteContent = {
 			sections: [
 				{
 					id: 'what-is-a-tee',
-					title: 'What a TEE is',
-					lead: 'A locked region inside the server chip. Code and messages stay encrypted in memory, and the company running the server cannot look inside.'
+					title: 'What is a TEE?',
+					lead: 'A TEE, or Trusted Execution Environment, is a locked region inside the server’s processor. Code and messages inside it stay encrypted in memory by the chip itself, so the company running the server cannot look inside.'
 				},
 				{
 					id: 'how-sigstack',

@@ -50,6 +50,12 @@ export type SiteContent = {
 			lead: string;
 			sections: { id: string; title: string; lead: string }[];
 		};
+		faq: {
+			title: string;
+			lead: string;
+			/** Answers are paragraphs; text inside backticks renders as code. */
+			groups: { id: string; title: string; items: { q: string; a: string[] }[] }[];
+		};
 		getStarted: {
 			title: string;
 			lead: string;

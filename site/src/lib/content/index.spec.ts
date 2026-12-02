@@ -13,6 +13,10 @@ describe('getContent', () => {
 		expect(c.pages.getStarted.hubCommands.length).toBeGreaterThan(0);
 		expect(c.pages.features.title).toBe('Features');
 		expect(c.pages.features.sections).toHaveLength(3);
+		const faq = c.pages.faq.groups.flatMap((g) => g.items.map((i) => i.q));
+		expect(faq).toContain('What is a TEE?');
+		expect(faq).toContain('How does a TEE keep my messages private?');
+		expect(JSON.stringify(c.pages.faq)).not.toMatch(/Phala|NEAR|Whisper|alpha/i);
 		const policy = JSON.stringify(c.legalPrivacy);
 		expect(policy).toContain('contact@bread.coop');
 		expect(policy).not.toMatch(/Phala|NEAR|Whisper/);

@@ -92,6 +92,134 @@ export const en: SiteContent = {
 				}
 			]
 		},
+		faq: {
+			title: 'Frequently asked questions',
+			lead: 'How Sigstack works, what it costs, and how sealed hardware keeps your group’s messages private.',
+			groups: [
+				{
+					id: 'basics',
+					title: 'The basics',
+					items: [
+						{
+							q: 'What is Sigstack?',
+							a: [
+								'Sigstack is a bot you add to a Signal group. It translates messages so people who speak different languages can follow the same conversation, and it turns voice messages into text.',
+								'It runs inside sealed hardware, so the company hosting the server cannot read your messages.'
+							]
+						},
+						{
+							q: 'Is Sigstack a chatbot?',
+							a: [
+								'No. You don’t have conversations with it. It only acts on the features your group turns on: translating messages, running Language Threads and transcribing voice messages. Commands like `!help` show its menus.'
+							]
+						},
+						{
+							q: 'How does the translation work?',
+							a: [
+								'Sigstack sends each message to machine translation and speech-recognition models. Those models also run on sealed hardware, and voice messages have their Signal metadata removed before they are transcribed.',
+								'Machine translation can make mistakes, especially with slang, names and very short messages. For anything important, check with the person who wrote it.'
+							]
+						},
+						{
+							q: 'What’s the difference between in-chat translation and Language Threads?',
+							a: [
+								'In-chat translation keeps everyone in one group. Sigstack replies to each message with a translation, quoting the original. Turn it on for the whole group with `!translate-all-on es en`, or just for your own messages with `!translate-me-on`.',
+								'Language Threads keep your main group as the hub and give each language its own side group. Someone who prefers Spanish sends `!translate-me-thread es`, reads everything in Spanish there, and their replies go back to the main group translated.',
+								'A group uses one or the other, not both. Voice transcription works with either.'
+							]
+						},
+						{
+							q: 'Which languages are supported?',
+							a: [
+								'Language Threads support 32 languages, and in-chat auto-translation supports 30. Send `!list-langs` or `!list-langs-in-chat` in Signal for the current lists, or see the Features page.'
+							]
+						},
+						{
+							q: 'How does voice transcription work?',
+							a: [
+								'It’s off until you turn it on. Send `!transcribe-on` to transcribe every voice message in the group, or quote a single voice message and send `!transcribe`. The text appears as a reply under the voice message.'
+							]
+						}
+					]
+				},
+				{
+					id: 'setup',
+					title: 'Getting set up',
+					items: [
+						{
+							q: 'How do I add Sigstack to my group?',
+							a: [
+								'Subscribe on the Plans page. Send `!link` and your code to Sigstack in a direct message, invite Sigstack to your Signal group, then send `!enable-sigstack` in that group. The Getting started page walks through each step.'
+							]
+						},
+						{
+							q: 'Does everyone in the group need an account or a subscription?',
+							a: [
+								'No. One person subscribes and enables the group, and every member of that group can use every feature. Members don’t install anything or sign up.'
+							]
+						},
+						{
+							q: 'How much does it cost?',
+							a: [
+								'Plans start at $10 a month for up to three groups, or $25 a month for up to ten. See the Plans page for details.'
+							]
+						},
+						{
+							q: 'How do I turn features off or remove Sigstack?',
+							a: [
+								'Send `!translate-all-off`, `!translate-me-off` or `!transcribe-off` to turn a feature off, or `!leave` to leave a Language Thread. You can also remove Sigstack from the group like any other member.'
+							]
+						}
+					]
+				},
+				{
+					id: 'privacy',
+					title: 'Privacy and TEEs',
+					items: [
+						{
+							q: 'What is a TEE?',
+							a: [
+								'A Trusted Execution Environment (TEE) is a locked-off area inside a computer’s processor. Code running inside it works on data in memory that is encrypted by the chip itself.',
+								'Everything outside that area, including the operating system and the company that owns the server, sees only encrypted data. Even someone with full control of the machine cannot read what the TEE is working on.'
+							]
+						},
+						{
+							q: 'How does a TEE keep my messages private?',
+							a: [
+								'Signal messages are end-to-end encrypted, and Sigstack is a member of your group, so it has to decrypt messages to translate them. It only does that inside the TEE.',
+								'That means your messages are readable only in sealed memory, for as long as it takes to translate or transcribe them. The cloud host, people with access to the server, and anyone who breaks into the server see only encrypted data. The translation and transcription models run on sealed hardware too.'
+							]
+						},
+						{
+							q: 'Can the people who run Sigstack read my messages?',
+							a: [
+								'No. Message content is only decrypted inside the TEE, which we cannot look into. We can see technical metadata, such as when messages arrive, how large they are and which Signal accounts are involved, but not what they say.'
+							]
+						},
+						{
+							q: 'How can I check that for myself?',
+							a: [
+								'Send `!verify` followed by any text in a group with Sigstack. It replies with an attestation: a report signed by the processor that proves which code is running inside the TEE. Anyone can check that report against Sigstack’s published, open-source code.',
+								'A privacy policy is a promise. An attestation is evidence you can check.'
+							]
+						},
+						{
+							q: 'Does Sigstack store my messages?',
+							a: [
+								'No. It reads a message, posts the translation or transcript, and doesn’t keep a copy. It does save your settings, such as which features are on and which Language Threads you joined, encrypted, so they survive a restart.'
+							]
+						},
+						{
+							q: 'What are the limits of this protection?',
+							a: [
+								'Everyone in the group sees Sigstack’s replies, just like any other message. A TEE protects data while it is processed. It does not hide metadata such as timing or message size, and it relies on the chip maker’s design being sound. `!verify` proves Sigstack’s own code; the translation service’s hardware is sealed, but its code is not covered by that check.',
+								'The Privacy Policy has the full details.'
+							]
+						}
+					]
+				}
+			]
+		},
 		getStarted: {
 			title: 'Getting started',
 			lead: 'Pay or redeem alpha, link your Signal account, invite Sigstack, then enable each group. Every member in an enabled group gets every feature.',

@@ -19,6 +19,7 @@
 
 	const flatLinks = $derived([
 		{ href: '/privacy', label: m.nav_privacy() },
+		{ href: '/faq', label: m.nav_faq() },
 		{ href: '/plans', label: m.nav_plans() }
 	]);
 

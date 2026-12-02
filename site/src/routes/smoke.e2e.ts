@@ -223,6 +223,22 @@ test.describe('smoke', () => {
 		await expect(page.getByText('contact@bread.coop').first()).toBeVisible();
 	});
 
+	test('faq answers what a TEE is and has no serious a11y violations', async ({ page }) => {
+		await page.goto('./faq/');
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Frequently asked questions' })
+		).toBeVisible();
+		await page.getByText('What is a TEE?', { exact: true }).click();
+		await expect(
+			page.getByText('Trusted Execution Environment (TEE) is a locked-off area', { exact: false })
+		).toBeVisible();
+		const results = await new AxeBuilder({ page }).analyze();
+		const serious = results.violations.filter((v) =>
+			['serious', 'critical'].includes(v.impact ?? '')
+		);
+		expect(serious).toEqual([]);
+	});
+
 	test('privacy page has no serious a11y violations', async ({ page }) => {
 		await page.goto('./privacy/');
 		const results = await new AxeBuilder({ page }).analyze();

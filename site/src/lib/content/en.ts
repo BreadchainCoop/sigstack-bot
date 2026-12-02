@@ -20,7 +20,7 @@ export const en: SiteContent = {
 					title: 'In-chat translation',
 					blurb:
 						'Stay in one bilingual group. The bot quote-replies with the other language in the same thread.',
-					href: '/features#in-chat',
+					href: '/#in-chat',
 					teaserHeading: 'See In-chat Translation',
 					teaserLead: 'One bilingual chat — the bot quote-replies so everyone keeps up in-thread.'
 				},
@@ -29,17 +29,15 @@ export const en: SiteContent = {
 					title: 'Language Threads',
 					blurb:
 						'Multilingual main chat plus one sidecar group per language. Best default for multilingual organizing.',
-					href: '/features#language-threads',
+					href: '/#language-threads',
 					teaserHeading: 'See Language Threads',
-					teaserLead:
-						'Diagrams first — so organizers can picture fan-out before learning commands.',
-					primary: true
+					teaserLead: 'Diagrams first — so organizers can picture fan-out before learning commands.'
 				},
 				{
 					id: 'transcription',
 					title: 'Voice transcription',
 					blurb: 'Turn voice notes into text in-group. Pairs with either translation mode.',
-					href: '/features#transcription',
+					href: '/#transcription',
 					teaserHeading: 'See Voice Transcription',
 					teaserLead: 'Voice notes become text in-group — follow along without needing to listen.'
 				}

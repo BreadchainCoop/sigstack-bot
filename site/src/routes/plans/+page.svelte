@@ -81,7 +81,7 @@
 
 <div class="cta-row plans-cta">
 	<Button href="/get-started">{m.cta_start()}</Button>
-	<Button href="/features" variant="ghost">{m.nav_features()}</Button>
+	<Button href="/#features" variant="ghost">{m.nav_features()}</Button>
 </div>
 
 <style>

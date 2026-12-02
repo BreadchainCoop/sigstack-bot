@@ -22,9 +22,8 @@ test.describe('smoke', () => {
 			page.getByText('Sigstack is a private translation bot for Signal groups', { exact: false })
 		).toBeVisible();
 		await expect(page.getByRole('figure', { name: /Example Signal group chat/ })).toBeVisible();
-		await expect(
-			page.getByRole('heading', { level: 2, name: 'Which mode do you want?' })
-		).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Features' })).toBeVisible();
+		await expect(page.getByText('Recommended', { exact: true })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Features' }).first()).toBeVisible();
 	});
@@ -46,12 +45,16 @@ test.describe('smoke', () => {
 		const nav = page.getByRole('navigation', { name: 'Primary' });
 		await nav.getByRole('button', { name: 'Features menu' }).click();
 		await nav.getByRole('link', { name: 'Language Threads' }).click();
-		await expect(page.getByRole('heading', { level: 2, name: 'Language Threads' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 3, name: 'Language Threads' })).toBeVisible();
 		await expect(page).toHaveURL(/#language-threads/);
+		// Arriving on a feature's anchor expands its details.
+		await expect(page.locator('#language-threads details')).toHaveAttribute('open', '');
 	});
 
 	test('features language catalogs differ between threads and in-chat', async ({ page }) => {
-		await page.goto('./features/');
+		await page.goto('./');
+		await page.locator('#language-threads summary').click();
+		await page.locator('#in-chat summary').click();
 		await expect(
 			page.getByText('Different features, different language lists', { exact: false })
 		).toHaveCount(2);
@@ -87,8 +90,11 @@ test.describe('smoke', () => {
 		expect(serious).toEqual([]);
 	});
 
-	test('features page has no serious a11y violations', async ({ page }) => {
-		await page.goto('./features/');
+	test('features with details open have no serious a11y violations', async ({ page }) => {
+		await page.goto('./');
+		for (const id of ['in-chat', 'language-threads', 'transcription']) {
+			await page.locator(`#${id} summary`).click();
+		}
 		const results = await new AxeBuilder({ page }).analyze();
 		const serious = results.violations.filter((v) =>
 			['serious', 'critical'].includes(v.impact ?? '')
@@ -223,20 +229,27 @@ test.describe('smoke', () => {
 		await expect(page.getByText('contact@bread.coop').first()).toBeVisible();
 	});
 
-	test('faq answers what a TEE is and has no serious a11y violations', async ({ page }) => {
-		await page.goto('./faq/');
+	test('home faq answers what a TEE is', async ({ page }) => {
+		await page.goto('./');
+		const faq = page.locator('#faq');
 		await expect(
-			page.getByRole('heading', { level: 1, name: 'Frequently asked questions' })
+			faq.getByRole('heading', { level: 2, name: 'Frequently asked questions' })
 		).toBeVisible();
-		await page.getByText('What is a TEE?', { exact: true }).click();
+		await faq.getByText('What is a TEE?', { exact: true }).click();
 		await expect(
-			page.getByText('Trusted Execution Environment (TEE) is a locked-off area', { exact: false })
+			faq.getByText('Trusted Execution Environment (TEE) is a locked-off area', { exact: false })
 		).toBeVisible();
-		const results = await new AxeBuilder({ page }).analyze();
-		const serious = results.violations.filter((v) =>
-			['serious', 'critical'].includes(v.impact ?? '')
-		);
-		expect(serious).toEqual([]);
+	});
+
+	test('nav FAQ link jumps to the home faq', async ({ page }) => {
+		await page.goto('./privacy/');
+		await page.setViewportSize({ width: 1200, height: 800 });
+		await page
+			.getByRole('navigation', { name: 'Primary' })
+			.getByRole('link', { name: 'FAQ' })
+			.click();
+		await expect(page).toHaveURL(/#faq$/);
+		await expect(page.locator('#faq')).toBeInViewport();
 	});
 
 	test('privacy page has no serious a11y violations', async ({ page }) => {
@@ -248,11 +261,15 @@ test.describe('smoke', () => {
 		expect(serious).toEqual([]);
 	});
 
-	test('home, features, and privacy have no horizontal overflow at desktop', async ({ page }) => {
+	test('home with features open, and privacy, have no horizontal overflow at desktop', async ({
+		page
+	}) => {
 		await page.setViewportSize({ width: 1200, height: 800 });
 		await page.goto('./');
 		await expectNoHorizontalOverflow(page);
-		await page.goto('./features/');
+		for (const id of ['in-chat', 'language-threads', 'transcription']) {
+			await page.locator(`#${id} summary`).click();
+		}
 		await expectNoHorizontalOverflow(page);
 		await page.goto('./privacy/');
 		await expectNoHorizontalOverflow(page);
@@ -276,7 +293,7 @@ test.describe('smoke mobile', () => {
 		const nav = page.getByRole('navigation', { name: 'Primary' });
 		await expect(nav).toBeVisible();
 		await nav.getByRole('link', { name: 'Language Threads' }).click();
-		await expect(page.getByRole('heading', { level: 2, name: 'Language Threads' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 3, name: 'Language Threads' })).toBeVisible();
 		await expect(page).toHaveURL(/#language-threads/);
 	});
 
@@ -292,11 +309,12 @@ test.describe('smoke mobile', () => {
 		await expect(html).toHaveAttribute('data-theme', next);
 	});
 
-	test('features page shows stacked diagram and command list without overflow', async ({
+	test('home language threads details show stacked diagram and command list without overflow', async ({
 		page
 	}) => {
-		await page.goto('./features/');
-		await expect(page.getByRole('heading', { level: 2, name: 'Language Threads' })).toBeVisible();
+		await page.goto('./');
+		await page.locator('#language-threads summary').click();
+		await expect(page.getByRole('heading', { level: 3, name: 'Language Threads' })).toBeVisible();
 		await expect(page.locator('.layout-narrow')).toBeVisible();
 		await expect(page.locator('.layout-wide')).toBeHidden();
 		await expectNoHorizontalOverflow(page);

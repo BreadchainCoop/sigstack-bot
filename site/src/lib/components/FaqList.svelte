@@ -1,11 +1,7 @@
 <script lang="ts">
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { getContent } from '$lib/content';
-	import Button from '$lib/components/Button.svelte';
-	import * as m from '$lib/paraglide/messages';
+	import type { SiteContent } from '$lib/content/types';
 
-	const { pages, meta } = $derived(getContent(getLocale()));
-	const page = $derived(pages.faq);
+	let { faq }: { faq: SiteContent['pages']['faq'] } = $props();
 
 	/** Split an answer on backticks: odd pieces are commands, shown as code. */
 	const pieces = (text: string) => text.split('`');
@@ -15,7 +11,7 @@
 		JSON.stringify({
 			'@context': 'https://schema.org',
 			'@type': 'FAQPage',
-			mainEntity: page.groups.flatMap((g) =>
+			mainEntity: faq.groups.flatMap((g) =>
 				g.items.map((item) => ({
 					'@type': 'Question',
 					name: item.q,
@@ -29,21 +25,13 @@
 </script>
 
 <svelte:head>
-	<title>{page.title} — {meta.siteName}</title>
-	<meta name="description" content={page.lead} />
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON built from our own content, with < escaped -->
 	{@html jsonLdTag}
 </svelte:head>
 
-<section class="page-stub">
-	<p class="eyebrow">FAQ</p>
-	<h1>{page.title}</h1>
-	<p class="lead">{page.lead}</p>
-</section>
-
-{#each page.groups as group (group.id)}
-	<section class="section faq-group" id={group.id} aria-labelledby="{group.id}-title">
-		<h2 id="{group.id}-title">{group.title}</h2>
+{#each faq.groups as group (group.id)}
+	<div class="faq-group" role="group" aria-labelledby="faq-{group.id}-title">
+		<h3 id="faq-{group.id}-title">{group.title}</h3>
 		<div class="items">
 			{#each group.items as item (item.q)}
 				<details>
@@ -60,17 +48,17 @@
 				</details>
 			{/each}
 		</div>
-	</section>
+	</div>
 {/each}
-
-<div class="cta-row">
-	<Button href="/get-started">{m.cta_start()}</Button>
-	<Button href="/privacy-policy" variant="ghost">Privacy Policy</Button>
-</div>
 
 <style>
 	.faq-group {
 		max-width: 48rem;
+		margin-top: var(--space-6);
+	}
+
+	.faq-group h3 {
+		margin-bottom: var(--space-3);
 	}
 
 	.items {

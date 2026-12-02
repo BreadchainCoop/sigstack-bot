@@ -1,22 +1,35 @@
 <script lang="ts">
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
-	import PathChooser from '$lib/components/PathChooser.svelte';
 	import ChatDemo from '$lib/components/ChatDemo.svelte';
+	import FaqList from '$lib/components/FaqList.svelte';
 	import LanguageThreadsDiagram from '$lib/components/LanguageThreadsDiagram.svelte';
 	import InChatDiagram from '$lib/components/InChatDiagram.svelte';
 	import TranscriptionDiagram from '$lib/components/TranscriptionDiagram.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import * as m from '$lib/paraglide/messages';
+	import { onMount } from 'svelte';
 	import { ShieldCheck, Translate, Microphone } from 'phosphor-svelte';
 
 	const content = $derived(getContent(getLocale()));
 	const { pages, meta } = $derived(content);
 	const page = $derived(pages.home);
 
-	let selectedId = $state('in-chat');
+	/** Short blurb per feature, matched to its section by the anchor in the path's href. */
+	const blurbFor = (id: string) => page.paths.find((p) => p.href.endsWith(`#${id}`))?.blurb ?? '';
 
-	const selectedPath = $derived(page.paths.find((p) => p.id === selectedId) ?? page.paths[0]);
+	let openId = $state('');
+
+	// Opening /#language-threads (from the nav, or a shared link) expands that feature's details.
+	onMount(() => {
+		const sync = () => {
+			const id = location.hash.slice(1);
+			if (pages.features.sections.some((f) => f.id === id)) openId = id;
+		};
+		sync();
+		window.addEventListener('hashchange', sync);
+		return () => window.removeEventListener('hashchange', sync);
+	});
 </script>
 
 <svelte:head>
@@ -33,7 +46,7 @@
 		<p class="not-chat">{page.notChat}</p>
 		<div class="cta-row">
 			<Button href="/get-started">{m.cta_start()}</Button>
-			<Button href="/features" variant="ghost">{m.nav_features()}</Button>
+			<Button href="/#features" variant="ghost">{m.nav_features()}</Button>
 		</div>
 	</div>
 	<ChatDemo />
@@ -61,20 +74,34 @@
 	</li>
 </ul>
 
-<PathChooser heading={page.pathsHeading} paths={page.paths} bind:selectedId />
+<section class="section features" id="features" aria-labelledby="features-title">
+	<h2 id="features-title">{pages.features.title}</h2>
+	<p class="lead">{pages.features.lead}</p>
+	<div class="feature-list">
+		{#each pages.features.sections as feature (feature.id)}
+			<article class="feature panel" id={feature.id} aria-labelledby="{feature.id}-title">
+				<h3 id="{feature.id}-title">{feature.title}</h3>
+				<p class="blurb">{blurbFor(feature.id)}</p>
+				<details open={openId === feature.id}>
+					<summary>More about {feature.title}</summary>
+					<p class="detail-lead">{feature.lead}</p>
+					{#if feature.id === 'language-threads'}
+						<LanguageThreadsDiagram />
+					{:else if feature.id === 'in-chat'}
+						<InChatDiagram />
+					{:else if feature.id === 'transcription'}
+						<TranscriptionDiagram />
+					{/if}
+				</details>
+			</article>
+		{/each}
+	</div>
+</section>
 
-<section class="section teaser" aria-live="polite">
-	{#if selectedPath}
-		<h2>{selectedPath.teaserHeading}</h2>
-		<p class="lead">{selectedPath.teaserLead}</p>
-		{#if selectedPath.id === 'in-chat'}
-			<InChatDiagram />
-		{:else if selectedPath.id === 'transcription'}
-			<TranscriptionDiagram />
-		{:else}
-			<LanguageThreadsDiagram />
-		{/if}
-	{/if}
+<section class="section faq" id="faq" aria-labelledby="faq-title">
+	<h2 id="faq-title">{pages.faq.title}</h2>
+	<p class="lead">{pages.faq.lead}</p>
+	<FaqList faq={pages.faq} />
 </section>
 
 <style>
@@ -121,8 +148,70 @@
 		margin-top: 0.15rem;
 	}
 
-	.teaser {
-		padding-top: var(--space-8);
-		border-top: none;
+	.faq {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
+	}
+
+	.feature-list {
+		display: grid;
+		gap: var(--space-4);
+		margin-top: var(--space-5);
+	}
+
+	.feature {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
+	}
+
+	.feature h3 {
+		font-size: 1.35rem;
+	}
+
+	.blurb {
+		color: var(--muted);
+		margin-bottom: var(--space-3);
+	}
+
+	.feature summary {
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: 600;
+		color: var(--accent-text);
+		list-style: none;
+	}
+
+	.feature summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.feature summary::before {
+		content: '+';
+		font-size: 1.2rem;
+		line-height: 1;
+		color: var(--accent-2);
+		transition: transform 0.15s ease;
+	}
+
+	.feature details[open] summary::before {
+		transform: rotate(45deg);
+	}
+
+	.feature summary:focus-visible {
+		outline: 2px solid var(--accent-2);
+		outline-offset: 2px;
+		border-radius: var(--radius);
+	}
+
+	.detail-lead {
+		margin-top: var(--space-4);
+		color: var(--fg);
+		max-width: 48rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.feature summary::before {
+			transition: none;
+		}
 	}
 </style>

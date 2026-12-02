@@ -36,8 +36,8 @@
 
 <div class="cta-row privacy-cta">
 	<Button href="/privacy-policy">{m.footer_privacy_policy()}</Button>
-	<Button href="/faq" variant="ghost">{m.nav_faq()}</Button>
-	<Button href="/features" variant="ghost">{m.nav_features()}</Button>
+	<Button href="/#faq" variant="ghost">{m.nav_faq()}</Button>
+	<Button href="/#features" variant="ghost">{m.nav_features()}</Button>
 </div>
 
 <style>

@@ -15,13 +15,9 @@
 	let langOpen = $state(false);
 	let theme = $state<Theme>('dark');
 
-	const featuresBase = $derived(resolve('/features' as Pathname));
-
-	const flatLinks = $derived([
-		{ href: '/privacy', label: m.nav_privacy() },
-		{ href: '/faq', label: m.nav_faq() },
-		{ href: '/plans', label: m.nav_plans() }
-	]);
+	const homeBase = $derived(resolve('/' as Pathname));
+	const privacyHref = $derived(resolve('/privacy' as Pathname));
+	const plansHref = $derived(resolve('/plans' as Pathname));
 
 	const featureItems = $derived([
 		{ hash: 'in-chat', label: m.nav_in_chat() },
@@ -30,7 +26,6 @@
 	]);
 
 	const pathWithoutLocale = $derived(appPathname(page.url));
-	const onFeatures = $derived(pathWithoutLocale.replace(/\/$/, '') === '/features');
 	const themeLabel = $derived(theme === 'dark' ? m.theme_to_light() : m.theme_to_dark());
 
 	onMount(() => {
@@ -97,11 +92,8 @@
 				<li class="features-menu">
 					<div class="features-wrap">
 						<div class="features-trigger">
-							<a
-								class="features-link"
-								href={featuresBase}
-								aria-current={onFeatures ? 'page' : undefined}
-								onclick={close}>{m.nav_features()}</a
+							<a class="features-link" href="{homeBase}#features" onclick={close}
+								>{m.nav_features()}</a
 							>
 							<button
 								type="button"
@@ -126,7 +118,7 @@
 						>
 							{#each featureItems as item (item.hash)}
 								<li>
-									<a href="{featuresBase}#{item.hash}" onclick={close}>{item.label}</a>
+									<a href="{homeBase}#{item.hash}" onclick={close}>{item.label}</a>
 								</li>
 							{/each}
 						</ul>
@@ -134,22 +126,30 @@
 						<ul class="features-mobile">
 							{#each featureItems as item (item.hash)}
 								<li>
-									<a href="{featuresBase}#{item.hash}" onclick={close}>{item.label}</a>
+									<a href="{homeBase}#{item.hash}" onclick={close}>{item.label}</a>
 								</li>
 							{/each}
 						</ul>
 					</div>
 				</li>
 
-				{#each flatLinks as link (link.href)}
-					<li>
-						<a
-							href={resolve(link.href as Pathname)}
-							aria-current={pathWithoutLocale.replace(/\/$/, '') === link.href ? 'page' : undefined}
-							onclick={close}>{link.label}</a
-						>
-					</li>
-				{/each}
+				<li>
+					<a
+						href={privacyHref}
+						aria-current={pathWithoutLocale.replace(/\/$/, '') === '/privacy' ? 'page' : undefined}
+						onclick={close}>{m.nav_privacy()}</a
+					>
+				</li>
+				<li>
+					<a href="{homeBase}#faq" onclick={close}>{m.nav_faq()}</a>
+				</li>
+				<li>
+					<a
+						href={plansHref}
+						aria-current={pathWithoutLocale.replace(/\/$/, '') === '/plans' ? 'page' : undefined}
+						onclick={close}>{m.nav_plans()}</a
+					>
+				</li>
 			</ul>
 
 			<div class="controls">

@@ -8,7 +8,7 @@ describe('getContent', () => {
 		expect(c.pages.home.title).toBe('Does your Signal group speak more than one language?');
 		expect(c.pages.home.lead).not.toContain('Placeholder');
 		expect(c.pages.home.paths).toHaveLength(3);
-		expect(c.pages.home.paths[0]?.href).toBe('/features#in-chat');
+		expect(c.pages.home.paths[0]?.href).toBe('/#in-chat');
 		expect(c.pages.getStarted.steps).toHaveLength(4);
 		expect(c.pages.getStarted.hubCommands.length).toBeGreaterThan(0);
 		expect(c.pages.features.title).toBe('Features');

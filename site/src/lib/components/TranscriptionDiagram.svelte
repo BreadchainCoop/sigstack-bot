@@ -35,7 +35,7 @@
 			<ul class="rules">
 				<li><strong>Opt-in:</strong> auto off until enabled; or quote <code>!transcribe</code></li>
 				<li>
-					<strong>Privacy-shaped STT:</strong> audio stripped of Signal metadata before Whisper
+					<strong>Privacy-shaped STT:</strong> audio stripped of Signal metadata before transcription
 				</li>
 				<li>
 					<strong>Composes:</strong> transcript can fan into In-chat or Language Threads like a normal

@@ -26,7 +26,7 @@ test.describe('smoke', () => {
 			page.getByRole('heading', { level: 2, name: 'Which mode do you want?' })
 		).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Products' }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Features' }).first()).toBeVisible();
 	});
 
 	test('get started shows subscribe-link-invite-enable path', async ({ page }) => {
@@ -40,20 +40,20 @@ test.describe('smoke', () => {
 		await expect(page.getByRole('link', { name: 'Plans' }).first()).toBeVisible();
 	});
 
-	test('products dropdown pins language threads section', async ({ page }) => {
+	test('features dropdown pins language threads section', async ({ page }) => {
 		await page.goto('./');
 		await page.setViewportSize({ width: 1200, height: 800 });
 		const nav = page.getByRole('navigation', { name: 'Primary' });
-		await nav.getByRole('button', { name: 'Products menu' }).click();
+		await nav.getByRole('button', { name: 'Features menu' }).click();
 		await nav.getByRole('link', { name: 'Language Threads' }).click();
 		await expect(page.getByRole('heading', { level: 2, name: 'Language Threads' })).toBeVisible();
 		await expect(page).toHaveURL(/#language-threads/);
 	});
 
-	test('products language catalogs differ between threads and in-chat', async ({ page }) => {
-		await page.goto('./products/');
+	test('features language catalogs differ between threads and in-chat', async ({ page }) => {
+		await page.goto('./features/');
 		await expect(
-			page.getByText('Different products, different language lists', { exact: false })
+			page.getByText('Different features, different language lists', { exact: false })
 		).toHaveCount(2);
 		await expect(page.locator('#lt-langs-feature')).toHaveValue('threads');
 		await expect(page.locator('#lt-langs-title')).toBeVisible();
@@ -87,8 +87,8 @@ test.describe('smoke', () => {
 		expect(serious).toEqual([]);
 	});
 
-	test('products page has no serious a11y violations', async ({ page }) => {
-		await page.goto('./products/');
+	test('features page has no serious a11y violations', async ({ page }) => {
+		await page.goto('./features/');
 		const results = await new AxeBuilder({ page }).analyze();
 		const serious = results.violations.filter((v) =>
 			['serious', 'critical'].includes(v.impact ?? '')
@@ -211,14 +211,16 @@ test.describe('smoke', () => {
 		expect(serious).toEqual([]);
 	});
 
-	test('footer Legal links to Apache license page', async ({ page }) => {
+	test('footer links to a privacy policy with the contact email', async ({ page }) => {
 		await page.goto('./');
-		const legal = page.getByRole('contentinfo').getByRole('link', { name: 'Legal' });
-		await expect(legal).toBeVisible();
-		await legal.click();
-		await expect(page).toHaveURL(/\/license\/?/);
-		await expect(page.getByRole('heading', { level: 1, name: 'Apache License 2.0' })).toBeVisible();
-		await expect(page.getByText('Copyright 2024 Zaki Manian', { exact: true })).toBeVisible();
+		const footer = page.getByRole('contentinfo');
+		await expect(footer.getByRole('link', { name: /contact@bread\.coop/ })).toBeVisible();
+		await footer.getByRole('link', { name: 'Privacy Policy' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Your choices and rights' })
+		).toBeVisible();
+		await expect(page.getByText('contact@bread.coop').first()).toBeVisible();
 	});
 
 	test('privacy page has no serious a11y violations', async ({ page }) => {
@@ -230,11 +232,11 @@ test.describe('smoke', () => {
 		expect(serious).toEqual([]);
 	});
 
-	test('home, products, and privacy have no horizontal overflow at desktop', async ({ page }) => {
+	test('home, features, and privacy have no horizontal overflow at desktop', async ({ page }) => {
 		await page.setViewportSize({ width: 1200, height: 800 });
 		await page.goto('./');
 		await expectNoHorizontalOverflow(page);
-		await page.goto('./products/');
+		await page.goto('./features/');
 		await expectNoHorizontalOverflow(page);
 		await page.goto('./privacy/');
 		await expectNoHorizontalOverflow(page);
@@ -244,7 +246,7 @@ test.describe('smoke', () => {
 test.describe('smoke mobile', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
 
-	test('drawer opens and products anchors navigate', async ({ page }) => {
+	test('drawer opens and feature anchors navigate', async ({ page }) => {
 		await page.goto('./');
 		await expect(
 			page.getByRole('heading', {
@@ -274,10 +276,10 @@ test.describe('smoke mobile', () => {
 		await expect(html).toHaveAttribute('data-theme', next);
 	});
 
-	test('products page shows stacked diagram and command list without overflow', async ({
+	test('features page shows stacked diagram and command list without overflow', async ({
 		page
 	}) => {
-		await page.goto('./products/');
+		await page.goto('./features/');
 		await expect(page.getByRole('heading', { level: 2, name: 'Language Threads' })).toBeVisible();
 		await expect(page.locator('.layout-narrow')).toBeVisible();
 		await expect(page.locator('.layout-wide')).toBeHidden();

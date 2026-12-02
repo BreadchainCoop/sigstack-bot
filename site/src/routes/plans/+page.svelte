@@ -66,10 +66,7 @@
 							>{offer.period}</span
 						>{/if}
 				</p>
-				<Button
-					disabled={loadingSku !== null}
-					onclick={() => startCheckout(offer.id)}
-				>
+				<Button disabled={loadingSku !== null} onclick={() => startCheckout(offer.id)}>
 					{loadingSku === offer.id ? page.paid.ctaLoadingLabel : offer.ctaLabel}
 				</Button>
 			</article>
@@ -84,7 +81,7 @@
 
 <div class="cta-row plans-cta">
 	<Button href="/get-started">{m.cta_start()}</Button>
-	<Button href="/products" variant="ghost">{m.nav_products()}</Button>
+	<Button href="/features" variant="ghost">{m.nav_features()}</Button>
 </div>
 
 <style>

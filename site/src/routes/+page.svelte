@@ -33,7 +33,7 @@
 		<p class="not-chat">{page.notChat}</p>
 		<div class="cta-row">
 			<Button href="/get-started">{m.cta_start()}</Button>
-			<Button href="/products" variant="ghost">{m.nav_products()}</Button>
+			<Button href="/features" variant="ghost">{m.nav_features()}</Button>
 		</div>
 	</div>
 	<ChatDemo />

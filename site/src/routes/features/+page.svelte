@@ -6,7 +6,7 @@
 	import TranscriptionDiagram from '$lib/components/TranscriptionDiagram.svelte';
 
 	const { pages, meta } = $derived(getContent(getLocale()));
-	const page = $derived(pages.products);
+	const page = $derived(pages.features);
 </script>
 
 <svelte:head>

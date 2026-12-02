@@ -28,7 +28,7 @@
 			<ul class="rules">
 				<li><strong>Promise:</strong> written terms the host could still violate in practice</li>
 				<li>
-					<strong>Proof:</strong> sealed memory plus <code>!verify</code> for this CVM’s compose
+					<strong>Proof:</strong> sealed memory plus <code>!verify</code> for the code Sigstack runs
 				</li>
 			</ul>
 		</div>

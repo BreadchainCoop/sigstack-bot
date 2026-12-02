@@ -40,7 +40,7 @@ export type SiteContent = {
 			pathsHeading: string;
 			paths: PathCard[];
 		};
-		products: {
+		features: {
 			title: string;
 			lead: string;
 			sections: { id: string; title: string; lead: string }[];
@@ -127,18 +127,12 @@ export type SiteContent = {
 	legalPrivacy: {
 		title: string;
 		updated: string;
-		sections: { title: string; body: string }[];
+		/** `body` is one paragraph or several; `items` renders as a bulleted list after it. */
+		sections: { title: string; body?: string | string[]; items?: string[] }[];
 	};
 	legalTerms: {
 		title: string;
 		updated: string;
 		sections: { title: string; body: string }[];
-	};
-	legalLicense: {
-		title: string;
-		updated: string;
-		copyright: string;
-		overview: string;
-		fullText: string;
 	};
 };

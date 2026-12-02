@@ -1,7 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"nav_products": "Produits",
-	"nav_products_menu": "Menu produits",
+	"nav_features": "Fonctionnalités",
+	"nav_features_menu": "Menu des fonctionnalités",
 	"nav_threads": "Language Threads",
 	"nav_in_chat": "Traduction dans le chat",
 	"nav_transcription": "Transcription",
@@ -12,6 +12,7 @@
 	"footer_tagline": "Traduction et transcription privées pour les groupes Signal.",
 	"footer_legal": "Mentions",
 	"footer_privacy_policy": "Politique de confidentialité",
+	"footer_contact": "Contact",
 	"footer_terms": "Conditions",
 	"lang_label": "Langue",
 	"theme_to_light": "Passer en mode clair",

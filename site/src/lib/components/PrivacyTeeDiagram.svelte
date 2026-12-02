@@ -7,22 +7,30 @@
 	<svg viewBox="0 0 520 280" role="img" aria-hidden="true" class="canvas">
 		<!-- Outer host -->
 		<rect x="48" y="28" width="424" height="220" rx="10" class="card" />
-		<text x="260" y="54" text-anchor="middle" class="label">Cloud host (Phala)</text>
-		<text x="260" y="72" text-anchor="middle" class="tag">rents the machine · cannot read inside</text>
+		<text x="260" y="54" text-anchor="middle" class="label">Cloud host</text>
+		<text x="260" y="72" text-anchor="middle" class="tag"
+			>rents the machine · cannot read inside</text
+		>
 
 		<!-- Sealed TEE -->
 		<rect x="120" y="100" width="280" height="120" rx="10" class="bubble bubble-sealed" />
 		<text x="260" y="132" text-anchor="middle" class="who">Trusted Execution Environment</text>
-		<text x="260" y="156" text-anchor="middle" class="msg">Encrypted memory · sealed by the chip</text>
+		<text x="260" y="156" text-anchor="middle" class="msg"
+			>Encrypted memory · sealed by the chip</text
+		>
 		<text x="260" y="180" text-anchor="middle" class="msg">Sigstack runs here</text>
-		<text x="260" y="200" text-anchor="middle" class="hint">host blocked from reading plaintext</text>
+		<text x="260" y="200" text-anchor="middle" class="hint"
+			>host blocked from reading plaintext</text
+		>
 	</svg>
 
 	<figcaption class="footer diagram-footer">
 		<div class="caption">
 			<ul class="rules">
 				<li><strong>Isolation:</strong> host and hypervisor cannot read TEE memory</li>
-				<li><strong>Attestation:</strong> remote parties can verify which software is sealed inside</li>
+				<li>
+					<strong>Attestation:</strong> remote parties can verify which software is sealed inside
+				</li>
 			</ul>
 		</div>
 	</figcaption>

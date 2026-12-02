@@ -12,13 +12,16 @@
 			<p class="muted">{m.footer_tagline()}</p>
 		</div>
 		<div>
-			<a class="label" href={resolve('/license' as Pathname)}>{m.footer_legal()}</a>
+			<p class="label">{m.footer_legal()}</p>
 			<ul>
 				<li>
 					<a href={resolve('/privacy-policy' as Pathname)}>{m.footer_privacy_policy()}</a>
 				</li>
 				<li>
 					<a href={resolve('/terms' as Pathname)}>{m.footer_terms()}</a>
+				</li>
+				<li>
+					<a href="mailto:contact@bread.coop">{m.footer_contact()}: contact@bread.coop</a>
 				</li>
 				<li>
 					<a href="https://github.com/BreadchainCoop/sigstack-bot" rel="noopener noreferrer"
@@ -61,15 +64,9 @@
 	}
 
 	.label {
-		display: inline-block;
 		font-weight: 700;
 		margin: 0 0 var(--space-2);
 		color: var(--fg);
-		text-decoration: none;
-	}
-
-	a.label:hover {
-		color: var(--accent-text);
 	}
 
 	ul {

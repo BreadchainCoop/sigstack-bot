@@ -20,7 +20,7 @@ export const en: SiteContent = {
 					title: 'In-chat translation',
 					blurb:
 						'Stay in one bilingual group. The bot quote-replies with the other language in the same thread.',
-					href: '/products#in-chat',
+					href: '/features#in-chat',
 					teaserHeading: 'See In-chat Translation',
 					teaserLead: 'One bilingual chat — the bot quote-replies so everyone keeps up in-thread.'
 				},
@@ -29,7 +29,7 @@ export const en: SiteContent = {
 					title: 'Language Threads',
 					blurb:
 						'Multilingual main chat plus one sidecar group per language. Best default for multilingual organizing.',
-					href: '/products#language-threads',
+					href: '/features#language-threads',
 					teaserHeading: 'See Language Threads',
 					teaserLead:
 						'Diagrams first — so organizers can picture fan-out before learning commands.',
@@ -39,14 +39,14 @@ export const en: SiteContent = {
 					id: 'transcription',
 					title: 'Voice transcription',
 					blurb: 'Turn voice notes into text in-group. Pairs with either translation mode.',
-					href: '/products#transcription',
+					href: '/features#transcription',
 					teaserHeading: 'See Voice Transcription',
 					teaserLead: 'Voice notes become text in-group — follow along without needing to listen.'
 				}
 			]
 		},
-		products: {
-			title: 'Products',
+		features: {
+			title: 'Features',
 			lead: 'Pick the shape that fits your Signal group. In-chat Translation stays in one bilingual chat with quote-replies; Language Threads keep a multilingual hub with per-language lanes; Transcription turns voice notes into text. Threads and In-chat auto cannot run at the same time—choose one translation mode—while voice can compose with either.',
 			sections: [
 				{
@@ -68,17 +68,17 @@ export const en: SiteContent = {
 		},
 		privacy: {
 			title: 'Privacy and trust',
-			lead: 'Sigstack runs in a Phala Trusted Execution Environment (TEE)—sealed hardware the host cannot read. Privacy is enforced by the chip, not by a policy alone.',
+			lead: 'Sigstack runs in a Trusted Execution Environment (TEE): sealed hardware that the cloud host cannot read. Privacy is enforced by the chip, not by a policy alone.',
 			sections: [
 				{
 					id: 'what-is-a-tee',
 					title: 'What a TEE is',
-					lead: 'A locked region inside the server chip. Code and messages stay encrypted in memory; the cloud host cannot peek. Phala provides that sealed hardware for Sigstack.'
+					lead: 'A locked region inside the server chip. Code and messages stay encrypted in memory, and the company running the server cannot look inside.'
 				},
 				{
 					id: 'how-sigstack',
 					title: 'How Sigstack uses it',
-					lead: 'One Signal number in one Phala TEE. Text and voice decrypt only inside that box. Translation and transcription go to NEAR AI private inference; voice leaves only as metadata-stripped audio.'
+					lead: 'One Signal number in one TEE. Text and voice are decrypted only inside it. Translation and transcription also run on sealed hardware, and voice messages leave only as audio with Signal metadata removed.'
 				},
 				{
 					id: 'promise-vs-proof',
@@ -88,13 +88,13 @@ export const en: SiteContent = {
 				{
 					id: 'limits',
 					title: 'Limits',
-					lead: 'Group members still see posts. Operators see metadata (timing, sizes, numbers). NEAR AI processes translation text and stripped audio. !verify attests this CVM’s compose, not Whisper weights. Legal detail: Privacy Policy.'
+					lead: 'Group members still see every post, including Sigstack’s replies. Operators can see metadata such as timing, message sizes and phone numbers, but not content. The translation and transcription service processes message text and audio to do its job. !verify proves which code Sigstack runs; it does not cover the translation service’s own code. Full detail is in the Privacy Policy.'
 				}
 			]
 		},
 		getStarted: {
 			title: 'Getting started',
-			lead: 'Pay or redeem alpha, link your Signal account, invite Sigstack, then enable each group. Every member in an enabled group gets all-access products.',
+			lead: 'Pay or redeem alpha, link your Signal account, invite Sigstack, then enable each group. Every member in an enabled group gets every feature.',
 			eyebrow: 'Setup',
 			steps: [
 				{
@@ -107,11 +107,11 @@ export const en: SiteContent = {
 				},
 				{
 					title: 'Invite Sigstack',
-					body: 'Create or open a Signal group and invite Sigstack (it auto-accepts). Inviting alone does not unlock products until you link and enable.'
+					body: 'Create or open a Signal group and invite Sigstack (it auto-accepts). Inviting alone does not unlock any features until you link and enable.'
 				},
 				{
 					title: 'Enable the group',
-					body: 'In that group, send !enable-sigstack so everyone in the chat can use Language Threads, in-chat translation, and transcription. Then !help for product menus.'
+					body: 'In that group, send !enable-sigstack so everyone in the chat can use Language Threads, in-chat translation, and transcription. Then !help for the feature menus.'
 				}
 			],
 			hubCommandsHeading: 'Hub commands',
@@ -120,7 +120,7 @@ export const en: SiteContent = {
 				{ command: '!privacy', where: 'Any', effect: 'Privacy, TEE, and !verify in one reply' },
 				{ command: '!translation-threads', where: 'Any', effect: 'Language Threads menu' },
 				{ command: '!translation-in-chat', where: 'Any', effect: 'In-chat translation menu' },
-				{ command: '!transcription', where: 'Any', effect: 'Voice product menu' }
+				{ command: '!transcription', where: 'Any', effect: 'Voice transcription menu' }
 			]
 		},
 		plans: {
@@ -135,7 +135,7 @@ export const en: SiteContent = {
 			paid: {
 				eyebrow: 'Subscribe',
 				title: 'All-access packs',
-				lead: 'One subscription unlocks every product for all members in the groups you enable.',
+				lead: 'One subscription unlocks every feature for all members in the groups you enable.',
 				note: 'Language Threads and In-chat auto cannot run at the same time—choose one translation mode. Voice pairs with either.',
 				offers: [
 					{
@@ -143,7 +143,7 @@ export const en: SiteContent = {
 						name: 'All-access · 3 groups',
 						badge: 'Up to 3 groups',
 						blurb:
-							'Enable Sigstack in up to three Signal groups. Every member in those chats gets full product access.',
+							'Enable Sigstack in up to three Signal groups. Every member in those chats gets every feature.',
 						priceLabel: '$10',
 						period: '/mo',
 						ctaLabel: 'Subscribe'
@@ -214,23 +214,91 @@ export const en: SiteContent = {
 	},
 	legalPrivacy: {
 		title: 'Privacy Policy',
-		updated: 'August 2026',
+		updated: 'December 2026',
 		sections: [
 			{
-				title: 'Overview',
-				body: 'Sigstack processes Signal group messages to provide translation and transcription. This stub summarizes processing for the public site; operators should align it with live deployment before collecting payment.'
+				title: 'Who we are',
+				body: [
+					'Sigstack is a Signal bot for group translation and voice transcription, run by Bread Cooperative (“we”, “us”). This policy explains what information Sigstack and this website handle, why, and what choices you have.',
+					'If you have a question about this policy or your information, email contact@bread.coop.'
+				]
 			},
 			{
-				title: 'Data we process',
-				body: 'Message text and voice-note audio the bot is configured to handle; Signal identifiers needed to post replies; encrypted preference state on the CVM volume.'
+				title: 'How Sigstack is built to protect you',
+				body: [
+					'Sigstack runs inside a Trusted Execution Environment (TEE): sealed hardware where messages are decrypted and processed in encrypted memory that the company hosting the server cannot read. The translation and transcription service it uses also runs on sealed hardware. You can ask Sigstack to prove which code it is running by sending !verify in a group.',
+					'Sigstack does not keep a history of your messages. It reads a message, does the job you turned on, posts the reply, and moves on.'
+				]
 			},
 			{
-				title: 'Processors',
-				body: 'Phala (TEE host), NEAR AI (chat translation and Whisper STT). Audio sent to Whisper is stripped of Signal metadata first.'
+				title: 'Information we process',
+				body: 'Depending on the features a group turns on, Sigstack handles:',
+				items: [
+					'Message text in groups where translation is on, so it can be translated.',
+					'Voice messages in groups where transcription is on, so they can be turned into text. Signal metadata is removed from the audio before it is transcribed.',
+					'Signal identifiers (account IDs, phone numbers where Signal provides them, group IDs and display names) needed to read messages and post replies.',
+					'Settings you choose, such as which features are on, your languages and which Language Threads you joined.',
+					'Subscription records: your plan, its status and expiry, the groups you enabled, a one-time link code, and the customer and subscription IDs from our payment processor.'
+				]
+			},
+			{
+				title: 'Information we do not collect',
+				items: [
+					'A history of your messages, translations, transcripts or voice messages.',
+					'Card or bank details. Payments are handled by our payment processor, which sends us only the IDs listed above.',
+					'Advertising or tracking data. Sigstack and this website have no ads, analytics or tracking cookies.'
+				]
+			},
+			{
+				title: 'How we use information',
+				items: [
+					'To provide the features your group turned on: translation, Language Threads and transcription.',
+					'To remember your settings and which groups your subscription covers.',
+					'To manage subscriptions, billing status and support requests.',
+					'To keep the service running and secure, for example by spotting abuse or failures.'
+				]
+			},
+			{
+				title: 'Who can see what',
+				items: [
+					'Members of a group see Sigstack’s replies, translations and transcripts, just like any other message in that group.',
+					'The service that performs translation and transcription processes the text and audio sent to it, on sealed hardware, and only to return a result.',
+					'Our hosting provider runs the server but cannot read inside the sealed hardware.',
+					'People who operate Sigstack can see technical metadata, such as when messages arrive, their size and the Signal identifiers involved, but not message content.',
+					'We do not sell your information or share it for advertising.'
+				]
+			},
+			{
+				title: 'How long we keep it',
+				items: [
+					'Messages and voice messages are processed in memory and not stored after the reply is sent.',
+					'Settings are kept, encrypted, until you or your group turn the feature off or remove Sigstack, or until you ask us to delete them.',
+					'Subscription records are kept while your subscription is active and afterwards as long as needed for billing, accounting and legal obligations.',
+					'Technical logs are kept only as long as needed to run and secure the service.'
+				]
+			},
+			{
+				title: 'Your choices and rights',
+				body: [
+					'You can turn features off at any time from Signal, for example with !translate-me-off, !translate-all-off or !transcribe-off, and you can remove Sigstack from a group. You can leave a Language Thread with !leave.',
+					'Depending on where you live, you may have the right to access, correct or delete your information, to object to or limit how we use it, and to complain to a data protection authority. To make a request, email contact@bread.coop. We may need to confirm you control the Signal account involved.'
+				]
+			},
+			{
+				title: 'This website',
+				body: 'This website is static. It remembers your theme and language choice in your browser so the site looks the way you left it. Fonts are loaded from Google Fonts, which receives your IP address when the page loads. Checkout pages hand you to our payment processor, whose own privacy policy applies there.'
+			},
+			{
+				title: 'Children',
+				body: 'Sigstack is not intended for children under 13, or the minimum age for using Signal where you live, and we do not knowingly process their information.'
+			},
+			{
+				title: 'Changes to this policy',
+				body: 'We will update this page when how Sigstack handles information changes, and change the date at the top. If a change is significant, we will also announce it through Sigstack or this website.'
 			},
 			{
 				title: 'Contact',
-				body: 'For privacy questions about a Bread Cooperative deployment, contact the operators via the project GitHub repository.'
+				body: 'Email contact@bread.coop with any privacy question or request.'
 			}
 		]
 	},
@@ -253,204 +321,11 @@ export const en: SiteContent = {
 			{
 				title: 'Changes',
 				body: 'These terms are a public stub pending commercial launch. Operators may update them when subscriptions ship.'
+			},
+			{
+				title: 'Contact',
+				body: 'Email contact@bread.coop with questions about these terms.'
 			}
 		]
-	},
-	legalLicense: {
-		title: 'Apache License 2.0',
-		updated: 'January 2004',
-		copyright: 'Copyright 2024 Zaki Manian',
-		overview:
-			'Sigstack source code is licensed under the Apache License, Version 2.0. You may use, reproduce, and distribute the software subject to the terms below. The same text appears in the project LICENSE file.',
-		fullText: `Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to the Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   Copyright 2024 Zaki Manian
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.`
 	}
 };

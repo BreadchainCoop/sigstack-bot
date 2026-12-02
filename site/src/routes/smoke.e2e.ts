@@ -12,11 +12,19 @@ async function expectNoHorizontalOverflow(page: import('@playwright/test').Page)
 test.describe('smoke', () => {
 	test('home loads with brand, path chooser, and CTAs', async ({ page }) => {
 		await page.goto('./');
-		await expect(page.getByRole('heading', { level: 1, name: 'Sigstack' })).toBeVisible();
 		await expect(
-			page.getByText('One Signal bot for multilingual groups', { exact: false })
+			page.getByRole('heading', {
+				level: 1,
+				name: 'Does your Signal group speak more than one language?'
+			})
 		).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2, name: 'Which mode do you want?' })).toBeVisible();
+		await expect(
+			page.getByText('Sigstack is a private translation bot for Signal groups', { exact: false })
+		).toBeVisible();
+		await expect(page.getByRole('figure', { name: /Example Signal group chat/ })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Which mode do you want?' })
+		).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Products' }).first()).toBeVisible();
 	});
@@ -238,7 +246,12 @@ test.describe('smoke mobile', () => {
 
 	test('drawer opens and products anchors navigate', async ({ page }) => {
 		await page.goto('./');
-		await expect(page.getByRole('heading', { level: 1, name: 'Sigstack' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', {
+				level: 1,
+				name: 'Does your Signal group speak more than one language?'
+			})
+		).toBeVisible();
 		await expectNoHorizontalOverflow(page);
 
 		await page.getByRole('button', { name: 'Open menu' }).click();

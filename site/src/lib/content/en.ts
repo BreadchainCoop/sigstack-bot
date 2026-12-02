@@ -3,18 +3,27 @@ import type { SiteContent } from './types';
 export const en: SiteContent = {
 	meta: {
 		siteName: 'Sigstack',
-		tagline: 'Translation and transcription inside Signal',
+		tagline: 'Private translation for Signal groups',
 		description:
-			'TEE-hosted Signal bot for Language Threads, in-chat translation, and voice transcription — not a general chat assistant.'
+			'Sigstack is a private translation bot for Signal group chats. It auto-translates messages, gives each language its own thread, and turns voice messages into text, inside sealed hardware.'
 	},
 	pages: {
 		home: {
-			title: 'Sigstack',
-			lead: 'One Signal bot for multilingual groups: Language Threads, same-group translation, and voice-to-text — hosted in a hardware TEE.',
+			title: 'Does your Signal group speak more than one language?',
+			lead: 'Sigstack is a private translation bot for Signal groups. It translates the chat in real time, gives each language its own thread, and turns voice messages into text, all inside sealed hardware the cloud host cannot read.',
 			notChat:
-				'Sigstack is not a general AI chat assistant. It translates and transcribes inside Signal so organizers can run multilingual rooms without leaving the app.',
+				'Sigstack is not a chatbot. It translates and transcribes inside Signal, so organizers can run multilingual groups without leaving the app.',
 			pathsHeading: 'Which mode do you want?',
 			paths: [
+				{
+					id: 'in-chat',
+					title: 'In-chat translation',
+					blurb:
+						'Stay in one bilingual group. The bot quote-replies with the other language in the same thread.',
+					href: '/products#in-chat',
+					teaserHeading: 'See In-chat Translation',
+					teaserLead: 'One bilingual chat — the bot quote-replies so everyone keeps up in-thread.'
+				},
 				{
 					id: 'threads',
 					title: 'Language Threads',
@@ -27,39 +36,28 @@ export const en: SiteContent = {
 					primary: true
 				},
 				{
-					id: 'in-chat',
-					title: 'In-chat translation',
-					blurb:
-						'Stay in one bilingual group. The bot quote-replies with the other language in the same thread.',
-					href: '/products#in-chat',
-					teaserHeading: 'See In-chat Translation',
-					teaserLead:
-						'One bilingual chat — the bot quote-replies so everyone keeps up in-thread.'
-				},
-				{
 					id: 'transcription',
 					title: 'Voice transcription',
 					blurb: 'Turn voice notes into text in-group. Pairs with either translation mode.',
 					href: '/products#transcription',
 					teaserHeading: 'See Voice Transcription',
-					teaserLead:
-						'Voice notes become text in-group — follow along without needing to listen.'
+					teaserLead: 'Voice notes become text in-group — follow along without needing to listen.'
 				}
 			]
 		},
 		products: {
 			title: 'Products',
-			lead: 'Pick the shape that fits your Signal group. Language Threads keep a multilingual hub with per-language lanes; In-chat Translation stays in one bilingual chat with quote-replies; Transcription turns voice notes into text. Threads and In-chat auto cannot run at the same time—choose one translation mode—while voice can compose with either.',
+			lead: 'Pick the shape that fits your Signal group. In-chat Translation stays in one bilingual chat with quote-replies; Language Threads keep a multilingual hub with per-language lanes; Transcription turns voice notes into text. Threads and In-chat auto cannot run at the same time—choose one translation mode—while voice can compose with either.',
 			sections: [
-				{
-					id: 'language-threads',
-					title: 'Language Threads',
-					lead: 'Keep one multilingual Signal group as the hub for your campaign or mutual-aid circle, and give each language its own lane. Organizers and bilingual members post in main; people who prefer Spanish, English, Basque, Swahili, or another language join a Language Thread and read and reply in that language—without anyone dual-posting by hand. Language Threads supports 32 languages (!list-langs)—more than in-chat auto-translate.'
-				},
 				{
 					id: 'in-chat',
 					title: 'In-chat Translation',
 					lead: 'For a bilingual campaign or mutual-aid group that wants to stay in one Signal chat, the bot quote-replies each message in the other language. Monolingual members keep up in-thread—no sidecar groups, no dual-posting by organizers. Auto-translate supports 30 detectable languages (!list-langs-in-chat); quote !translate can target any Language Threads language (!list-langs).'
+				},
+				{
+					id: 'language-threads',
+					title: 'Language Threads',
+					lead: 'Keep one multilingual Signal group as the hub for your campaign or mutual-aid circle, and give each language its own lane. Organizers and bilingual members post in main; people who prefer Spanish, English, Basque, Swahili, or another language join a Language Thread and read and reply in that language—without anyone dual-posting by hand. Language Threads supports 32 languages (!list-langs)—more than in-chat auto-translate.'
 				},
 				{
 					id: 'transcription',

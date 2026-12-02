@@ -2,6 +2,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
 	import PathChooser from '$lib/components/PathChooser.svelte';
+	import ChatDemo from '$lib/components/ChatDemo.svelte';
 	import LanguageThreadsDiagram from '$lib/components/LanguageThreadsDiagram.svelte';
 	import InChatDiagram from '$lib/components/InChatDiagram.svelte';
 	import TranscriptionDiagram from '$lib/components/TranscriptionDiagram.svelte';
@@ -13,11 +14,9 @@
 	const { pages, meta } = $derived(content);
 	const page = $derived(pages.home);
 
-	let selectedId = $state('threads');
+	let selectedId = $state('in-chat');
 
-	const selectedPath = $derived(
-		page.paths.find((p) => p.id === selectedId) ?? page.paths[0]
-	);
+	const selectedPath = $derived(page.paths.find((p) => p.id === selectedId) ?? page.paths[0]);
 </script>
 
 <svelte:head>
@@ -28,7 +27,7 @@
 </svelte:head>
 
 <section class="hero">
-	<div>
+	<div class="hero-copy">
 		<h1>{page.title}</h1>
 		<p class="lead">{page.lead}</p>
 		<p class="not-chat">{page.notChat}</p>
@@ -37,23 +36,30 @@
 			<Button href="/products" variant="ghost">{m.nav_products()}</Button>
 		</div>
 	</div>
-	<div class="trust panel">
-		<ul>
-			<li>
-				<ShieldCheck size={22} weight="bold" aria-hidden="true" />
-				<span>Hardware TEE + <code>!verify</code> attestation</span>
-			</li>
-			<li>
-				<Translate size={22} weight="bold" aria-hidden="true" />
-				<span>Language Threads and in-chat translation</span>
-			</li>
-			<li>
-				<Microphone size={22} weight="bold" aria-hidden="true" />
-				<span>Voice notes → text via NEAR Whisper</span>
-			</li>
-		</ul>
-	</div>
+	<ChatDemo />
 </section>
+
+<ul class="trust" aria-label="What Sigstack does">
+	<li class="panel">
+		<ShieldCheck size={24} weight="bold" aria-hidden="true" />
+		<span
+			><strong>Private by hardware.</strong> Runs in a trusted execution environment. Check it with
+			<code>!verify</code>.</span
+		>
+	</li>
+	<li class="panel">
+		<Translate size={24} weight="bold" aria-hidden="true" />
+		<span
+			><strong>Translation your way.</strong> Quote-replies in one chat, or a thread for each language.</span
+		>
+	</li>
+	<li class="panel">
+		<Microphone size={24} weight="bold" aria-hidden="true" />
+		<span
+			><strong>Voice messages to text.</strong> A transcript under each note, in the same group.</span
+		>
+	</li>
+</ul>
 
 <PathChooser heading={page.pathsHeading} paths={page.paths} bind:selectedId />
 
@@ -72,30 +78,46 @@
 </section>
 
 <style>
+	.hero-copy h1 {
+		font-size: clamp(2.2rem, 5vw, 3.6rem);
+		line-height: 1.05;
+		text-wrap: balance;
+		max-width: 16ch;
+	}
+
 	.not-chat {
 		max-width: 40rem;
 		color: var(--fg);
 	}
 
-	.trust ul {
+	.trust {
 		list-style: none;
-		margin: 0;
+		margin: 0 0 var(--space-7);
 		padding: 0;
 		display: grid;
 		gap: var(--space-4);
+	}
+
+	@media (min-width: 840px) {
+		.trust {
+			grid-template-columns: repeat(3, 1fr);
+		}
 	}
 
 	.trust li {
 		display: flex;
 		gap: var(--space-3);
 		align-items: flex-start;
-		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.trust strong {
 		color: var(--fg);
 	}
 
 	.trust :global(svg) {
 		flex-shrink: 0;
-		color: var(--accent);
+		color: var(--accent-2);
 		margin-top: 0.15rem;
 	}
 

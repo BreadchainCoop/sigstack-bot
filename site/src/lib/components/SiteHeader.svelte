@@ -23,8 +23,8 @@
 	]);
 
 	const productItems = $derived([
-		{ hash: 'language-threads', label: m.nav_threads() },
 		{ hash: 'in-chat', label: m.nav_in_chat() },
+		{ hash: 'language-threads', label: m.nav_threads() },
 		{ hash: 'transcription', label: m.nav_transcription() }
 	]);
 

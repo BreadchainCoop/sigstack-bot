@@ -15,20 +15,29 @@
 	const { pages, meta } = $derived(content);
 	const page = $derived(pages.home);
 
-	/** Short blurb per feature, matched to its section by the anchor in the path's href. */
-	const blurbFor = (id: string) => page.paths.find((p) => p.href.endsWith(`#${id}`))?.blurb ?? '';
+	/** Which features' details are open, bound both ways so the reader's own toggles stick. */
+	let open = $state<Record<string, boolean>>({});
 
-	let openId = $state('');
+	const openFromHash = (hash: string) => {
+		const id = hash.slice(1);
+		if (pages.features.sections.some((f) => f.id === id)) open[id] = true;
+	};
 
 	// Opening /#language-threads (from the nav, or a shared link) expands that feature's details.
 	onMount(() => {
-		const sync = () => {
-			const id = location.hash.slice(1);
-			if (pages.features.sections.some((f) => f.id === id)) openId = id;
+		const onHashChange = () => openFromHash(location.hash);
+		// A link to the hash already in the URL fires no hashchange, so catch the click too.
+		const onClick = (e: MouseEvent) => {
+			const link = (e.target as Element | null)?.closest?.('a');
+			if (link && link.pathname === location.pathname && link.hash) openFromHash(link.hash);
 		};
-		sync();
-		window.addEventListener('hashchange', sync);
-		return () => window.removeEventListener('hashchange', sync);
+		openFromHash(location.hash);
+		window.addEventListener('hashchange', onHashChange);
+		window.addEventListener('click', onClick);
+		return () => {
+			window.removeEventListener('hashchange', onHashChange);
+			window.removeEventListener('click', onClick);
+		};
 	});
 </script>
 
@@ -81,8 +90,8 @@
 		{#each pages.features.sections as feature (feature.id)}
 			<article class="feature panel" id={feature.id} aria-labelledby="{feature.id}-title">
 				<h3 id="{feature.id}-title">{feature.title}</h3>
-				<p class="blurb">{blurbFor(feature.id)}</p>
-				<details open={openId === feature.id}>
+				<p class="blurb">{feature.blurb}</p>
+				<details bind:open={open[feature.id]}>
 					<summary>More about {feature.title}</summary>
 					<p class="detail-lead">{feature.lead}</p>
 					{#if feature.id === 'language-threads'}

@@ -7,12 +7,15 @@ describe('getContent', () => {
 		expect(c.meta.siteName).toBe('Sigstack');
 		expect(c.pages.home.title).toBe('Does your Signal group speak more than one language?');
 		expect(c.pages.home.lead).not.toContain('Placeholder');
-		expect(c.pages.home.paths).toHaveLength(3);
-		expect(c.pages.home.paths[0]?.href).toBe('/#in-chat');
 		expect(c.pages.getStarted.steps).toHaveLength(4);
 		expect(c.pages.getStarted.hubCommands.length).toBeGreaterThan(0);
 		expect(c.pages.features.title).toBe('Features');
-		expect(c.pages.features.sections).toHaveLength(3);
+		expect(c.pages.features.sections.map((s) => s.id)).toEqual([
+			'in-chat',
+			'language-threads',
+			'transcription'
+		]);
+		for (const s of c.pages.features.sections) expect(s.blurb).not.toBe('');
 		const faq = c.pages.faq.groups.flatMap((g) => g.items.map((i) => i.q));
 		expect(faq).toContain('What is a TEE?');
 		expect(faq).toContain('How does a TEE keep my messages private?');

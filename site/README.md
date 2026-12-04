@@ -4,7 +4,7 @@ Educational / marketing site for Sigstack.
 
 **Stack:** SvelteKit (static) + Paraglide (en/es/fr via cookie) + Vitest + Playwright  
 **Host:** GitHub Pages at `https://breadchaincoop.github.io/sigstack-bot/sigstack/`  
-**Design:** Small token system inspired by [Octant](https://octant.build/) accent language and [Golem Foundation](https://golem.foundation/)-like typography (DM Sans). Not affiliated with either. Products live on one `/products` page; the nav Products dropdown pins section anchors (`#language-threads`, `#in-chat`, `#transcription`).
+**Design:** Small token system in `src/app.css` built on the Sigstack mark (`docs/brand/`): brand blue `#3a76f0` and aqua `#0fa3b1`, DM Sans and DM Mono, dark-first with a dotted ground. The home hero's chat (`ChatDemo.svelte`) reuses the sample group from the explainer video. The home page holds everything: hero, Features (`#features`, one expandable section per feature) and the FAQ (`#faq`). The nav Features dropdown links to `/#in-chat`, `/#language-threads` and `/#transcription`, and arriving on one opens its section.
 
 ## Local
 
@@ -24,11 +24,11 @@ BASE_PATH= npm run build && BASE_PATH= npm run preview
 
 Static post-checkout and alpha routes (no checkout API required yet):
 
-| Route | Purpose |
-| ----- | ------- |
-| `/checkout/success/` | After Stripe Checkout — show `!link` from `?code=` and plan from `?plan=` |
-| `/checkout/cancel/` | Canceled checkout — return to Plans |
-| `/alpha/` | Alpha explainer + inline code → Signal `!link` instructions (no post-submit navigation; `?code=` still hydrates shared links) |
+| Route                | Purpose                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/checkout/success/` | After Stripe Checkout — show `!link` from `?code=` and plan from `?plan=`                                                     |
+| `/checkout/cancel/`  | Canceled checkout — return to Plans                                                                                           |
+| `/alpha/`            | Alpha explainer + inline code → Signal `!link` instructions (no post-submit navigation; `?code=` still hydrates shared links) |
 
 Expected Stripe redirect shapes:
 
@@ -39,10 +39,10 @@ Expected Stripe redirect shapes:
 
 Optional public env (GitHub Pages-safe; never put secret keys here):
 
-| Variable | Effect |
-| -------- | ------ |
-| `PUBLIC_STRIPE_PORTAL_URL` | Success page “Manage billing” link; if unset, shows “coming soon” stub |
-| `PUBLIC_SIGNAL_USERNAME_TOKEN` | Alpha / checkout success “Message Sigstack” button — token only; site builds `signal.me/#eu/<token>` (never put the bot E.164 or a full URL here; `#` breaks unquoted `.env`) |
+| Variable                       | Effect                                                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_STRIPE_PORTAL_URL`     | Success page “Manage billing” link; if unset, shows “coming soon” stub                                                                                                                            |
+| `PUBLIC_SIGNAL_USERNAME_TOKEN` | Alpha / checkout success “Message Sigstack” button — token only; site builds `signal.me/#eu/<token>` (never put the bot E.164 or a full URL here; `#` breaks unquoted `.env`)                     |
 | `PUBLIC_COMMERCE_API_BASE_URL` | Plans paid Subscribe CTAs → `POST {base}/v1/checkout/sessions` (no trailing slash). Local: `http://localhost:8082`. Prod: Phala `:8082` public host. If unset, Subscribe shows a configure error. |
 
 Set via `site/.env` (gitignored; copy from [`.env.example`](.env.example)) or the GitHub Actions variable for Pages. Empty env hides the Message CTA (missing-link copy). After the bot claims or re-claims its username, paste the logged `username_token` (or second line of `!bot-username`) into env / the Actions var and redeploy Pages — do not commit real tokens. TEE capture: [DEVELOPMENT.md — Signal username → site Message button](../.agents/docs/DEVELOPMENT.md#signal-username-site-message-button).

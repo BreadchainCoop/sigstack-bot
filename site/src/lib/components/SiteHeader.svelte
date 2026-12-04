@@ -8,27 +8,24 @@
 	import { onMount } from 'svelte';
 	import { appPathname } from '$lib/appPathname';
 	import { toggleTheme, type Theme } from '$lib/theme';
+	import Logo from './Logo.svelte';
 
 	let open = $state(false);
-	let productsOpen = $state(false);
+	let featuresOpen = $state(false);
 	let langOpen = $state(false);
 	let theme = $state<Theme>('dark');
 
-	const productsBase = $derived(resolve('/products' as Pathname));
+	const homeBase = $derived(resolve('/' as Pathname));
+	const privacyHref = $derived(resolve('/privacy' as Pathname));
+	const plansHref = $derived(resolve('/plans' as Pathname));
 
-	const flatLinks = $derived([
-		{ href: '/privacy', label: m.nav_privacy() },
-		{ href: '/plans', label: m.nav_plans() }
-	]);
-
-	const productItems = $derived([
-		{ hash: 'language-threads', label: m.nav_threads() },
+	const featureItems = $derived([
 		{ hash: 'in-chat', label: m.nav_in_chat() },
+		{ hash: 'language-threads', label: m.nav_threads() },
 		{ hash: 'transcription', label: m.nav_transcription() }
 	]);
 
 	const pathWithoutLocale = $derived(appPathname(page.url));
-	const onProducts = $derived(pathWithoutLocale.replace(/\/$/, '') === '/products');
 	const themeLabel = $derived(theme === 'dark' ? m.theme_to_light() : m.theme_to_dark());
 
 	onMount(() => {
@@ -38,7 +35,7 @@
 
 	function close() {
 		open = false;
-		productsOpen = false;
+		featuresOpen = false;
 		langOpen = false;
 	}
 
@@ -55,12 +52,12 @@
 <svelte:window
 	onclick={(e) => {
 		const el = e.target as Element | null;
-		if (el && !el.closest?.('.products-menu')) productsOpen = false;
+		if (el && !el.closest?.('.features-menu')) featuresOpen = false;
 		if (el && !el.closest?.('.lang-menu')) langOpen = false;
 	}}
 	onkeydown={(e) => {
 		if (e.key === 'Escape') {
-			productsOpen = false;
+			featuresOpen = false;
 			langOpen = false;
 		}
 	}}
@@ -70,7 +67,9 @@
 
 <header class="header">
 	<div class="shell bar">
-		<a class="brand" href={resolve('/' as Pathname)} onclick={close}>Sigstack</a>
+		<a class="brand" href={resolve('/' as Pathname)} onclick={close}
+			><Logo size={28} /><span>Sigstack</span></a
+		>
 
 		<button
 			type="button"
@@ -90,24 +89,21 @@
 
 		<nav id="site-nav" class="nav" class:open aria-label="Primary">
 			<ul>
-				<li class="products-menu">
-					<div class="products-wrap">
-						<div class="products-trigger">
-							<a
-								class="products-link"
-								href={productsBase}
-								aria-current={onProducts ? 'page' : undefined}
-								onclick={close}>{m.nav_products()}</a
+				<li class="features-menu">
+					<div class="features-wrap">
+						<div class="features-trigger">
+							<a class="features-link" href="{homeBase}#features" onclick={close}
+								>{m.nav_features()}</a
 							>
 							<button
 								type="button"
-								class="products-caret"
-								aria-expanded={productsOpen}
-								aria-controls="products-dropdown"
-								aria-label={m.nav_products_menu()}
+								class="features-caret"
+								aria-expanded={featuresOpen}
+								aria-controls="features-dropdown"
+								aria-label={m.nav_features_menu()}
 								onclick={(e) => {
 									e.stopPropagation();
-									productsOpen = !productsOpen;
+									featuresOpen = !featuresOpen;
 								}}
 							>
 								<CaretDown size={14} aria-hidden="true" />
@@ -115,37 +111,45 @@
 						</div>
 
 						<ul
-							id="products-dropdown"
-							class="nav-dropdown products-panel"
-							class:show={productsOpen}
+							id="features-dropdown"
+							class="nav-dropdown features-panel"
+							class:show={featuresOpen}
 							role="list"
 						>
-							{#each productItems as item (item.hash)}
+							{#each featureItems as item (item.hash)}
 								<li>
-									<a href="{productsBase}#{item.hash}" onclick={close}>{item.label}</a>
+									<a href="{homeBase}#{item.hash}" onclick={close}>{item.label}</a>
 								</li>
 							{/each}
 						</ul>
 
-						<ul class="products-mobile">
-							{#each productItems as item (item.hash)}
+						<ul class="features-mobile">
+							{#each featureItems as item (item.hash)}
 								<li>
-									<a href="{productsBase}#{item.hash}" onclick={close}>{item.label}</a>
+									<a href="{homeBase}#{item.hash}" onclick={close}>{item.label}</a>
 								</li>
 							{/each}
 						</ul>
 					</div>
 				</li>
 
-				{#each flatLinks as link (link.href)}
-					<li>
-						<a
-							href={resolve(link.href as Pathname)}
-							aria-current={pathWithoutLocale.replace(/\/$/, '') === link.href ? 'page' : undefined}
-							onclick={close}>{link.label}</a
-						>
-					</li>
-				{/each}
+				<li>
+					<a
+						href={privacyHref}
+						aria-current={pathWithoutLocale.replace(/\/$/, '') === '/privacy' ? 'page' : undefined}
+						onclick={close}>{m.nav_privacy()}</a
+					>
+				</li>
+				<li>
+					<a href="{homeBase}#faq" onclick={close}>{m.nav_faq()}</a>
+				</li>
+				<li>
+					<a
+						href={plansHref}
+						aria-current={pathWithoutLocale.replace(/\/$/, '') === '/plans' ? 'page' : undefined}
+						onclick={close}>{m.nav_plans()}</a
+					>
+				</li>
 			</ul>
 
 			<div class="controls">
@@ -174,7 +178,7 @@
 							onclick={(e) => {
 								e.stopPropagation();
 								langOpen = !langOpen;
-								productsOpen = false;
+								featuresOpen = false;
 							}}
 						>
 							<Translate size={20} aria-hidden="true" />
@@ -224,6 +228,9 @@
 	}
 
 	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 		font-family: var(--font-sans);
 		font-weight: 700;
 		font-size: 1.2rem;
@@ -286,30 +293,30 @@
 		box-shadow: inset 0 -2px 0 var(--accent);
 	}
 
-	.products-menu {
+	.features-menu {
 		position: relative;
 		display: flex;
 		align-items: center;
 	}
 
-	.products-wrap {
+	.features-wrap {
 		position: relative;
 		display: flex;
 		align-items: center;
 	}
 
-	.products-trigger {
+	.features-trigger {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
 		line-height: 1.2;
 	}
 
-	.products-link {
+	.features-link {
 		line-height: inherit;
 	}
 
-	.products-caret {
+	.features-caret {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -323,43 +330,43 @@
 		line-height: 0;
 	}
 
-	.products-caret:hover,
-	.products-caret[aria-expanded='true'] {
+	.features-caret:hover,
+	.features-caret[aria-expanded='true'] {
 		color: var(--accent-text);
 	}
 
-	.products-panel {
+	.features-panel {
 		display: none;
 		list-style: none;
 		margin: var(--space-2) 0 0;
 		gap: 0.15rem;
 	}
 
-	.products-panel.show {
+	.features-panel.show {
 		display: grid;
 	}
 
-	.products-panel a {
+	.features-panel a {
 		display: block;
 		padding: var(--space-2) var(--space-3);
 		border-radius: calc(var(--radius) - 2px);
 		font-weight: 500;
 	}
 
-	.products-panel a:hover {
+	.features-panel a:hover {
 		background: color-mix(in srgb, var(--accent) 12%, transparent);
 	}
 
-	/* Mobile drawer: always list product anchors; hide desktop panel + caret */
-	.products-panel {
+	/* Mobile drawer: always list feature anchors; hide desktop panel + caret */
+	.features-panel {
 		display: none !important;
 	}
 
-	.products-caret {
+	.features-caret {
 		display: none;
 	}
 
-	.products-mobile {
+	.features-mobile {
 		list-style: none;
 		margin: var(--space-2) 0 0;
 		padding: 0 0 0 var(--space-4);
@@ -367,7 +374,7 @@
 		gap: var(--space-2);
 	}
 
-	.products-mobile a {
+	.features-mobile a {
 		font-weight: 500;
 		font-size: 0.9rem;
 		color: var(--muted);
@@ -484,12 +491,12 @@
 			justify-content: flex-end;
 		}
 
-		.products-caret {
+		.features-caret {
 			display: inline-flex;
 		}
 
 		/* Absolute bridge — keeps hover path without shifting tab baseline */
-		.products-wrap::after {
+		.features-wrap::after {
 			content: '';
 			position: absolute;
 			inset-inline: 0;
@@ -497,7 +504,7 @@
 			height: 0.5rem;
 		}
 
-		.products-panel {
+		.features-panel {
 			position: absolute;
 			top: calc(100% + 0.5rem);
 			left: 0;
@@ -506,13 +513,13 @@
 			display: none !important;
 		}
 
-		.products-panel.show,
-		.products-wrap:hover .products-panel,
-		.products-wrap:focus-within .products-panel {
+		.features-panel.show,
+		.features-wrap:hover .features-panel,
+		.features-wrap:focus-within .features-panel {
 			display: grid !important;
 		}
 
-		.products-mobile {
+		.features-mobile {
 			display: none;
 		}
 

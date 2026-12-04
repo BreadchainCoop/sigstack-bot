@@ -1,17 +1,29 @@
-/* Design tokens inspired by Octant accent language + Golem-like typography.
-   Not affiliated with Octant or Golem Foundation. */
+/* Sigstack design tokens. Brand: the bar-S mark in Signal-adjacent blue
+   and aqua (docs/brand/), DM Sans, dark-first with a dotted ground. */
 
 :root,
 html[data-theme='light'] {
-	--bg: #f7f6f1;
-	--surface: #fefdf4;
-	--fg: #171717;
-	--muted: #5f5f5a;
-	--border: #e4e3dc;
-	--accent: #ff9602;
-	--accent-text: #9a5a00;
-	--accent-2: #92ff33;
+	--bg: #f6f7f9;
+	--surface: #ffffff;
+	--fg: #14171c;
+	--muted: #565c66;
+	--border: #e2e5ea;
+	/* Brand pair, fixed in the logo: blue #3a76f0, aqua #0fa3b1. */
+	--brand-blue: #3a76f0;
+	--brand-aqua: #0fa3b1;
+	--accent: #3a76f0;
+	--accent-text: #1f56c7;
+	--accent-2: #0b8793;
+	--on-accent: #ffffff;
+	/* Button fill: brand blue deepened so white text passes 4.5:1. */
+	--accent-strong: #2a62d8;
+	/* Step badge fill: aqua deepened so white numerals pass 4.5:1. */
+	--accent-2-strong: #0b7480;
+	--dot: color-mix(in srgb, var(--fg) 7%, transparent);
+	--glow-1: color-mix(in srgb, var(--brand-blue) 12%, transparent);
+	--glow-2: color-mix(in srgb, var(--brand-aqua) 10%, transparent);
 	--font-sans: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+	--font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
 	--space-1: 0.25rem;
 	--space-2: 0.5rem;
@@ -22,7 +34,8 @@ html[data-theme='light'] {
 	--space-7: 3rem;
 	--space-8: 4rem;
 
-	--radius: 0.375rem;
+	--radius: 0.75rem;
+	--radius-lg: 1.25rem;
 	--max-width: 72rem;
 	--header-height: 4rem;
 
@@ -35,13 +48,17 @@ html[data-theme='light'] {
 
 html[data-theme='dark'] {
 	--bg: #0d0d0d;
-	--surface: #171717;
+	--surface: #161719;
 	--fg: #fefdf4;
-	--muted: #cecece;
-	--border: #2a2a2a;
-	--accent: #ff9602;
-	--accent-text: #ffb84d;
-	--accent-2: #92ff33;
+	--muted: #b9bcc2;
+	--border: #2a2c30;
+	--accent: #3a76f0;
+	--accent-text: #8ab0ff;
+	--accent-2: #2fc7d4;
+	--on-accent: #ffffff;
+	--dot: color-mix(in srgb, var(--fg) 8%, transparent);
+	--glow-1: color-mix(in srgb, var(--brand-blue) 20%, transparent);
+	--glow-2: color-mix(in srgb, var(--brand-aqua) 16%, transparent);
 }
 
 *,
@@ -53,6 +70,8 @@ html[data-theme='dark'] {
 html {
 	scroll-behavior: smooth;
 	color-scheme: light dark;
+	/* The hero glow bleeds past the shell; never let it widen the page. */
+	overflow-x: clip;
 }
 
 html[data-theme='light'] {
@@ -75,7 +94,9 @@ body {
 	font-size: clamp(1rem, 0.95rem + 0.2vw, 1.0625rem);
 	line-height: 1.55;
 	color: var(--fg);
-	background: var(--bg);
+	background-color: var(--bg);
+	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.4px);
+	background-size: 28px 28px;
 	overflow-x: clip;
 }
 
@@ -119,7 +140,7 @@ a:hover {
 }
 
 code {
-	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-family: var(--font-mono);
 	font-size: 0.92em;
 	background: var(--surface);
 	padding: 0.1em 0.35em;
@@ -170,7 +191,7 @@ svg {
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--muted);
+	color: var(--accent-2);
 	margin-bottom: var(--space-3);
 }
 
@@ -203,13 +224,13 @@ svg {
 	align-items: center;
 	justify-content: center;
 	gap: 0.4rem;
-	padding: 0.7rem 1.15rem;
+	padding: 0.7rem 1.3rem;
 	font-family: var(--font-sans);
 	font-weight: 600;
 	font-size: 0.95rem;
 	text-decoration: none;
 	border: 1px solid transparent;
-	border-radius: var(--radius);
+	border-radius: 999px;
 	cursor: pointer;
 	transition:
 		background 0.15s ease,
@@ -223,14 +244,14 @@ svg {
 }
 
 .btn-primary {
-	background: var(--accent);
-	color: #171717;
-	border-color: var(--accent);
+	background: var(--accent-strong);
+	color: var(--on-accent);
+	border-color: var(--accent-strong);
 }
 
 .btn-primary:hover {
-	background: color-mix(in srgb, var(--accent) 85%, var(--fg));
-	color: #171717;
+	background: color-mix(in srgb, var(--accent-strong) 85%, #000);
+	color: var(--on-accent);
 }
 
 .btn-ghost {
@@ -268,16 +289,28 @@ svg {
 	padding: var(--space-5);
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: var(--radius);
+	border-radius: var(--radius-lg);
 }
 
 .hero {
+	position: relative;
 	display: grid;
 	gap: var(--space-6);
 	align-items: center;
 	padding-bottom: var(--space-7);
 	border-bottom: 1px solid var(--border);
 	margin-bottom: var(--space-7);
+}
+
+.hero::before {
+	content: '';
+	position: absolute;
+	inset: -6rem -20vw 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(40rem 28rem at 85% 20%, var(--glow-1), transparent 70%),
+		radial-gradient(32rem 24rem at 5% 90%, var(--glow-2), transparent 70%);
 }
 
 @media (min-width: 900px) {
@@ -300,7 +333,7 @@ svg {
 .panel {
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: var(--radius);
+	border-radius: var(--radius-lg);
 	padding: var(--space-5);
 }
 
@@ -332,11 +365,11 @@ svg {
 	height: 2rem;
 	display: grid;
 	place-items: center;
-	background: var(--accent);
-	color: #171717;
+	background: var(--accent-2-strong);
+	color: var(--on-accent);
 	font-weight: 700;
 	font-size: 0.9rem;
-	border-radius: var(--radius);
+	border-radius: 50%;
 }
 
 .steps li strong {
@@ -393,4 +426,16 @@ table.commands th {
 	.section {
 		padding-block: var(--space-5);
 	}
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }

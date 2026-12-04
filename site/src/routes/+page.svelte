@@ -1,23 +1,44 @@
 <script lang="ts">
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
-	import PathChooser from '$lib/components/PathChooser.svelte';
+	import ChatDemo from '$lib/components/ChatDemo.svelte';
+	import FaqList from '$lib/components/FaqList.svelte';
 	import LanguageThreadsDiagram from '$lib/components/LanguageThreadsDiagram.svelte';
 	import InChatDiagram from '$lib/components/InChatDiagram.svelte';
 	import TranscriptionDiagram from '$lib/components/TranscriptionDiagram.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import * as m from '$lib/paraglide/messages';
+	import { onMount } from 'svelte';
 	import { ShieldCheck, Translate, Microphone } from 'phosphor-svelte';
 
 	const content = $derived(getContent(getLocale()));
 	const { pages, meta } = $derived(content);
 	const page = $derived(pages.home);
 
-	let selectedId = $state('threads');
+	/** Which features' details are open, bound both ways so the reader's own toggles stick. */
+	let open = $state<Record<string, boolean>>({});
 
-	const selectedPath = $derived(
-		page.paths.find((p) => p.id === selectedId) ?? page.paths[0]
-	);
+	const openFromHash = (hash: string) => {
+		const id = hash.slice(1);
+		if (pages.features.sections.some((f) => f.id === id)) open[id] = true;
+	};
+
+	// Opening /#language-threads (from the nav, or a shared link) expands that feature's details.
+	onMount(() => {
+		const onHashChange = () => openFromHash(location.hash);
+		// A link to the hash already in the URL fires no hashchange, so catch the click too.
+		const onClick = (e: MouseEvent) => {
+			const link = (e.target as Element | null)?.closest?.('a');
+			if (link && link.pathname === location.pathname && link.hash) openFromHash(link.hash);
+		};
+		openFromHash(location.hash);
+		window.addEventListener('hashchange', onHashChange);
+		window.addEventListener('click', onClick);
+		return () => {
+			window.removeEventListener('hashchange', onHashChange);
+			window.removeEventListener('click', onClick);
+		};
+	});
 </script>
 
 <svelte:head>
@@ -28,79 +49,178 @@
 </svelte:head>
 
 <section class="hero">
-	<div>
+	<div class="hero-copy">
 		<h1>{page.title}</h1>
 		<p class="lead">{page.lead}</p>
 		<p class="not-chat">{page.notChat}</p>
 		<div class="cta-row">
 			<Button href="/get-started">{m.cta_start()}</Button>
-			<Button href="/products" variant="ghost">{m.nav_products()}</Button>
+			<Button href="/#features" variant="ghost">{m.nav_features()}</Button>
 		</div>
 	</div>
-	<div class="trust panel">
-		<ul>
-			<li>
-				<ShieldCheck size={22} weight="bold" aria-hidden="true" />
-				<span>Hardware TEE + <code>!verify</code> attestation</span>
-			</li>
-			<li>
-				<Translate size={22} weight="bold" aria-hidden="true" />
-				<span>Language Threads and in-chat translation</span>
-			</li>
-			<li>
-				<Microphone size={22} weight="bold" aria-hidden="true" />
-				<span>Voice notes → text via NEAR Whisper</span>
-			</li>
-		</ul>
+	<ChatDemo />
+</section>
+
+<ul class="trust" aria-label="What Sigstack does">
+	<li class="panel">
+		<ShieldCheck size={24} weight="bold" aria-hidden="true" />
+		<span
+			><strong>Private by hardware.</strong> Runs in a trusted execution environment. Check it with
+			<code>!verify</code>.</span
+		>
+	</li>
+	<li class="panel">
+		<Translate size={24} weight="bold" aria-hidden="true" />
+		<span
+			><strong>Translation your way.</strong> Quote-replies in one chat, or a thread for each language.</span
+		>
+	</li>
+	<li class="panel">
+		<Microphone size={24} weight="bold" aria-hidden="true" />
+		<span
+			><strong>Voice messages to text.</strong> A transcript under each note, in the same group.</span
+		>
+	</li>
+</ul>
+
+<section class="section features" id="features" aria-labelledby="features-title">
+	<h2 id="features-title">{pages.features.title}</h2>
+	<p class="lead">{pages.features.lead}</p>
+	<div class="feature-list">
+		{#each pages.features.sections as feature (feature.id)}
+			<article class="feature panel" id={feature.id} aria-labelledby="{feature.id}-title">
+				<h3 id="{feature.id}-title">{feature.title}</h3>
+				<p class="blurb">{feature.blurb}</p>
+				<details bind:open={open[feature.id]}>
+					<summary>More about {feature.title}</summary>
+					<p class="detail-lead">{feature.lead}</p>
+					{#if feature.id === 'language-threads'}
+						<LanguageThreadsDiagram />
+					{:else if feature.id === 'in-chat'}
+						<InChatDiagram />
+					{:else if feature.id === 'transcription'}
+						<TranscriptionDiagram />
+					{/if}
+				</details>
+			</article>
+		{/each}
 	</div>
 </section>
 
-<PathChooser heading={page.pathsHeading} paths={page.paths} bind:selectedId />
-
-<section class="section teaser" aria-live="polite">
-	{#if selectedPath}
-		<h2>{selectedPath.teaserHeading}</h2>
-		<p class="lead">{selectedPath.teaserLead}</p>
-		{#if selectedPath.id === 'in-chat'}
-			<InChatDiagram />
-		{:else if selectedPath.id === 'transcription'}
-			<TranscriptionDiagram />
-		{:else}
-			<LanguageThreadsDiagram />
-		{/if}
-	{/if}
+<section class="section faq" id="faq" aria-labelledby="faq-title">
+	<h2 id="faq-title">{pages.faq.title}</h2>
+	<p class="lead">{pages.faq.lead}</p>
+	<FaqList faq={pages.faq} />
 </section>
 
 <style>
+	.hero-copy h1 {
+		font-size: clamp(2.2rem, 5vw, 3.6rem);
+		line-height: 1.05;
+		text-wrap: balance;
+		max-width: 16ch;
+	}
+
 	.not-chat {
 		max-width: 40rem;
 		color: var(--fg);
 	}
 
-	.trust ul {
+	.trust {
 		list-style: none;
-		margin: 0;
+		margin: 0 0 var(--space-7);
 		padding: 0;
 		display: grid;
 		gap: var(--space-4);
+	}
+
+	@media (min-width: 840px) {
+		.trust {
+			grid-template-columns: repeat(3, 1fr);
+		}
 	}
 
 	.trust li {
 		display: flex;
 		gap: var(--space-3);
 		align-items: flex-start;
-		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.trust strong {
 		color: var(--fg);
 	}
 
 	.trust :global(svg) {
 		flex-shrink: 0;
-		color: var(--accent);
+		color: var(--accent-2);
 		margin-top: 0.15rem;
 	}
 
-	.teaser {
-		padding-top: var(--space-8);
-		border-top: none;
+	.faq {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
+	}
+
+	.feature-list {
+		display: grid;
+		gap: var(--space-4);
+		margin-top: var(--space-5);
+	}
+
+	.feature {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
+	}
+
+	.feature h3 {
+		font-size: 1.35rem;
+	}
+
+	.blurb {
+		color: var(--muted);
+		margin-bottom: var(--space-3);
+	}
+
+	.feature summary {
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: 600;
+		color: var(--accent-text);
+		list-style: none;
+	}
+
+	.feature summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.feature summary::before {
+		content: '+';
+		font-size: 1.2rem;
+		line-height: 1;
+		color: var(--accent-2);
+		transition: transform 0.15s ease;
+	}
+
+	.feature details[open] summary::before {
+		transform: rotate(45deg);
+	}
+
+	.feature summary:focus-visible {
+		outline: 2px solid var(--accent-2);
+		outline-offset: 2px;
+		border-radius: var(--radius);
+	}
+
+	.detail-lead {
+		margin-top: var(--space-4);
+		color: var(--fg);
+		max-width: 48rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.feature summary::before {
+			transition: none;
+		}
 	}
 </style>

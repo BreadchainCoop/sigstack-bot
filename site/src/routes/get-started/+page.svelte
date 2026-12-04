@@ -32,5 +32,5 @@
 <div class="cta-row">
 	<Button href="/plans">Plans</Button>
 	<Button href="/alpha" variant="ghost">Alpha</Button>
-	<Button href="/products#language-threads" variant="ghost">Language Threads</Button>
+	<Button href="/#language-threads" variant="ghost">Language Threads</Button>
 </div>

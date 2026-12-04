@@ -2,16 +2,6 @@ export type CommandRow = { command: string; where: string; effect: string };
 
 export type Step = { title: string; body: string };
 
-export type PathCard = {
-	id: string;
-	title: string;
-	blurb: string;
-	href: string;
-	teaserHeading: string;
-	teaserLead: string;
-	primary?: boolean;
-};
-
 export type PlanOffer = {
 	/** Stripe / commerce `plan_sku` (e.g. all-access-3). */
 	id: string;
@@ -37,18 +27,23 @@ export type SiteContent = {
 			title: string;
 			lead: string;
 			notChat: string;
-			pathsHeading: string;
-			paths: PathCard[];
 		};
-		products: {
+		features: {
 			title: string;
 			lead: string;
-			sections: { id: string; title: string; lead: string }[];
+			/** `blurb` is the short summary; `lead` is shown when the section is opened. */
+			sections: { id: string; title: string; blurb: string; lead: string }[];
 		};
 		privacy: {
 			title: string;
 			lead: string;
 			sections: { id: string; title: string; lead: string }[];
+		};
+		faq: {
+			title: string;
+			lead: string;
+			/** Answers are paragraphs; text inside backticks renders as code. */
+			groups: { id: string; title: string; items: { q: string; a: string[] }[] }[];
 		};
 		getStarted: {
 			title: string;
@@ -127,18 +122,12 @@ export type SiteContent = {
 	legalPrivacy: {
 		title: string;
 		updated: string;
-		sections: { title: string; body: string }[];
+		/** `body` is one paragraph or several; `items` renders as a bulleted list after it. */
+		sections: { title: string; body?: string | string[]; items?: string[] }[];
 	};
 	legalTerms: {
 		title: string;
 		updated: string;
 		sections: { title: string; body: string }[];
-	};
-	legalLicense: {
-		title: string;
-		updated: string;
-		copyright: string;
-		overview: string;
-		fullText: string;
 	};
 };

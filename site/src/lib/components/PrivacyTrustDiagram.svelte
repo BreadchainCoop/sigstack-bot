@@ -1,7 +1,7 @@
 <figure class="diagram diagram-panel" aria-labelledby="privacy-flow-title">
 	<p id="privacy-flow-title" class="sr-only">
-		Signal group messages enter a sealed Phala TEE, then NEAR AI private inference, and replies
-		return to the group.
+		Signal group messages enter Sigstack's sealed TEE, then a sealed translation and transcription
+		service, and replies return to the group.
 	</p>
 
 	<svg viewBox="0 0 520 280" role="img" aria-hidden="true" class="canvas">
@@ -17,19 +17,19 @@
 
 		<text x="185" y="148" text-anchor="middle" class="arrow">→</text>
 
-		<!-- Phala TEE -->
+		<!-- Sigstack's TEE -->
 		<rect x="205" y="100" width="110" height="88" rx="8" class="bubble bubble-sealed" />
-		<text x="260" y="128" text-anchor="middle" class="who">Phala TEE</text>
+		<text x="260" y="128" text-anchor="middle" class="who">Sealed TEE</text>
 		<text x="260" y="150" text-anchor="middle" class="msg">Sigstack</text>
 		<text x="260" y="168" text-anchor="middle" class="msg">decrypts here</text>
 
 		<text x="330" y="148" text-anchor="middle" class="arrow">→</text>
 
-		<!-- NEAR AI -->
+		<!-- Translation and transcription service, also sealed -->
 		<rect x="350" y="100" width="110" height="88" rx="8" class="bubble bubble-reply" />
-		<text x="405" y="128" text-anchor="middle" class="who">NEAR AI TEE</text>
+		<text x="405" y="128" text-anchor="middle" class="who">Sealed service</text>
 		<text x="405" y="150" text-anchor="middle" class="msg">Translate</text>
-		<text x="405" y="168" text-anchor="middle" class="msg">+ Whisper STT</text>
+		<text x="405" y="168" text-anchor="middle" class="msg">+ transcribe</text>
 	</svg>
 
 	<figcaption class="footer diagram-footer">

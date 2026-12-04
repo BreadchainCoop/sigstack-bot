@@ -2,22 +2,26 @@
 	import type { Pathname } from '$app/types';
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages';
+	import Logo from './Logo.svelte';
 </script>
 
 <footer class="footer">
 	<div class="shell grid">
 		<div>
-			<p class="brand">Sigstack</p>
+			<p class="brand"><Logo size={22} /><span>Sigstack</span></p>
 			<p class="muted">{m.footer_tagline()}</p>
 		</div>
 		<div>
-			<a class="label" href={resolve('/license' as Pathname)}>{m.footer_legal()}</a>
+			<p class="label">{m.footer_legal()}</p>
 			<ul>
 				<li>
 					<a href={resolve('/privacy-policy' as Pathname)}>{m.footer_privacy_policy()}</a>
 				</li>
 				<li>
 					<a href={resolve('/terms' as Pathname)}>{m.footer_terms()}</a>
+				</li>
+				<li>
+					<a href="mailto:contact@bread.coop">{m.footer_contact()}: contact@bread.coop</a>
 				</li>
 				<li>
 					<a href="https://github.com/BreadchainCoop/sigstack-bot" rel="noopener noreferrer"
@@ -49,6 +53,9 @@
 	}
 
 	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
 		font-family: var(--font-sans);
 		font-weight: 700;
 		font-size: 1.1rem;
@@ -57,15 +64,9 @@
 	}
 
 	.label {
-		display: inline-block;
 		font-weight: 700;
 		margin: 0 0 var(--space-2);
 		color: var(--fg);
-		text-decoration: none;
-	}
-
-	a.label:hover {
-		color: var(--accent-text);
 	}
 
 	ul {

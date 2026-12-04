@@ -1,0 +1,507 @@
+<title>Sigstack Logo Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one row per direction; each row shows the mark on light + dark tiles, at icon sizes, and as a lockup. */
+:root {
+  --bg: #f7f6f1;
+  --surface: #fefdf4;
+  --fg: #171717;
+  --muted: #5f5f5a;
+  --border: #e4e3dc;
+  --accent-text: #9a5a00;
+  /* brand pair */
+  --orange: #ff9602;
+  --lime: #92ff33;
+  --lime-deep: #4f9a0c;   /* lime adjusted to read on light grounds */
+  --ink: #171717;
+  --paper: #fefdf4;
+  --font: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0d0d; --surface: #171717; --fg: #fefdf4; --muted: #a8a8a2; --border: #2a2a2a; --accent-text: #ffb84d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0d0d; --surface: #171717; --fg: #fefdf4; --muted: #a8a8a2; --border: #2a2a2a; --accent-text: #ffb84d;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.55;
+}
+.wrap {
+  max-width: 72rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 3rem 4rem;
+  display: grid; gap: 3rem;
+}
+header.intro { display: grid; gap: .75rem; max-width: 44rem; }
+.eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin: 0; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.swatches { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.sw { display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.sw i { width: 1.1rem; height: 1.1rem; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+
+/* overview strip */
+.overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.ov { display: grid; gap: .5rem; justify-items: center; text-align: center; }
+.ov .tile { width: 100%; aspect-ratio: 1; max-width: 100%; }
+.ov span { font-size: .85rem; color: var(--muted); }
+.ov b { font-weight: 500; color: var(--fg); display: block; }
+
+/* tiles: each sets the palette the mark draws with */
+.tile { border-radius: 14px; display: grid; place-items: center; border: 1px solid var(--border); }
+.tile svg { width: 58%; height: auto; }
+.tile.light { background: var(--paper); --a: var(--orange); --b: var(--lime-deep); --k: var(--ink); --cut: var(--paper); }
+.tile.dark  { background: var(--ink);   --a: var(--orange); --b: var(--lime);      --k: var(--ink); --cut: var(--ink); border-color: #2a2a2a; }
+
+/* concept rows */
+.concept { display: grid; gap: 1.25rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.concept-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
+.concept-head h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }
+.tag { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; padding: .2rem .5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.tag.pick { border-color: var(--orange); color: var(--accent-text); }
+.concept-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.stage { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.stage .tile { aspect-ratio: 1; }
+.notes { display: grid; gap: 1rem; min-width: 0; }
+.notes p { margin: 0; max-width: 60ch; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: .92rem; }
+.pc h3 { margin: 0 0 .25rem; font-size: .72rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.pc ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+
+/* small sizes + lockups */
+.sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.size { display: grid; gap: .35rem; justify-items: center; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.fav { border-radius: 22%; background: var(--ink); display: grid; place-items: center; --a: var(--orange); --b: var(--lime); --k: var(--ink); --cut: var(--ink); }
+.fav svg { width: 78%; height: 78%; }
+.lockups { display: grid; gap: .75rem; }
+.lockup { display: flex; align-items: center; gap: .6rem; padding: .9rem 1.1rem; border-radius: 12px; font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; }
+.lockup svg { width: 2.1rem; height: 2.1rem; flex: none; }
+.lockup.light { background: var(--paper); color: var(--ink); border: 1px solid var(--border); --a: var(--orange); --b: var(--lime-deep); --k: var(--ink); --cut: var(--paper); }
+.lockup.dark  { background: var(--ink); color: var(--paper); --a: var(--orange); --b: var(--lime); --k: var(--ink); --cut: var(--ink); }
+
+/* palette study */
+.pairs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.pair { display: grid; gap: .6rem; align-content: start; min-width: 0; }
+.pair .duo { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.pair .tile { aspect-ratio: 1; }
+.pair .tile svg { width: 62%; }
+.pair h3 { margin: 0; font-size: 1rem; }
+.pair p { margin: 0; font-size: .88rem; color: var(--muted); }
+.pair .row { display: flex; align-items: center; gap: .6rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.pair .chip { width: .9rem; height: .9rem; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+.p-cur  .light { --a: #ff9602; --b: #4f9a0c; } .p-cur  .dark, .p-cur  .fav { --a: #ff9602; --b: #92ff33; }
+.p-ink  .light { --a: #ff9602; --b: #171717; } .p-ink  .dark, .p-ink  .fav { --a: #ff9602; --b: #fefdf4; }
+.p-vio  .light { --a: #ff9602; --b: #4b3bb5; } .p-vio  .dark, .p-vio  .fav { --a: #ff9602; --b: #a99bff; }
+.p-teal .light { --a: #0d6b63; --b: #2fbf9b; } .p-teal .dark, .p-teal .fav { --a: #5fe3c6; --b: #1f9e84; }
+.p-vm .light { --a: #4b3bb5; --b: #1f9e84; } .p-vm .dark, .p-vm .fav { --a: #a99bff; --b: #5fe3c6; }
+.p-vl .light { --a: #4b3bb5; --b: #4f9a0c; } .p-vl .dark, .p-vl .fav { --a: #a99bff; --b: #92ff33; }
+.p-iv .light { --a: #171717; --b: #5b47d6; } .p-iv .dark, .p-iv .fav { --a: #fefdf4; --b: #a99bff; }
+.p-im .light { --a: #171717; --b: #1f9e84; } .p-im .dark, .p-im .fav { --a: #fefdf4; --b: #5fe3c6; }
+.p-pr .light { --a: #5b2a6e; --b: #d4537e; } .p-pr .dark, .p-pr .fav { --a: #c58be0; --b: #ff8fb1; }
+.p-tl .light { --a: #0d6b63; --b: #7a5fd6; } .p-tl .dark, .p-tl .fav { --a: #5fe3c6; --b: #b9a8ff; }
+.p-fg .light { --a: #1f5a3a; --b: #b8860b; } .p-fg .dark, .p-fg .fav { --a: #6fcf97; --b: #f2c94c; }
+.p-bs .light { --a: #7a1f3d; --b: #a8865a; } .p-bs .dark, .p-bs .fav { --a: #e07a9a; --b: #e6c99a; }
+.pairs + .pairs { margin-top: .5rem; }
+.pairs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.pairs.two .tile svg { width: 52%; }
+.bw .t1, .bw .fav { background: var(--blue); border-color: var(--blue); --a: #ffffff; --b: #ffffff; }
+.bw .t2 { background: #ffffff; border-color: var(--border); --a: var(--blue); --b: var(--blue); }
+.bw .lk1 { background: var(--blue); color: #ffffff; --a: #ffffff; --b: #ffffff; }
+.bw .lk2 { background: #ffffff; color: var(--blue); border: 1px solid var(--border); --a: var(--blue); --b: var(--blue); }
+.bw-sig { --blue: #3a76f0; }
+.bw-mid { --blue: #1c2a6b; }
+@media (max-width: 760px) { .pairs.two { grid-template-columns: 1fr; } }
+.pairs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.tw .tl { background: #ffffff; border-color: var(--border); --a: var(--la); --b: var(--lb); }
+.tw .tb, .tw .fav { background: var(--g); border-color: var(--g); --a: var(--da); --b: var(--db); }
+.tw .lockup { background: var(--g); color: #ffffff; --a: var(--da); --b: var(--db); font-size: 1.35rem; }
+.tw-1 { --g: #3a76f0; --la: #3a76f0; --lb: #1c2a6b; --da: #ffffff; --db: #1c2a6b; }
+.tw-2 { --g: #1c2a6b; --la: #1c2a6b; --lb: #4f8cff; --da: #ffffff; --db: #6fa3ff; }
+.tw-3 { --g: #1c2a6b; --la: #3a76f0; --lb: #0fa3b1; --da: #6fa3ff; --db: #3fe0e8; }
+.tw-4 { --g: #3a76f0; --la: #3a76f0; --lb: #8fb4ff; --da: #ffffff; --db: #bcd4ff; }
+.tw-5 { --g: #1c2a6b; --la: #3a76f0; --lb: #6b4fd6; --da: #6fa3ff; --db: #b39dff; }
+.tw-6 { --g: #1c2a6b; --la: #1c2a6b; --lb: #1f9e84; --da: #ffffff; --db: #5fe3c6; }
+@media (max-width: 900px) { .pairs.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .pairs.three { grid-template-columns: 1fr; } }
+/* fixed-colour candidate: same two colours on every ground */
+.fixed { --a: #3a76f0; --b: #0fa3b1; --k: #171717; --cut: transparent; }
+.fixed .tile, .fixed .fav { --a: #3a76f0; --b: #0fa3b1; }
+.grounds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
+.ground { display: grid; gap: .4rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); min-width: 0; }
+.ground .tile { aspect-ratio: 1; }
+.ground .tile svg { width: 56%; }
+.ground.avoid .tile { outline: 2px dashed #b42318; outline-offset: 3px; }
+.fixed-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.fixed-row .sizes { gap: 1rem; }
+.fixed .lockup.on-light { background: #ffffff; color: #171717; border: 1px solid var(--border); }
+.fixed .lockup.on-dark { background: #171717; color: #ffffff; }
+.spec { display: flex; flex-wrap: wrap; gap: 1rem; font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+@media (max-width: 760px) { .grounds { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fixed-row { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+footer.next { padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: .5rem; max-width: 60ch; }
+footer.next h2 { margin: 0; font-size: 1.25rem; }
+footer.next p { margin: 0; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .concept-body { grid-template-columns: 1fr; }
+  .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .pc { grid-template-columns: 1fr; }
+}
+</style>
+
+<!-- Mark definitions. Colors come from the context: --a orange, --b lime, --k ink, --cut background. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 1. Stacked bubbles -->
+    <symbol id="m1" viewBox="0 0 64 64">
+      <rect x="4" y="8" width="40" height="26" rx="9" fill="var(--b)"/>
+      <path d="M10 31 L9 41 L19 33 Z" fill="var(--b)"/>
+      <g stroke="var(--cut)" stroke-width="3.5" stroke-linejoin="round">
+        <rect x="20" y="26" width="40" height="27" rx="9" fill="var(--a)"/>
+      </g>
+      <path d="M54 50 L56 60 L45 52 Z" fill="var(--a)"/>
+      <rect x="27" y="33.5" width="20" height="3.6" rx="1.8" fill="var(--k)"/>
+      <rect x="27" y="41.5" width="26" height="3.6" rx="1.8" fill="var(--k)"/>
+    </symbol>
+
+    <!-- 2. Waveform into text -->
+    <symbol id="m2" viewBox="0 0 64 64">
+      <rect x="3"  y="25" width="6" height="14" rx="3" fill="var(--a)"/>
+      <rect x="12" y="15" width="6" height="34" rx="3" fill="var(--a)"/>
+      <rect x="21" y="9"  width="6" height="46" rx="3" fill="var(--a)"/>
+      <rect x="30" y="21" width="6" height="22" rx="3" fill="var(--a)"/>
+      <rect x="40" y="19" width="21" height="6" rx="3" fill="var(--b)"/>
+      <rect x="40" y="29" width="15" height="6" rx="3" fill="var(--b)"/>
+      <rect x="40" y="39" width="19" height="6" rx="3" fill="var(--b)"/>
+    </symbol>
+
+    <!-- 3. Sealed stack -->
+    <symbol id="m3" viewBox="0 0 64 64">
+      <rect x="10" y="6"  width="44" height="10" rx="5" fill="var(--b)"/>
+      <rect x="4"  y="21" width="56" height="22" rx="7" fill="var(--a)"/>
+      <circle cx="32" cy="29.5" r="3.6" fill="var(--k)"/>
+      <path d="M30.4 31 h3.2 l1 6.5 h-5.2 Z" fill="var(--k)"/>
+      <rect x="10" y="48" width="44" height="10" rx="5" fill="var(--b)"/>
+    </symbol>
+
+    <!-- 4. Bar S monogram -->
+    <symbol id="m4" viewBox="0 0 64 64">
+      <path d="M52 12 H24 A10 10 0 0 0 24 32 H26" fill="none" stroke="var(--a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M38 32 H40 A10 10 0 0 1 40 52 H12" fill="none" stroke="var(--b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Sigstack · brand exploration · round 1</span>
+    <h1>Four logo directions</h1>
+    <p>First sketches for the Sigstack mark, each drawn in the site's two accent colours. Every direction is shown on the light and dark site backgrounds, at browser-tab size, and next to the wordmark. Lime is deepened on light backgrounds so it stays readable.</p>
+    <div class="swatches">
+      <span class="sw"><i style="background:#ff9602"></i>orange #ff9602</span>
+      <span class="sw"><i style="background:#92ff33"></i>lime #92ff33</span>
+      <span class="sw"><i style="background:#4f9a0c"></i>lime on light #4f9a0c</span>
+      <span class="sw"><i style="background:#171717"></i>ink #171717</span>
+    </div>
+  </header>
+
+  <section class="overview" aria-label="All four marks">
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Stacked bubbles mark"><use href="#m1"/></svg></div><span><b>1 · Stacked bubbles</b>chat</span></div>
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Waveform into text mark"><use href="#m2"/></svg></div><span><b>2 · Waveform to text</b>transcription</span></div>
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Sealed stack mark"><use href="#m3"/></svg></div><span><b>3 · Sealed stack</b>privacy</span></div>
+    <div class="ov"><div class="tile dark"><svg viewBox="0 0 64 64" role="img" aria-label="Bar S monogram mark"><use href="#m4"/></svg></div><span><b>4 · Bar S</b>name</span></div>
+  </section>
+
+  <!-- 1 -->
+  <section class="concept">
+    <div class="concept-head"><h2>1 · Stacked bubbles</h2><span class="tag">chat + stack</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>Two messages stacked like cards. The lime one is what someone said, and the orange one in front, with lines of text, is what Sigstack posts back: a translation or a transcript.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Reads as messaging at once</li><li>Two colours map to two speakers or languages</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Bubble marks are common</li><li>Text lines fade at 16px</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m1"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m1"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m1"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="concept">
+    <div class="concept-head"><h2>2 · Waveform to text</h2><span class="tag">voice notes</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>A voice note in orange, read left to right, turns into lime lines of text. It shows the transcription feature exactly, and the text lines double as a stack.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Explains the product in one glance</li><li>Simple geometry, holds up small</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Says nothing about translation or privacy</li><li>Could read as a generic audio app</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m2"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m2"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m2"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="concept">
+    <div class="concept-head"><h2>3 · Sealed stack</h2><span class="tag">enclave</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>Message in on top, message out below, and the locked orange block in the middle where Sigstack runs. Nobody, including the operator, can open that block.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Puts the privacy promise first</li><li>Strong silhouette at every size</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Keyhole is a familiar security symbol</li><li>Needs the name beside it to say "chat"</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m3"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m3"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m3"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="concept">
+    <div class="concept-head"><h2>4 · Bar S</h2><span class="tag pick">recommended</span></div>
+    <div class="concept-body">
+      <div class="stage">
+        <div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>
+        <div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>
+      </div>
+      <div class="notes">
+        <p>An S drawn as three stacked bars. It splits in the middle: the orange half hands off to the lime half, like one language passing to another. It's the name, a stack, and lines of text in one shape.</p>
+        <div class="pc">
+          <div><h3>Works</h3><ul><li>Clearest at 16px</li><li>Owns the letter, clear of Signal's mark</li><li>Pairs cleanly with the wordmark</li></ul></div>
+          <div><h3>Watch</h3><ul><li>Abstract; the story needs telling once</li><li>Letter monograms are a crowded space</li></ul></div>
+        </div>
+        <div class="sizes">
+          <div class="size"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>16</div>
+          <div class="size"><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>32</div>
+          <div class="size"><div class="fav" style="width:64px;height:64px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>64</div>
+        </div>
+        <div class="lockups">
+          <div class="lockup light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+          <div class="lockup dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal">
+    <div class="concept-head"><h2 id="pal">Bar S · colour pairs for privacy</h2><span class="tag">round 2</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Orange and lime read as energetic and a little crypto. Privacy tools tend toward calmer, darker pairs. Blue is left out on purpose, since it is Signal's colour.</p>
+    <div class="pairs">
+      <div class="pair p-cur">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Orange + lime</h3><p>Current site colours. Friendly and loud; says energy more than safety.</p>
+      </div>
+      <div class="pair p-ink">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Ink + orange</h3><p>One warm accent on black or paper. Quiet and serious; the half in ink flips with the theme.</p>
+      </div>
+      <div class="pair p-vio">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Violet + orange</h3><p>Violet is the colour people know from Tor and Proton. Keeps the site's orange, so only lime changes.</p>
+      </div>
+      <div class="pair p-teal">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Deep teal + mint</h3><p>Calm and secure, like a vault. Means replacing both site accents.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal3">
+    <div class="concept-head"><h2 id="pal3">Bar S · pairs without orange</h2><span class="tag">round 3</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Eight pairs with no orange. The first colour is the top half of the S, the second is the bottom half. Each colour is a little deeper on light backgrounds and a little brighter on dark so both halves stay readable. Still no blue.</p>
+    <div class="pairs">
+      <div class="pair p-vm">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span class="tag pick">recommended</span></div>
+        <h3>Violet + mint</h3><p>Privacy violet with a calm green that says "safe". Clear contrast between the halves in both themes.</p>
+      </div>
+      <div class="pair p-iv">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Ink + violet</h3><p>The most serious option. One colour does the work; the ink half flips with the theme.</p>
+      </div>
+      <div class="pair p-tl">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Teal + lilac</h3><p>Cool and soft. Feels like a health or wellbeing app as much as a security one.</p>
+      </div>
+      <div class="pair p-vl">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Violet + lime</h3><p>Keeps the site's lime. Loud on dark, a bit clashing on light.</p>
+      </div>
+    </div>
+    <div class="pairs">
+      <div class="pair p-im">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Ink + mint</h3><p>Clean and technical, like a terminal. Mint reads as "verified".</p>
+      </div>
+      <div class="pair p-pr">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Plum + rose</h3><p>Warm and personal. Suits a community or co-op voice more than a security one.</p>
+      </div>
+      <div class="pair p-fg">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Forest + gold</h3><p>Steady and trustworthy, like a bank or a seal. Gold can look dull on light.</p>
+      </div>
+      <div class="pair p-bs">
+        <div class="duo"><div class="tile light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <h3>Burgundy + sand</h3><p>Quiet and editorial. Low contrast between the halves, so the split is subtle at 16px.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal4">
+    <div class="concept-head"><h2 id="pal4">Bar S · blue and white</h2><span class="tag">round 4</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Signal's blue with white, shown both ways round, beside a deeper midnight blue for comparison. With one colour plus white, the S is a single colour and the gap in the middle carries the split.</p>
+    <div class="pairs two">
+      <div class="pair bw bw-sig">
+        <div class="duo"><div class="tile t1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile t2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span>#3a76f0 + #ffffff</span></div>
+        <div class="lockup lk1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <div class="lockup lk2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Signal blue + white</h3><p>Instantly says "this is for Signal". Next to the Signal icon on a phone, it reads as part of the same family, which is the appeal and the risk: people may assume Signal makes it, and Signal's trademark policy can object to that.</p>
+      </div>
+      <div class="pair bw bw-mid">
+        <div class="duo"><div class="tile t1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile t2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span>#1c2a6b + #ffffff</span></div>
+        <div class="lockup lk1"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <div class="lockup lk2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Midnight + white</h3><p>Same calm, trustworthy blue family, dark enough that it won't be mistaken for Signal's own icon. Reads as secure and grown-up.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" aria-labelledby="pal5">
+    <div class="concept-head"><h2 id="pal5">Bar S · two-tone blues</h2><span class="tag">round 5</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">Blue-led pairs that bring back the two-tone handoff. Each is shown on white and on a blue ground, at tab size, and next to the name.</p>
+    <div class="pairs three">
+      <div class="pair tw tw-1">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Signal blue + midnight</h3><p>Bright blue hands off to deep navy. Closest to Signal, with a second tone that makes it its own.</p>
+      </div>
+      <div class="pair tw tw-2">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><span class="tag pick">recommended</span></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Midnight + sky</h3><p>Navy leads, a lighter blue follows. Calm and secure, still in the blue family, clearly not Signal's icon.</p>
+      </div>
+      <div class="pair tw tw-4">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>White + ice on Signal blue</h3><p>Soft tone-on-tone. Gentle split, but it sits nearest Signal's own icon.</p>
+      </div>
+      <div class="pair tw tw-3">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Blue + aqua</h3><p>Fresh and techy. The aqua half pops, which makes the handoff easy to see at small sizes.</p>
+      </div>
+      <div class="pair tw tw-5">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Blue + violet</h3><p>Blue for Signal, violet for privacy tools. Close hues, so the split is subtle.</p>
+      </div>
+      <div class="pair tw tw-6">
+        <div class="duo"><div class="tile tl"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="tile tb"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="row"><div class="fav" style="width:16px;height:16px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div><div class="fav" style="width:32px;height:32px"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div></div>
+        <div class="lockup"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <h3>Navy + mint</h3><p>Navy for trust, mint for "verified". The strongest contrast of the set.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept fixed" aria-labelledby="pal6">
+    <div class="concept-head"><h2 id="pal6">Blue + aqua · fixed colours</h2><span class="tag pick">round 6 · front-runner</span></div>
+    <p style="margin:0;max-width:62ch;color:var(--muted)">One pair of colours that never changes. The aqua is set a shade deeper than before so it holds up on white as well as on black. Only the word "Sigstack" swaps between black and white.</p>
+    <div class="spec"><span class="sw"><i style="background:#3a76f0"></i>top · blue #3a76f0</span><span class="sw"><i style="background:#0fa3b1"></i>bottom · aqua #0fa3b1</span></div>
+    <div class="grounds">
+      <div class="ground"><div class="tile" style="background:#ffffff"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>white</div>
+      <div class="ground"><div class="tile" style="background:#fefdf4"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>site paper</div>
+      <div class="ground"><div class="tile" style="background:#e9e8e2"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>light grey</div>
+      <div class="ground"><div class="tile" style="background:#171717;border-color:#2a2a2a"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>ink</div>
+      <div class="ground"><div class="tile" style="background:#000000;border-color:#2a2a2a"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>black</div>
+      <div class="ground avoid"><div class="tile" style="background:#1c2a6b;border-color:#1c2a6b"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>navy · avoid</div>
+    </div>
+    <div class="fixed-row">
+      <div class="sizes">
+        <div class="size"><div class="fav" style="width:16px;height:16px;background:#ffffff;border:1px solid var(--border)"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>16</div>
+        <div class="size"><div class="fav" style="width:32px;height:32px;background:#ffffff;border:1px solid var(--border)"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>32</div>
+        <div class="size"><div class="fav" style="width:64px;height:64px;background:#ffffff;border:1px solid var(--border)"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>64 white</div>
+        <div class="size"><div class="fav" style="width:16px;height:16px;background:#171717"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>16</div>
+        <div class="size"><div class="fav" style="width:32px;height:32px;background:#171717"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>32</div>
+        <div class="size"><div class="fav" style="width:64px;height:64px;background:#171717"><svg viewBox="0 0 64 64"><use href="#m4"/></svg></div>64 ink</div>
+      </div>
+      <div class="lockups">
+        <div class="lockup on-light"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+        <div class="lockup on-dark"><svg viewBox="0 0 64 64"><use href="#m4"/></svg>Sigstack</div>
+      </div>
+    </div>
+    <p style="margin:0;max-width:62ch;color:var(--muted);font-size:.92rem">Works on white, the site's paper, light greys, ink and black. On navy or Signal blue the top half sinks into the background, so keep the logo off blue grounds, or place it on a white or ink tile there.</p>
+  </section>
+
+  <footer class="next">
+    <h2>Next round</h2>
+    <p>Pick one, or name parts to combine (for example the Bar S with the waveform's left edge). The chosen mark gets refined, exported as SVG for light and dark, turned into the favicon and a link-preview image, and wired into the site header and footer.</p>
+  </footer>
+</main>

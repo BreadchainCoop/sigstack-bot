@@ -30,9 +30,9 @@
 
 <div class="catalog" aria-labelledby="{id}-title">
 	<p id="{id}-title" class="callout">
-		<strong>Different products, different language lists.</strong>
-		Language Threads supports more languages than in-chat auto-translate. In-chat auto requires
-		local text detection — Basque and Swahili are available in Language Threads and manual
+		<strong>Different features, different language lists.</strong>
+		Language Threads supports more languages than in-chat auto-translate. In-chat auto requires local
+		text detection — Basque and Swahili are available in Language Threads and manual
 		<code>!translate</code> only.
 	</p>
 

@@ -1,5 +1,9 @@
 import type { SiteContent } from './types';
 
+/** Monthly prices, shared by the Plans offers and the FAQ so they cannot drift. */
+const PRICE_3_GROUPS = '$10';
+const PRICE_10_GROUPS = '$25';
+
 export const en: SiteContent = {
 	meta: {
 		siteName: 'Sigstack',
@@ -12,36 +16,7 @@ export const en: SiteContent = {
 			title: 'Does your Signal group speak more than one language?',
 			lead: 'Sigstack is a private translation bot for Signal groups. It translates the chat in real time, gives each language its own thread, and turns voice messages into text, all inside sealed hardware the cloud host cannot read.',
 			notChat:
-				'Sigstack is not a chatbot. It translates and transcribes inside Signal, so organizers can run multilingual groups without leaving the app.',
-			pathsHeading: 'Which mode do you want?',
-			paths: [
-				{
-					id: 'in-chat',
-					title: 'In-chat translation',
-					blurb:
-						'Stay in one bilingual group. The bot quote-replies with the other language in the same thread.',
-					href: '/#in-chat',
-					teaserHeading: 'See In-chat Translation',
-					teaserLead: 'One bilingual chat — the bot quote-replies so everyone keeps up in-thread.'
-				},
-				{
-					id: 'threads',
-					title: 'Language Threads',
-					blurb:
-						'Multilingual main chat plus one sidecar group per language. Best default for multilingual organizing.',
-					href: '/#language-threads',
-					teaserHeading: 'See Language Threads',
-					teaserLead: 'Diagrams first — so organizers can picture fan-out before learning commands.'
-				},
-				{
-					id: 'transcription',
-					title: 'Voice transcription',
-					blurb: 'Turn voice notes into text in-group. Pairs with either translation mode.',
-					href: '/#transcription',
-					teaserHeading: 'See Voice Transcription',
-					teaserLead: 'Voice notes become text in-group — follow along without needing to listen.'
-				}
-			]
+				'Sigstack is not a chatbot. It translates and transcribes inside Signal, so organizers can run multilingual groups without leaving the app.'
 		},
 		features: {
 			title: 'Features',
@@ -50,16 +25,21 @@ export const en: SiteContent = {
 				{
 					id: 'in-chat',
 					title: 'In-chat Translation',
+					blurb:
+						'Stay in one bilingual group. The bot quote-replies with the other language in the same thread.',
 					lead: 'For a bilingual campaign or mutual-aid group that wants to stay in one Signal chat, the bot quote-replies each message in the other language. Monolingual members keep up in-thread—no sidecar groups, no dual-posting by organizers. Auto-translate supports 30 detectable languages (!list-langs-in-chat); quote !translate can target any Language Threads language (!list-langs).'
 				},
 				{
 					id: 'language-threads',
 					title: 'Language Threads',
+					blurb:
+						'Multilingual main chat plus one sidecar group per language. Best default for multilingual organizing.',
 					lead: 'Keep one multilingual Signal group as the hub for your campaign or mutual-aid circle, and give each language its own lane. Organizers and bilingual members post in main; people who prefer Spanish, English, Basque, Swahili, or another language join a Language Thread and read and reply in that language—without anyone dual-posting by hand. Language Threads supports 32 languages (!list-langs)—more than in-chat auto-translate.'
 				},
 				{
 					id: 'transcription',
 					title: 'Transcription',
+					blurb: 'Turn voice notes into text in-group. Pairs with either translation mode.',
 					lead: 'When someone sends a voice note, the bot can post a text transcript so people who cannot listen still follow the action. Opt in for auto, or quote a note to transcribe once; transcripts work in the same groups as your translation products.'
 				}
 			]
@@ -129,7 +109,7 @@ export const en: SiteContent = {
 						{
 							q: 'Which languages are supported?',
 							a: [
-								'Language Threads support 32 languages, and in-chat auto-translation supports 30. Send `!list-langs` or `!list-langs-in-chat` in Signal for the current lists, or see the Features page.'
+								'Language Threads support 32 languages, and in-chat auto-translation supports 30. Send `!list-langs` or `!list-langs-in-chat` in Signal for the current lists, or see Features above.'
 							]
 						},
 						{
@@ -159,7 +139,7 @@ export const en: SiteContent = {
 						{
 							q: 'How much does it cost?',
 							a: [
-								'Plans start at $10 a month for up to three groups, or $25 a month for up to ten. See the Plans page for details.'
+								`Plans start at ${PRICE_3_GROUPS} a month for up to three groups, or ${PRICE_10_GROUPS} a month for up to ten. See the Plans page for details.`
 							]
 						},
 						{
@@ -270,7 +250,7 @@ export const en: SiteContent = {
 						badge: 'Up to 3 groups',
 						blurb:
 							'Enable Sigstack in up to three Signal groups. Every member in those chats gets every feature.',
-						priceLabel: '$10',
+						priceLabel: PRICE_3_GROUPS,
 						period: '/mo',
 						ctaLabel: 'Subscribe'
 					},
@@ -280,7 +260,7 @@ export const en: SiteContent = {
 						badge: 'Up to 10 groups',
 						blurb:
 							'Same all-access model for larger organizers—up to ten groups, all members included.',
-						priceLabel: '$25',
+						priceLabel: PRICE_10_GROUPS,
 						period: '/mo',
 						ctaLabel: 'Subscribe',
 						featured: true

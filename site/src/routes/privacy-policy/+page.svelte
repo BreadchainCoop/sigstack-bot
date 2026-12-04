@@ -16,12 +16,12 @@
 	{#each page.sections as section (section.title)}
 		<section>
 			<h2>{section.title}</h2>
-			{#each [section.body ?? []].flat() as paragraph (paragraph)}
+			{#each [section.body ?? []].flat() as paragraph, p (p)}
 				<p>{paragraph}</p>
 			{/each}
 			{#if section.items}
 				<ul>
-					{#each section.items as item (item)}
+					{#each section.items as item, i (i)}
 						<li>{item}</li>
 					{/each}
 				</ul>

@@ -4,7 +4,7 @@ Educational / marketing site for Sigstack.
 
 **Stack:** SvelteKit (static) + Paraglide (en/es/fr via cookie) + Vitest + Playwright  
 **Host:** GitHub Pages at `https://breadchaincoop.github.io/sigstack-bot/sigstack/`  
-**Design:** Small token system in `src/app.css` built on the Sigstack mark (`docs/brand/`): brand blue `#3a76f0` and aqua `#0fa3b1`, DM Sans and DM Mono, dark-first with a dotted ground. The home hero's chat (`ChatDemo.svelte`) reuses the sample group from the explainer video. Features live on one `/features` page; the nav Features dropdown pins section anchors (`#language-threads`, `#in-chat`, `#transcription`).
+**Design:** Small token system in `src/app.css` built on the Sigstack mark (`docs/brand/`): brand blue `#3a76f0` and aqua `#0fa3b1`, DM Sans and DM Mono, dark-first with a dotted ground. The home hero's chat (`ChatDemo.svelte`) reuses the sample group from the explainer video. The home page holds everything: hero, Features (`#features`, one expandable section per feature) and the FAQ (`#faq`). The nav Features dropdown links to `/#in-chat`, `/#language-threads` and `/#transcription`, and arriving on one opens its section.
 
 ## Local
 

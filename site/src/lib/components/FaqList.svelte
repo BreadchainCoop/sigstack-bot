@@ -37,7 +37,7 @@
 				<details>
 					<summary>{item.q}</summary>
 					<div class="answer">
-						{#each item.a as paragraph (paragraph)}
+						{#each item.a as paragraph, p (p)}
 							<p>
 								{#each pieces(paragraph) as piece, i (i)}
 									{#if i % 2 === 1}<code>{piece}</code>{:else}{piece}{/if}

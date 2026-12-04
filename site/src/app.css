@@ -17,6 +17,8 @@ html[data-theme='light'] {
 	--on-accent: #ffffff;
 	/* Button fill: brand blue deepened so white text passes 4.5:1. */
 	--accent-strong: #2a62d8;
+	/* Step badge fill: aqua deepened so white numerals pass 4.5:1. */
+	--accent-2-strong: #0b7480;
 	--dot: color-mix(in srgb, var(--fg) 7%, transparent);
 	--glow-1: color-mix(in srgb, var(--brand-blue) 12%, transparent);
 	--glow-2: color-mix(in srgb, var(--brand-aqua) 10%, transparent);
@@ -363,8 +365,8 @@ svg {
 	height: 2rem;
 	display: grid;
 	place-items: center;
-	background: #0b7480;
-	color: #ffffff;
+	background: var(--accent-2-strong);
+	color: var(--on-accent);
 	font-weight: 700;
 	font-size: 0.9rem;
 	border-radius: 50%;

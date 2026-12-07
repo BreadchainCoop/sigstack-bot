@@ -146,13 +146,6 @@ export const zh: SiteContent = {
 							]
 						},
 						{
-							q: '可以退款吗？',
-							a: [
-								'付款一经完成即不可退款。你可以随时取消月付或年付套餐，并在已付费的周期结束前继续使用。',
-								'对于重复扣款或误扣款、你取消后仍被扣款，以及因我们这边的问题导致 Sigstack 从未在你的群组中正常运行的情况，我们会退款。详情请见退款政策。'
-							]
-						},
-						{
 							q: '如何关闭功能或移除 Sigstack？',
 							a: [
 								'发送 `!translate-all-off`、`!translate-me-off` 或 `!transcribe-off` 可关闭相应功能，发送 `!leave` 可退出某个 Language Thread。你也可以像移除其他成员一样，把 Sigstack 移出群组。'
@@ -400,6 +393,13 @@ export const zh: SiteContent = {
 			}
 		],
 		moreAbout: '进一步了解「{feature}」',
+		video: {
+			title: '看看它如何运作',
+			lead: '两分钟了解翻译、Language Threads、语音转写，以及背后的密封硬件。',
+			languageNote: '视频为英文，配有英文字幕。',
+			label: '介绍视频：Sigstack 如何运作',
+			captionsLabel: '英文字幕'
+		},
 		chatDemo: {
 			caption: '示例 Signal 群聊：Sigstack 用译文回复每条消息，并在一条语音消息下方发出文字稿。',
 			groupMeta: '24 位成员 · Sigstack 已开启',
@@ -553,10 +553,6 @@ export const zh: SiteContent = {
 					'因我们这边的问题，Sigstack 从未在你的群组中正常运行，且你在付款后 30 天内告知我们。',
 					'适用于你的法律要求退款。'
 				]
-			},
-			{
-				title: '你在消费者保护法下的权利',
-				body: '本政策的任何内容都不限制你根据所在地消费者保护法享有的权利，例如在欧盟和英国，部分网上购买可在 14 天内取消的权利。'
 			},
 			{
 				title: '如何申请退款',

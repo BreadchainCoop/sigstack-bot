@@ -10,6 +10,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { onMount } from 'svelte';
+	import { asset } from '$app/paths';
 	import { ShieldCheck, Translate, Microphone } from 'phosphor-svelte';
 
 	const content = $derived(getContent(getLocale()));
@@ -71,6 +72,33 @@
 		</li>
 	{/each}
 </ul>
+
+<section class="section video" id="video" aria-labelledby="video-title">
+	<h2 id="video-title">{content.ui.video.title}</h2>
+	<p class="lead">{content.ui.video.lead}</p>
+	<video
+		class="explainer"
+		controls
+		playsinline
+		preload="none"
+		width="854"
+		height="480"
+		poster={asset('/video/sigstack-explainer-poster.jpg')}
+		aria-label={content.ui.video.label}
+	>
+		<source src={asset('/video/sigstack-explainer.mp4')} type="video/mp4" />
+		<track
+			kind="captions"
+			src={asset('/video/sigstack-explainer.en.vtt')}
+			srclang="en"
+			label={content.ui.video.captionsLabel}
+			default={getLocale() !== 'en'}
+		/>
+	</video>
+	{#if content.ui.video.languageNote}
+		<p class="video-note muted">{content.ui.video.languageNote}</p>
+	{/if}
+</section>
 
 <section class="section features" id="features" aria-labelledby="features-title">
 	<h2 id="features-title">{pages.features.title}</h2>
@@ -144,6 +172,27 @@
 		flex-shrink: 0;
 		color: var(--accent-2);
 		margin-top: 0.15rem;
+	}
+
+	.video {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
+	}
+
+	.explainer {
+		display: block;
+		width: 100%;
+		height: auto;
+		max-width: 960px;
+		aspect-ratio: 16 / 9;
+		margin-top: var(--space-5);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+		background: #000;
+	}
+
+	.video-note {
+		margin-top: var(--space-3);
+		font-size: 0.9rem;
 	}
 
 	.faq {

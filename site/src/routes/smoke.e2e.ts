@@ -191,6 +191,19 @@ test.describe('smoke', () => {
 		await page.goto('./');
 		await page.getByRole('contentinfo').getByRole('link', { name: 'Refund Policy' }).click();
 		await expect(page).toHaveURL(/\/refund-policy\/?$/);
+		await expect(page.getByText('consumer law', { exact: false })).toHaveCount(0);
+	});
+
+	test('home page has the explainer video with captions', async ({ page, request }) => {
+		await page.goto('./');
+		const video = page.locator('#video video');
+		await expect(video).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'See how it works' })).toBeVisible();
+		for (const sel of ['source', 'track[kind="captions"]']) {
+			const src = await video.locator(sel).getAttribute('src');
+			expect((await request.get(new URL(src!, page.url()).href)).ok()).toBe(true);
+		}
+		await expect(page.getByText('Can I get a refund?')).toHaveCount(0);
 	});
 
 	test('checkout cancel returns to plans', async ({ page }) => {

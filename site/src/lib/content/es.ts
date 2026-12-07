@@ -149,13 +149,6 @@ export const es: SiteContent = {
 							]
 						},
 						{
-							q: '¿Puedo obtener un reembolso?',
-							a: [
-								'Los pagos no son reembolsables una vez completados. Puedes cancelar un plan mensual o anual en cualquier momento y mantener el acceso hasta el final del periodo que pagaste.',
-								'Sí reembolsamos los cargos duplicados o hechos por error, los cargos posteriores a tu cancelación y los casos en que Sigstack nunca funcionó en tu grupo por un problema de nuestra parte. La Política de reembolsos tiene los detalles.'
-							]
-						},
-						{
 							q: '¿Cómo desactivo funciones o quito a Sigstack?',
 							a: [
 								'Manda `!translate-all-off`, `!translate-me-off` o `!transcribe-off` para desactivar una función, o `!leave` para salir de un Language Thread. También puedes sacar a Sigstack del grupo como a cualquier otro miembro.'
@@ -433,6 +426,13 @@ export const es: SiteContent = {
 			}
 		],
 		moreAbout: 'Más sobre {feature}',
+		video: {
+			title: 'Mira cómo funciona',
+			lead: 'Un recorrido de dos minutos por la traducción, Language Threads, la transcripción y el hardware sellado que hay detrás.',
+			languageNote: 'El video está en inglés, con subtítulos en inglés.',
+			label: 'Video explicativo: cómo funciona Sigstack',
+			captionsLabel: 'Subtítulos en inglés'
+		},
 		chatDemo: {
 			caption:
 				'Ejemplo de un chat grupal de Signal: Sigstack responde a cada mensaje con una traducción y publica una transcripción debajo de un mensaje de voz.',
@@ -587,10 +587,6 @@ export const es: SiteContent = {
 					'Sigstack nunca funcionó en tu grupo por un problema de nuestra parte, y nos avisas dentro de los 30 días posteriores al pago.',
 					'La ley que se te aplica exige un reembolso.'
 				]
-			},
-			{
-				title: 'Tus derechos según la ley de protección al consumidor',
-				body: 'Nada en esta política limita los derechos que tienes según la ley de protección al consumidor del lugar donde vives, como el derecho a cancelar algunas compras en línea dentro de un plazo de 14 días en la UE y el Reino Unido.'
 			},
 			{
 				title: 'Cómo pedir un reembolso',

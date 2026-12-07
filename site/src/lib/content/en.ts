@@ -148,13 +148,6 @@ export const en: SiteContent = {
 							]
 						},
 						{
-							q: 'Can I get a refund?',
-							a: [
-								'Payments are non-refundable once complete. You can cancel a monthly or yearly plan at any time and keep access until the end of the period you paid for.',
-								'We do refund duplicate or mistaken charges, charges after you cancelled, and cases where Sigstack never worked in your group because of a problem on our side. The Refund Policy has the details.'
-							]
-						},
-						{
 							q: 'How do I turn features off or remove Sigstack?',
 							a: [
 								'Send `!translate-all-off`, `!translate-me-off` or `!transcribe-off` to turn a feature off, or `!leave` to leave a Language Thread. You can also remove Sigstack from the group like any other member.'
@@ -407,6 +400,13 @@ export const en: SiteContent = {
 			}
 		],
 		moreAbout: 'More about {feature}',
+		video: {
+			title: 'See how it works',
+			lead: 'A two-minute tour of translation, Language Threads, transcription and the sealed hardware behind them.',
+			languageNote: '',
+			label: 'Explainer video: how Sigstack works',
+			captionsLabel: 'English captions'
+		},
 		chatDemo: {
 			caption:
 				'Example Signal group chat: Sigstack replies to each message with a translation and posts a transcript under a voice message.',
@@ -561,10 +561,6 @@ export const en: SiteContent = {
 					'Sigstack never worked in your group because of a problem on our side, and you tell us within 30 days of paying.',
 					'The law that applies to you requires a refund.'
 				]
-			},
-			{
-				title: 'Your rights under consumer law',
-				body: 'Nothing in this policy limits rights you have under the consumer law where you live, such as the right to cancel some online purchases within 14 days in the EU and the UK.'
 			},
 			{
 				title: 'How to ask for a refund',

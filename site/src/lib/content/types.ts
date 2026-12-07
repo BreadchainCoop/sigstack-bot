@@ -140,6 +140,14 @@ export type SiteContent = {
 		trust: { title: string; body: string }[];
 		/** "{feature}" is replaced with the feature's name. */
 		moreAbout: string;
+		/** The explainer video section. `languageNote` is empty when the page matches the video's language. */
+		video: {
+			title: string;
+			lead: string;
+			languageNote: string;
+			label: string;
+			captionsLabel: string;
+		};
 		chatDemo: {
 			caption: string;
 			groupMeta: string;

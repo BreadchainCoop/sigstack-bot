@@ -149,13 +149,6 @@ export const fr: SiteContent = {
 							]
 						},
 						{
-							q: 'Puis-je obtenir un remboursement ?',
-							a: [
-								'Les paiements ne sont pas remboursables une fois effectués. Vous pouvez résilier une formule mensuelle ou annuelle à tout moment et conserver l’accès jusqu’à la fin de la période payée.',
-								'Nous remboursons en revanche les montants débités en double ou par erreur, les montants débités après votre résiliation, et les cas où Sigstack n’a jamais fonctionné dans votre groupe à cause d’un problème de notre côté. La Politique de remboursement donne tous les détails.'
-							]
-						},
-						{
 							q: 'Comment désactiver des fonctionnalités ou retirer Sigstack ?',
 							a: [
 								'Envoyez `!translate-all-off`, `!translate-me-off` ou `!transcribe-off` pour désactiver une fonctionnalité, ou `!leave` pour quitter un Language Thread. Vous pouvez aussi retirer Sigstack du groupe comme n’importe quel autre membre.'
@@ -422,6 +415,13 @@ export const fr: SiteContent = {
 			}
 		],
 		moreAbout: 'En savoir plus sur {feature}',
+		video: {
+			title: 'Voir comment ça marche',
+			lead: 'Un tour de deux minutes de la traduction, de Language Threads, de la transcription et du matériel scellé qui les fait tourner.',
+			languageNote: 'La vidéo est en anglais, avec des sous-titres en anglais.',
+			label: 'Vidéo explicative : comment fonctionne Sigstack',
+			captionsLabel: 'Sous-titres en anglais'
+		},
 		chatDemo: {
 			caption:
 				'Exemple de groupe Signal : Sigstack répond à chaque message avec une traduction et publie une transcription sous un message vocal.',
@@ -576,10 +576,6 @@ export const fr: SiteContent = {
 					'Sigstack n’a jamais fonctionné dans votre groupe à cause d’un problème de notre côté, et vous nous le signalez dans les 30 jours suivant le paiement.',
 					'La loi qui s’applique à vous impose un remboursement.'
 				]
-			},
-			{
-				title: 'Vos droits en tant que consommateur',
-				body: 'Rien dans cette politique ne limite les droits dont vous disposez en vertu du droit de la consommation de l’endroit où vous vivez, comme le droit de vous rétracter de certains achats en ligne dans un délai de 14 jours dans l’UE et au Royaume-Uni.'
 			},
 			{
 				title: 'Comment demander un remboursement',

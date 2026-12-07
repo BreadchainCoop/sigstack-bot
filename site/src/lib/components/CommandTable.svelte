@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { CommandRow } from '$lib/content/types';
+	import * as m from '$lib/paraglide/messages';
 
 	let { rows }: { rows: CommandRow[] } = $props();
 </script>
@@ -8,9 +9,9 @@
 	<table class="commands">
 		<thead>
 			<tr>
-				<th scope="col">Command</th>
-				<th scope="col">Where</th>
-				<th scope="col">Effect</th>
+				<th scope="col">{m.table_command()}</th>
+				<th scope="col">{m.table_where()}</th>
+				<th scope="col">{m.table_effect()}</th>
 			</tr>
 		</thead>
 		<tbody>

@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getContent } from '$lib/content';
+	import RichText from './RichText.svelte';
 	import {
 		languageCountForFeature,
 		languagesForFeature,
 		LANGUAGE_FEATURE_LABELS,
-		formatLanguageLine,
 		type LanguageFeature
 	} from '$lib/content/languages';
 
@@ -15,45 +17,47 @@
 		defaultFeature?: LanguageFeature;
 	} = $props();
 
-	let feature = $state<LanguageFeature>('threads');
-
-	$effect.pre(() => {
-		feature = defaultFeature;
-	});
+	// Starts at the section's default; the select can then change it.
+	let feature = $derived<LanguageFeature>(defaultFeature);
 
 	const features: LanguageFeature[] = ['threads', 'inChatAuto', 'manual'];
 
 	const filtered = $derived(languagesForFeature(feature));
 	const meta = $derived(LANGUAGE_FEATURE_LABELS[feature]);
+	const t = $derived(getContent(getLocale()).ui.catalog);
+	/** Language names in the reader's own language, e.g. "alemán" on the Spanish site. */
+	const names = $derived(new Intl.DisplayNames([getLocale()], { type: 'language' }));
+	const nameOf = (code: string, fallback: string) => {
+		const n = names.of(code);
+		return n && n !== code ? n.charAt(0).toLocaleUpperCase(getLocale()) + n.slice(1) : fallback;
+	};
 	const count = $derived(languageCountForFeature(feature));
 </script>
 
 <div class="catalog" aria-labelledby="{id}-title">
 	<p id="{id}-title" class="callout">
-		<strong>Different features, different language lists.</strong>
-		Language Threads supports more languages than in-chat auto-translate. In-chat auto requires local
-		text detection — Basque and Swahili are available in Language Threads and manual
-		<code>!translate</code> only.
+		<strong>{t.calloutTitle}</strong>
+		<RichText text={t.calloutBody} />
 	</p>
 
 	<label class="filter" for="{id}-feature">
-		<span class="filter-label">Show languages for</span>
+		<span class="filter-label">{t.showFor}</span>
 		<select id="{id}-feature" bind:value={feature}>
 			{#each features as f (f)}
-				<option value={f}>{LANGUAGE_FEATURE_LABELS[f].label}</option>
+				<option value={f}>{t.features[f].label}</option>
 			{/each}
 		</select>
 	</label>
 
 	<p class="meta">
-		<span class="count">{count} languages</span>
-		· {meta.hint}
-		· In Signal: <code>{meta.botCommand}</code>
+		<span class="count">{t.count.replace('{count}', String(count))}</span>
+		· <RichText text={t.features[feature].hint} />
+		· {t.inSignal} <code>{meta.botCommand}</code>
 	</p>
 
-	<ul class="list" aria-label="{meta.label} languages">
+	<ul class="list" aria-label={t.listLabel.replace('{feature}', t.features[feature].label)}>
 		{#each filtered as lang (lang.code)}
-			<li>{formatLanguageLine(lang)}</li>
+			<li>{lang.flag} {lang.code} — {nameOf(lang.code, lang.name)}</li>
 		{/each}
 	</ul>
 </div>

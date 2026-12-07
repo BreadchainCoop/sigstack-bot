@@ -1,6 +1,5 @@
 <script lang="ts">
-	import type { Pathname } from '$app/types';
-	import { resolve } from '$app/paths';
+	import { localHref } from '$lib/localHref';
 	import * as m from '$lib/paraglide/messages';
 	import Logo from './Logo.svelte';
 </script>
@@ -15,10 +14,10 @@
 			<p class="label">{m.footer_legal()}</p>
 			<ul>
 				<li>
-					<a href={resolve('/privacy-policy' as Pathname)}>{m.footer_privacy_policy()}</a>
+					<a href={localHref('/privacy-policy')}>{m.footer_privacy_policy()}</a>
 				</li>
 				<li>
-					<a href={resolve('/terms' as Pathname)}>{m.footer_terms()}</a>
+					<a href={localHref('/terms')}>{m.footer_terms()}</a>
 				</li>
 				<li>
 					<a href="mailto:contact@bread.coop">{m.footer_contact()}: contact@bread.coop</a>

@@ -3,13 +3,14 @@
 	import ProductCommandList from '$lib/components/ProductCommandList.svelte';
 	import LanguageCatalog from '$lib/components/LanguageCatalog.svelte';
 	import { threadsMenu } from '$lib/content/productMenus';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getDiagramText } from '$lib/content/diagrams';
+
+	const t = $derived(getDiagramText(getLocale()));
 </script>
 
 <figure class="diagram diagram-panel" aria-labelledby="lt-diagram-title">
-	<p id="lt-diagram-title" class="sr-only">
-		Language Threads animation. First a message from the multilingual main fans out to language
-		sidecars. Then a Spanish sidecar reply relays into main and translates into the other sidecars.
-	</p>
+	<p id="lt-diagram-title" class="sr-only">{t.languageThreads.srDescription}</p>
 
 	<!-- Wide: hub-and-spoke (sync show/hide with --bp-lg / 980px) -->
 	<svg viewBox="0 0 780 520" role="img" aria-hidden="true" class="canvas layout-wide">
@@ -30,79 +31,97 @@
 
 		<g class="node main">
 			<rect x="270" y="20" width="240" height="138" rx="10" class="card card-main" />
-			<text x="390" y="42" text-anchor="middle" class="label">Main · multilingual</text>
-			<text x="390" y="58" text-anchor="middle" class="tag tag-main-p2">relay from thread</text>
+			<text x="390" y="42" text-anchor="middle" class="label"
+				>{t.languageThreads.mainGroupLabel}</text
+			>
+			<text x="390" y="58" text-anchor="middle" class="tag tag-main-p2"
+				>{t.languageThreads.mainRelayTag}</text
+			>
 
 			<g class="phase phase1-main">
 				<rect x="288" y="68" width="204" height="34" rx="8" class="bubble" />
-				<text x="300" y="82" class="who">Organizer</text>
-				<text x="300" y="96" class="msg">Hola equipo — meeting at 3</text>
+				<text x="300" y="82" class="who">{t.languageThreads.organizerName}</text>
+				<text x="300" y="96" class="msg">{t.languageThreads.organizerMessageMain}</text>
 			</g>
 			<g class="phase phase2-main">
 				<rect x="288" y="110" width="204" height="34" rx="8" class="bubble" />
-				<text x="300" y="124" class="who">Ana · Spanish</text>
-				<text x="300" y="138" class="msg">¿A qué hora exactamente?</text>
+				<text x="300" y="124" class="who">{t.languageThreads.replierInMainLabel}</text>
+				<text x="300" y="138" class="msg">{t.languageThreads.replyMessageSpanish}</text>
 			</g>
 		</g>
 
 		<g class="node side side-es">
 			<rect x="30" y="270" width="180" height="168" rx="10" class="card card-es" />
-			<text x="120" y="294" text-anchor="middle" class="label">Spanish · Stacked</text>
-			<text x="120" y="312" text-anchor="middle" class="tag tag-es-p1">relay</text>
-			<text x="120" y="312" text-anchor="middle" class="tag tag-es-p2">reply</text>
+			<text x="120" y="294" text-anchor="middle" class="label"
+				>{t.languageThreads.spanishThreadLabel}</text
+			>
+			<text x="120" y="312" text-anchor="middle" class="tag tag-es-p1"
+				>{t.languageThreads.relayTag}</text
+			>
+			<text x="120" y="312" text-anchor="middle" class="tag tag-es-p2"
+				>{t.languageThreads.replyTag}</text
+			>
 
 			<g class="phase phase1-es">
 				<rect x="42" y="326" width="156" height="40" rx="8" class="bubble" />
-				<text x="54" y="342" class="who">Organizer</text>
-				<text x="54" y="356" class="msg">Hola equipo — meeting at 3</text>
+				<text x="54" y="342" class="who">{t.languageThreads.organizerName}</text>
+				<text x="54" y="356" class="msg">{t.languageThreads.organizerMessageMain}</text>
 			</g>
 			<g class="phase phase2-es">
 				<rect x="42" y="376" width="156" height="46" rx="8" class="bubble" />
-				<text x="54" y="392" class="who">Ana</text>
-				<text x="54" y="408" class="msg">¿A qué hora exactamente?</text>
+				<text x="54" y="392" class="who">{t.languageThreads.replierName}</text>
+				<text x="54" y="408" class="msg">{t.languageThreads.replyMessageSpanish}</text>
 			</g>
 		</g>
 
 		<g class="node side side-en">
 			<rect x="300" y="270" width="180" height="168" rx="10" class="card card-en" />
-			<text x="390" y="294" text-anchor="middle" class="label">English · Stacked</text>
-			<text x="390" y="312" text-anchor="middle" class="tag tag-both">translate</text>
+			<text x="390" y="294" text-anchor="middle" class="label"
+				>{t.languageThreads.englishThreadLabel}</text
+			>
+			<text x="390" y="312" text-anchor="middle" class="tag tag-both"
+				>{t.languageThreads.translateTag}</text
+			>
 
 			<g class="phase phase1-en">
 				<rect x="312" y="326" width="156" height="40" rx="8" class="bubble" />
-				<text x="324" y="342" class="who">Organizer</text>
-				<text x="324" y="356" class="msg">Hi team — meeting at 3</text>
+				<text x="324" y="342" class="who">{t.languageThreads.organizerName}</text>
+				<text x="324" y="356" class="msg">{t.languageThreads.organizerMessageEnglish}</text>
 			</g>
 			<g class="phase phase2-en">
 				<rect x="312" y="376" width="156" height="46" rx="8" class="bubble" />
-				<text x="324" y="392" class="who">Ana</text>
-				<text x="324" y="408" class="msg">What time exactly?</text>
+				<text x="324" y="392" class="who">{t.languageThreads.replierName}</text>
+				<text x="324" y="408" class="msg">{t.languageThreads.replyMessageEnglish}</text>
 			</g>
 		</g>
 
 		<g class="node side side-fr">
 			<rect x="570" y="270" width="180" height="168" rx="10" class="card card-fr" />
-			<text x="660" y="294" text-anchor="middle" class="label">French · Stacked</text>
-			<text x="660" y="312" text-anchor="middle" class="tag tag-both">translate</text>
+			<text x="660" y="294" text-anchor="middle" class="label"
+				>{t.languageThreads.frenchThreadLabel}</text
+			>
+			<text x="660" y="312" text-anchor="middle" class="tag tag-both"
+				>{t.languageThreads.translateTag}</text
+			>
 
 			<g class="phase phase1-fr">
 				<rect x="582" y="326" width="156" height="40" rx="8" class="bubble" />
-				<text x="594" y="342" class="who">Organizer</text>
-				<text x="594" y="356" class="msg">Salut l'equipe — reunion 15h</text>
+				<text x="594" y="342" class="who">{t.languageThreads.organizerName}</text>
+				<text x="594" y="356" class="msg">{t.languageThreads.organizerMessageFrench}</text>
 			</g>
 			<g class="phase phase2-fr">
 				<rect x="582" y="376" width="156" height="46" rx="8" class="bubble" />
-				<text x="594" y="392" class="who">Ana</text>
-				<text x="594" y="408" class="msg">A quelle heure exactement?</text>
+				<text x="594" y="392" class="who">{t.languageThreads.replierName}</text>
+				<text x="594" y="408" class="msg">{t.languageThreads.replyMessageFrench}</text>
 			</g>
 		</g>
 
 		<g class="legend" transform="translate(30, 460)">
 			<circle cx="6" cy="0" r="4" class="leg-dot relay" />
-			<text x="16" y="4" class="leg-text">same language → relay</text>
+			<text x="16" y="4" class="leg-text">{t.languageThreads.legendRelay}</text>
 			<circle cx="200" cy="0" r="4" class="leg-dot translate" />
-			<text x="210" y="4" class="leg-text">other language → translate</text>
-			<text x="16" y="24" class="leg-text">Loop: main posts, then a Spanish thread replies</text>
+			<text x="210" y="4" class="leg-text">{t.languageThreads.legendTranslate}</text>
+			<text x="16" y="24" class="leg-text">{t.languageThreads.legendLoop}</text>
 		</g>
 	</svg>
 
@@ -125,87 +144,114 @@
 
 		<g class="node main">
 			<rect x="40" y="16" width="280" height="138" rx="10" class="card card-main" />
-			<text x="180" y="40" text-anchor="middle" class="label">Main · multilingual</text>
-			<text x="180" y="56" text-anchor="middle" class="tag tag-main-p2">relay from thread</text>
+			<text x="180" y="40" text-anchor="middle" class="label"
+				>{t.languageThreads.mainGroupLabel}</text
+			>
+			<text x="180" y="56" text-anchor="middle" class="tag tag-main-p2"
+				>{t.languageThreads.mainRelayTag}</text
+			>
 
 			<g class="phase phase1-main">
 				<rect x="56" y="68" width="248" height="34" rx="8" class="bubble" />
-				<text x="68" y="82" class="who">Organizer</text>
-				<text x="68" y="96" class="msg">Hola equipo — meeting at 3</text>
+				<text x="68" y="82" class="who">{t.languageThreads.organizerName}</text>
+				<text x="68" y="96" class="msg">{t.languageThreads.organizerMessageMain}</text>
 			</g>
 			<g class="phase phase2-main">
 				<rect x="56" y="110" width="248" height="34" rx="8" class="bubble" />
-				<text x="68" y="124" class="who">Ana · Spanish</text>
-				<text x="68" y="138" class="msg">¿A qué hora exactamente?</text>
+				<text x="68" y="124" class="who">{t.languageThreads.replierInMainLabel}</text>
+				<text x="68" y="138" class="msg">{t.languageThreads.replyMessageSpanish}</text>
 			</g>
 		</g>
 
 		<g class="node side side-es">
 			<rect x="40" y="200" width="280" height="168" rx="10" class="card card-es" />
-			<text x="180" y="224" text-anchor="middle" class="label">Spanish · Stacked</text>
-			<text x="180" y="242" text-anchor="middle" class="tag tag-es-p1">relay</text>
-			<text x="180" y="242" text-anchor="middle" class="tag tag-es-p2">reply</text>
+			<text x="180" y="224" text-anchor="middle" class="label"
+				>{t.languageThreads.spanishThreadLabel}</text
+			>
+			<text x="180" y="242" text-anchor="middle" class="tag tag-es-p1"
+				>{t.languageThreads.relayTag}</text
+			>
+			<text x="180" y="242" text-anchor="middle" class="tag tag-es-p2"
+				>{t.languageThreads.replyTag}</text
+			>
 
 			<g class="phase phase1-es">
 				<rect x="56" y="256" width="248" height="40" rx="8" class="bubble" />
-				<text x="68" y="272" class="who">Organizer</text>
-				<text x="68" y="286" class="msg">Hola equipo — meeting at 3</text>
+				<text x="68" y="272" class="who">{t.languageThreads.organizerName}</text>
+				<text x="68" y="286" class="msg">{t.languageThreads.organizerMessageMain}</text>
 			</g>
 			<g class="phase phase2-es">
 				<rect x="56" y="306" width="248" height="46" rx="8" class="bubble" />
-				<text x="68" y="322" class="who">Ana</text>
-				<text x="68" y="338" class="msg">¿A qué hora exactamente?</text>
+				<text x="68" y="322" class="who">{t.languageThreads.replierName}</text>
+				<text x="68" y="338" class="msg">{t.languageThreads.replyMessageSpanish}</text>
 			</g>
 		</g>
 
 		<g class="node side side-en">
 			<rect x="40" y="400" width="280" height="168" rx="10" class="card card-en" />
-			<text x="180" y="424" text-anchor="middle" class="label">English · Stacked</text>
-			<text x="180" y="442" text-anchor="middle" class="tag tag-both">translate</text>
+			<text x="180" y="424" text-anchor="middle" class="label"
+				>{t.languageThreads.englishThreadLabel}</text
+			>
+			<text x="180" y="442" text-anchor="middle" class="tag tag-both"
+				>{t.languageThreads.translateTag}</text
+			>
 
 			<g class="phase phase1-en">
 				<rect x="56" y="456" width="248" height="40" rx="8" class="bubble" />
-				<text x="68" y="472" class="who">Organizer</text>
-				<text x="68" y="486" class="msg">Hi team — meeting at 3</text>
+				<text x="68" y="472" class="who">{t.languageThreads.organizerName}</text>
+				<text x="68" y="486" class="msg">{t.languageThreads.organizerMessageEnglish}</text>
 			</g>
 			<g class="phase phase2-en">
 				<rect x="56" y="506" width="248" height="46" rx="8" class="bubble" />
-				<text x="68" y="522" class="who">Ana</text>
-				<text x="68" y="538" class="msg">What time exactly?</text>
+				<text x="68" y="522" class="who">{t.languageThreads.replierName}</text>
+				<text x="68" y="538" class="msg">{t.languageThreads.replyMessageEnglish}</text>
 			</g>
 		</g>
 
 		<g class="node side side-fr">
 			<rect x="40" y="600" width="280" height="168" rx="10" class="card card-fr" />
-			<text x="180" y="624" text-anchor="middle" class="label">French · Stacked</text>
-			<text x="180" y="642" text-anchor="middle" class="tag tag-both">translate</text>
+			<text x="180" y="624" text-anchor="middle" class="label"
+				>{t.languageThreads.frenchThreadLabel}</text
+			>
+			<text x="180" y="642" text-anchor="middle" class="tag tag-both"
+				>{t.languageThreads.translateTag}</text
+			>
 
 			<g class="phase phase1-fr">
 				<rect x="56" y="656" width="248" height="40" rx="8" class="bubble" />
-				<text x="68" y="672" class="who">Organizer</text>
-				<text x="68" y="686" class="msg">Salut l'equipe — reunion 15h</text>
+				<text x="68" y="672" class="who">{t.languageThreads.organizerName}</text>
+				<text x="68" y="686" class="msg">{t.languageThreads.organizerMessageFrench}</text>
 			</g>
 			<g class="phase phase2-fr">
 				<rect x="56" y="706" width="248" height="46" rx="8" class="bubble" />
-				<text x="68" y="722" class="who">Ana</text>
-				<text x="68" y="738" class="msg">A quelle heure exactement?</text>
+				<text x="68" y="722" class="who">{t.languageThreads.replierName}</text>
+				<text x="68" y="738" class="msg">{t.languageThreads.replyMessageFrench}</text>
 			</g>
 		</g>
 
 		<g class="legend" transform="translate(24, 788)">
 			<circle cx="6" cy="0" r="4" class="leg-dot relay" />
-			<text x="16" y="4" class="leg-text">same language → relay</text>
+			<text x="16" y="4" class="leg-text">{t.languageThreads.legendRelay}</text>
 			<circle cx="6" cy="18" r="4" class="leg-dot translate" />
-			<text x="16" y="22" class="leg-text">other language → translate</text>
+			<text x="16" y="22" class="leg-text">{t.languageThreads.legendTranslate}</text>
 		</g>
 	</svg>
 
 	<figcaption class="footer diagram-footer">
 		<div class="caption">
 			<ul class="rules">
-				<li><strong>Main → sidecars:</strong> relay matching language, translate the rest</li>
-				<li><strong>Sidecar → main:</strong> relay only (main stays multilingual)</li>
-				<li><strong>Sidecar → other sidecars:</strong> translate</li>
+				<li>
+					<strong>{t.languageThreads.ruleMainToSidecarsLabel}</strong>
+					{t.languageThreads.ruleMainToSidecarsText}
+				</li>
+				<li>
+					<strong>{t.languageThreads.ruleSidecarToMainLabel}</strong>
+					{t.languageThreads.ruleSidecarToMainText}
+				</li>
+				<li>
+					<strong>{t.languageThreads.ruleSidecarToSidecarsLabel}</strong>
+					{t.languageThreads.ruleSidecarToSidecarsText}
+				</li>
 			</ul>
 		</div>
 		<ProductCommandList id="lt-commands" menu={threadsMenu} />

@@ -2,6 +2,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
 	import ChatDemo from '$lib/components/ChatDemo.svelte';
+	import RichText from '$lib/components/RichText.svelte';
 	import FaqList from '$lib/components/FaqList.svelte';
 	import LanguageThreadsDiagram from '$lib/components/LanguageThreadsDiagram.svelte';
 	import InChatDiagram from '$lib/components/InChatDiagram.svelte';
@@ -61,26 +62,14 @@
 	<ChatDemo />
 </section>
 
-<ul class="trust" aria-label="What Sigstack does">
-	<li class="panel">
-		<ShieldCheck size={24} weight="bold" aria-hidden="true" />
-		<span
-			><strong>Private by hardware.</strong> Runs in a trusted execution environment. Check it with
-			<code>!verify</code>.</span
-		>
-	</li>
-	<li class="panel">
-		<Translate size={24} weight="bold" aria-hidden="true" />
-		<span
-			><strong>Translation your way.</strong> Quote-replies in one chat, or a thread for each language.</span
-		>
-	</li>
-	<li class="panel">
-		<Microphone size={24} weight="bold" aria-hidden="true" />
-		<span
-			><strong>Voice messages to text.</strong> A transcript under each note, in the same group.</span
-		>
-	</li>
+<ul class="trust" aria-label={content.ui.trustLabel}>
+	{#each content.ui.trust as item, i (i)}
+		{@const Icon = [ShieldCheck, Translate, Microphone][i]}
+		<li class="panel">
+			<Icon size={24} weight="bold" aria-hidden="true" />
+			<span><strong>{item.title}</strong> <RichText text={item.body} /></span>
+		</li>
+	{/each}
 </ul>
 
 <section class="section features" id="features" aria-labelledby="features-title">
@@ -92,7 +81,7 @@
 				<h3 id="{feature.id}-title">{feature.title}</h3>
 				<p class="blurb">{feature.blurb}</p>
 				<details bind:open={open[feature.id]}>
-					<summary>More about {feature.title}</summary>
+					<summary>{content.ui.moreAbout.replace('{feature}', feature.title)}</summary>
 					<p class="detail-lead">{feature.lead}</p>
 					{#if feature.id === 'language-threads'}
 						<LanguageThreadsDiagram />

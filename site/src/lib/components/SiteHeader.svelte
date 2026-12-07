@@ -1,12 +1,10 @@
 <script lang="ts">
-	import type { Pathname } from '$app/types';
-	import { resolve } from '$app/paths';
+	import { localHref } from '$lib/localHref';
 	import { page } from '$app/state';
-	import { locales, getLocale, setLocale } from '$lib/paraglide/runtime';
+	import { locales, getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
 	import { List, X, Sun, Moon, CaretDown, Translate } from 'phosphor-svelte';
 	import { onMount } from 'svelte';
-	import { appPathname } from '$lib/appPathname';
 	import { toggleTheme, type Theme } from '$lib/theme';
 	import Logo from './Logo.svelte';
 
@@ -15,9 +13,9 @@
 	let langOpen = $state(false);
 	let theme = $state<Theme>('dark');
 
-	const homeBase = $derived(resolve('/' as Pathname));
-	const privacyHref = $derived(resolve('/privacy' as Pathname));
-	const plansHref = $derived(resolve('/plans' as Pathname));
+	const homeBase = $derived(localHref('/'));
+	const privacyHref = $derived(localHref('/privacy'));
+	const plansHref = $derived(localHref('/plans'));
 
 	const featureItems = $derived([
 		{ hash: 'in-chat', label: m.nav_in_chat() },
@@ -25,7 +23,15 @@
 		{ hash: 'transcription', label: m.nav_transcription() }
 	]);
 
-	const pathWithoutLocale = $derived(appPathname(page.url));
+	/** The current page's route, e.g. `/privacy`, the same in every language. */
+	/** Each language named in itself, so a reader can always find their own. */
+	const LANGUAGE_NAMES: Record<(typeof locales)[number], string> = {
+		en: 'English',
+		es: 'Español',
+		fr: 'Français'
+	};
+
+	const routeId = $derived(page.route.id ?? '');
 	const themeLabel = $derived(theme === 'dark' ? m.theme_to_light() : m.theme_to_dark());
 
 	onMount(() => {
@@ -37,11 +43,6 @@
 		open = false;
 		featuresOpen = false;
 		langOpen = false;
-	}
-
-	function switchLocale(locale: (typeof locales)[number]) {
-		setLocale(locale);
-		close();
 	}
 
 	function onToggleTheme() {
@@ -63,13 +64,11 @@
 	}}
 />
 
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">{m.skip_to_content()}</a>
 
 <header class="header">
 	<div class="shell bar">
-		<a class="brand" href={resolve('/' as Pathname)} onclick={close}
-			><Logo size={28} /><span>Sigstack</span></a
-		>
+		<a class="brand" href={homeBase} onclick={close}><Logo size={28} /><span>Sigstack</span></a>
 
 		<button
 			type="button"
@@ -80,10 +79,10 @@
 		>
 			{#if open}
 				<X size={24} aria-hidden="true" />
-				<span class="sr-only">Close menu</span>
+				<span class="sr-only">{m.menu_close()}</span>
 			{:else}
 				<List size={24} aria-hidden="true" />
-				<span class="sr-only">Open menu</span>
+				<span class="sr-only">{m.menu_open()}</span>
 			{/if}
 		</button>
 
@@ -136,7 +135,7 @@
 				<li>
 					<a
 						href={privacyHref}
-						aria-current={pathWithoutLocale.replace(/\/$/, '') === '/privacy' ? 'page' : undefined}
+						aria-current={routeId === '/privacy' ? 'page' : undefined}
 						onclick={close}>{m.nav_privacy()}</a
 					>
 				</li>
@@ -146,7 +145,7 @@
 				<li>
 					<a
 						href={plansHref}
-						aria-current={pathWithoutLocale.replace(/\/$/, '') === '/plans' ? 'page' : undefined}
+						aria-current={routeId === '/plans' ? 'page' : undefined}
 						onclick={close}>{m.nav_plans()}</a
 					>
 				</li>
@@ -192,11 +191,14 @@
 						>
 							{#each locales as locale (locale)}
 								<li>
-									<button
-										type="button"
+									<a
 										class="lang-option"
+										href={localizeHref(page.url.pathname, { locale })}
+										hreflang={locale}
+										lang={locale}
+										data-sveltekit-reload
 										aria-current={getLocale() === locale ? 'true' : undefined}
-										onclick={() => switchLocale(locale)}>{locale.toUpperCase()}</button
+										onclick={close}>{LANGUAGE_NAMES[locale]}</a
 									>
 								</li>
 							{/each}
@@ -441,6 +443,7 @@
 		font-family: inherit;
 		font-weight: 600;
 		font-size: 0.9rem;
+		text-decoration: none;
 		cursor: pointer;
 	}
 

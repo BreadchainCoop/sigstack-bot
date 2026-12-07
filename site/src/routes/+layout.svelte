@@ -2,17 +2,12 @@
 	import '../app.css';
 	import SiteHeader from '$lib/components/SiteHeader.svelte';
 	import SiteFooter from '$lib/components/SiteFooter.svelte';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import * as m from '$lib/paraglide/messages';
 	import favicon from '$lib/assets/logo.svg';
 
 	let { children } = $props();
 
 	/** Absolute URL: link-preview crawlers do not resolve relative paths. */
 	const ogImage = 'https://breadchaincoop.github.io/sigstack-bot/sigstack/og.png';
-
-	const locale = $derived(getLocale());
-	const showStubNote = $derived(locale === 'es' || locale === 'fr');
 </script>
 
 <svelte:head>
@@ -32,24 +27,8 @@
 
 <SiteHeader />
 
-{#if showStubNote}
-	<p class="locale-note shell" role="status">{m.stub_locale_note()}</p>
-{/if}
-
 <main id="main" class="site-main shell">
 	{@render children()}
 </main>
 
 <SiteFooter />
-
-<style>
-	.locale-note {
-		margin: var(--space-3) auto 0;
-		padding: var(--space-2) var(--space-4);
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		font-size: 0.9rem;
-		color: var(--muted);
-	}
-</style>

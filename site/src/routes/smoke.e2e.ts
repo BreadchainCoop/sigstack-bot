@@ -274,6 +274,29 @@ test.describe('smoke', () => {
 		await page.goto('./privacy/');
 		await expectNoHorizontalOverflow(page);
 	});
+
+	test('language menu moves to the Spanish and French addresses, translated', async ({ page }) => {
+		await page.goto('./privacy/');
+		await page.setViewportSize({ width: 1200, height: 800 });
+		await page.getByRole('button', { name: 'Language' }).click();
+		await page.getByRole('link', { name: 'Español' }).click();
+		await expect(page).toHaveURL(/\/es\/privacy\/?$/);
+		await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+		await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Privacy and trust');
+		const nav = page.getByRole('navigation', { name: 'Primary' });
+		await expect(nav.getByRole('link', { name: 'Planes' })).toHaveAttribute('href', /\/es\/plans/);
+
+		await page.goto('./fr/');
+		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+		await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(
+			'Does your Signal group speak more than one language?'
+		);
+		const results = await new AxeBuilder({ page }).analyze();
+		const serious = results.violations.filter((v) =>
+			['serious', 'critical'].includes(v.impact ?? '')
+		);
+		expect(serious).toEqual([]);
+	});
 });
 
 test.describe('smoke mobile', () => {

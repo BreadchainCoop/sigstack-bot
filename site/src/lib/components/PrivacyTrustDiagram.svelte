@@ -1,45 +1,55 @@
+<script lang="ts">
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getDiagramText } from '$lib/content/diagrams';
+
+	const t = $derived(getDiagramText(getLocale()));
+</script>
+
 <figure class="diagram diagram-panel" aria-labelledby="privacy-flow-title">
-	<p id="privacy-flow-title" class="sr-only">
-		Signal group messages enter Sigstack's sealed TEE, then a sealed translation and transcription
-		service, and replies return to the group.
-	</p>
+	<p id="privacy-flow-title" class="sr-only">{t.privacyTrust.srDescription}</p>
 
 	<svg viewBox="0 0 520 280" role="img" aria-hidden="true" class="canvas">
 		<rect x="40" y="24" width="440" height="220" rx="10" class="card" />
-		<text x="260" y="52" text-anchor="middle" class="label">Processing path</text>
-		<text x="260" y="70" text-anchor="middle" class="tag">plaintext only inside sealed boxes</text>
+		<text x="260" y="52" text-anchor="middle" class="label">{t.privacyTrust.title}</text>
+		<text x="260" y="70" text-anchor="middle" class="tag">{t.privacyTrust.plaintextTag}</text>
 
 		<!-- Signal -->
 		<rect x="60" y="100" width="110" height="88" rx="8" class="bubble" />
-		<text x="115" y="128" text-anchor="middle" class="who">Signal group</text>
-		<text x="115" y="150" text-anchor="middle" class="msg">E2E chat</text>
-		<text x="115" y="168" text-anchor="middle" class="msg">+ voice notes</text>
+		<text x="115" y="128" text-anchor="middle" class="who">{t.privacyTrust.signalGroupLabel}</text>
+		<text x="115" y="150" text-anchor="middle" class="msg">{t.privacyTrust.signalChatLine}</text>
+		<text x="115" y="168" text-anchor="middle" class="msg">{t.privacyTrust.signalVoiceLine}</text>
 
 		<text x="185" y="148" text-anchor="middle" class="arrow">→</text>
 
 		<!-- Sigstack's TEE -->
 		<rect x="205" y="100" width="110" height="88" rx="8" class="bubble bubble-sealed" />
-		<text x="260" y="128" text-anchor="middle" class="who">Sealed TEE</text>
-		<text x="260" y="150" text-anchor="middle" class="msg">Sigstack</text>
-		<text x="260" y="168" text-anchor="middle" class="msg">decrypts here</text>
+		<text x="260" y="128" text-anchor="middle" class="who">{t.privacyTrust.sealedTeeLabel}</text>
+		<text x="260" y="150" text-anchor="middle" class="msg">{t.privacyTrust.teeAppLine}</text>
+		<text x="260" y="168" text-anchor="middle" class="msg">{t.privacyTrust.teeDecryptLine}</text>
 
 		<text x="330" y="148" text-anchor="middle" class="arrow">→</text>
 
 		<!-- Translation and transcription service, also sealed -->
 		<rect x="350" y="100" width="110" height="88" rx="8" class="bubble bubble-reply" />
-		<text x="405" y="128" text-anchor="middle" class="who">Sealed service</text>
-		<text x="405" y="150" text-anchor="middle" class="msg">Translate</text>
-		<text x="405" y="168" text-anchor="middle" class="msg">+ transcribe</text>
+		<text x="405" y="128" text-anchor="middle" class="who">{t.privacyTrust.sealedServiceLabel}</text
+		>
+		<text x="405" y="150" text-anchor="middle" class="msg"
+			>{t.privacyTrust.serviceTranslateLine}</text
+		>
+		<text x="405" y="168" text-anchor="middle" class="msg"
+			>{t.privacyTrust.serviceTranscribeLine}</text
+		>
 	</svg>
 
 	<figcaption class="footer diagram-footer">
 		<div class="caption">
 			<ul class="rules">
-				<li><strong>Decrypt in TEE:</strong> Signal plaintext exists only inside the sealed bot</li>
+				<li><strong>{t.privacyTrust.ruleDecryptLabel}</strong> {t.privacyTrust.ruleDecryptText}</li>
 				<li>
-					<strong>Strip metadata:</strong> outbound voice has no phone, group id, or filename
+					<strong>{t.privacyTrust.ruleStripMetadataLabel}</strong>
+					{t.privacyTrust.ruleStripMetadataText}
 				</li>
-				<li><strong>Return to Signal:</strong> translations and transcripts post back in-group</li>
+				<li><strong>{t.privacyTrust.ruleReturnLabel}</strong> {t.privacyTrust.ruleReturnText}</li>
 			</ul>
 		</div>
 	</figcaption>

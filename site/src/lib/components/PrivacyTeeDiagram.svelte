@@ -1,35 +1,34 @@
+<script lang="ts">
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getDiagramText } from '$lib/content/diagrams';
+
+	const t = $derived(getDiagramText(getLocale()));
+</script>
+
 <figure class="diagram diagram-panel" aria-labelledby="tee-diagram-title">
-	<p id="tee-diagram-title" class="sr-only">
-		A cloud host surrounds a sealed TEE. The host cannot read memory inside the sealed region where
-		Sigstack runs.
-	</p>
+	<p id="tee-diagram-title" class="sr-only">{t.privacyTee.srDescription}</p>
 
 	<svg viewBox="0 0 520 280" role="img" aria-hidden="true" class="canvas">
 		<!-- Outer host -->
 		<rect x="48" y="28" width="424" height="220" rx="10" class="card" />
-		<text x="260" y="54" text-anchor="middle" class="label">Cloud host</text>
-		<text x="260" y="72" text-anchor="middle" class="tag"
-			>rents the machine · cannot read inside</text
-		>
+		<text x="260" y="54" text-anchor="middle" class="label">{t.privacyTee.cloudHostLabel}</text>
+		<text x="260" y="72" text-anchor="middle" class="tag">{t.privacyTee.cloudHostTag}</text>
 
 		<!-- Sealed TEE -->
 		<rect x="120" y="100" width="280" height="120" rx="10" class="bubble bubble-sealed" />
-		<text x="260" y="132" text-anchor="middle" class="who">Trusted Execution Environment</text>
-		<text x="260" y="156" text-anchor="middle" class="msg"
-			>Encrypted memory · sealed by the chip</text
-		>
-		<text x="260" y="180" text-anchor="middle" class="msg">Sigstack runs here</text>
-		<text x="260" y="200" text-anchor="middle" class="hint"
-			>host blocked from reading plaintext</text
-		>
+		<text x="260" y="132" text-anchor="middle" class="who">{t.privacyTee.teeLabel}</text>
+		<text x="260" y="156" text-anchor="middle" class="msg">{t.privacyTee.encryptedMemoryLine}</text>
+		<text x="260" y="180" text-anchor="middle" class="msg">{t.privacyTee.runsHereLine}</text>
+		<text x="260" y="200" text-anchor="middle" class="hint">{t.privacyTee.hostBlockedHint}</text>
 	</svg>
 
 	<figcaption class="footer diagram-footer">
 		<div class="caption">
 			<ul class="rules">
-				<li><strong>Isolation:</strong> host and hypervisor cannot read TEE memory</li>
+				<li><strong>{t.privacyTee.ruleIsolationLabel}</strong> {t.privacyTee.ruleIsolationText}</li>
 				<li>
-					<strong>Attestation:</strong> remote parties can verify which software is sealed inside
+					<strong>{t.privacyTee.ruleAttestationLabel}</strong>
+					{t.privacyTee.ruleAttestationText}
 				</li>
 			</ul>
 		</div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
+	import * as m from '$lib/paraglide/messages';
 	import CommandTable from '$lib/components/CommandTable.svelte';
 	import Button from '$lib/components/Button.svelte';
 
@@ -30,7 +31,7 @@
 <CommandTable rows={page.hubCommands} />
 
 <div class="cta-row">
-	<Button href="/plans">Plans</Button>
-	<Button href="/alpha" variant="ghost">Alpha</Button>
-	<Button href="/#language-threads" variant="ghost">Language Threads</Button>
+	<Button href="/plans">{m.nav_plans()}</Button>
+	<Button href="/alpha" variant="ghost">{m.nav_alpha()}</Button>
+	<Button href="/#language-threads" variant="ghost">{m.nav_threads()}</Button>
 </div>

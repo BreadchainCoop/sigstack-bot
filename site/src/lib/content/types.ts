@@ -119,6 +119,31 @@ export type SiteContent = {
 			enableNext: string;
 		};
 	};
+	/** Interface text that sits around the page content. Backticks mark commands. */
+	ui: {
+		trustLabel: string;
+		trust: { title: string; body: string }[];
+		/** "{feature}" is replaced with the feature's name. */
+		moreAbout: string;
+		chatDemo: {
+			caption: string;
+			groupMeta: string;
+			voiceMessage: string;
+			voiceQuote: string;
+			transcriptLabel: string;
+		};
+		catalog: {
+			calloutTitle: string;
+			calloutBody: string;
+			showFor: string;
+			/** "{count}" is replaced with the number of languages. */
+			count: string;
+			inSignal: string;
+			/** "{feature}" is replaced with the selected feature's label. */
+			listLabel: string;
+			features: Record<'threads' | 'inChatAuto' | 'manual', { label: string; hint: string }>;
+		};
+	};
 	legalPrivacy: {
 		title: string;
 		updated: string;

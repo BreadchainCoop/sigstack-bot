@@ -2,7 +2,8 @@
 
 Educational / marketing site for Sigstack.
 
-**Stack:** SvelteKit (static) + Paraglide (en/es/fr via cookie) + Vitest + Playwright  
+**Stack:** SvelteKit (static) + Paraglide + Vitest + Playwright  
+**Languages:** English at `/`, Spanish at `/es/`, French at `/fr/`, each prerendered as its own page. Page copy lives in `src/lib/content/{en,es,fr}.ts` and `src/lib/content/diagrams/{en,es,fr}.ts`; short interface labels in `messages/{en,es,fr}.json`. Link to internal pages with `localHref()` from `$lib/localHref` so links stay in the reader's language. A new page needs adding to the `pages` list in `vite.config.ts` so its Spanish and French copies are built.  
 **Host:** GitHub Pages at `https://breadchaincoop.github.io/sigstack-bot/sigstack/`  
 **Design:** Small token system in `src/app.css` built on the Sigstack mark (`docs/brand/`): brand blue `#3a76f0` and aqua `#0fa3b1`, DM Sans and DM Mono, dark-first with a dotted ground. The home hero's chat (`ChatDemo.svelte`) reuses the sample group from the explainer video. The home page holds everything: hero, Features (`#features`, one expandable section per feature) and the FAQ (`#faq`). The nav Features dropdown links to `/#in-chat`, `/#language-threads` and `/#transcription`, and arriving on one opens its section.
 

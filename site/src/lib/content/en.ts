@@ -318,6 +318,55 @@ export const en: SiteContent = {
 				'After you link, create or open a Signal group, invite Sigstack, then run !enable-sigstack so everyone in that chat can use Sigstack.'
 		}
 	},
+	ui: {
+		trustLabel: 'What Sigstack does',
+		trust: [
+			{
+				title: 'Private by hardware.',
+				body: 'Runs in a trusted execution environment. Check it with `!verify`.'
+			},
+			{
+				title: 'Translation your way.',
+				body: 'Quote-replies in one chat, or a thread for each language.'
+			},
+			{
+				title: 'Voice messages to text.',
+				body: 'A transcript under each note, in the same group.'
+			}
+		],
+		moreAbout: 'More about {feature}',
+		chatDemo: {
+			caption:
+				'Example Signal group chat: Sigstack replies to each message with a translation and posts a transcript under a voice message.',
+			groupMeta: '24 members · Sigstack on',
+			voiceMessage: 'Voice message',
+			voiceQuote: 'voice message',
+			transcriptLabel: 'Transcript:'
+		},
+		catalog: {
+			calloutTitle: 'Different features, different language lists.',
+			calloutBody:
+				'Language Threads supports more languages than in-chat auto-translate. In-chat auto needs to detect the language of each message, so Basque and Swahili are available in Language Threads and manual `!translate` only.',
+			showFor: 'Show languages for',
+			count: '{count} languages',
+			inSignal: 'In Signal:',
+			listLabel: '{feature} languages',
+			features: {
+				threads: {
+					label: 'Language Threads',
+					hint: '`!translate-me-thread`, Bilingual Threads, `!list-langs`'
+				},
+				inChatAuto: {
+					label: 'In-chat auto-translate',
+					hint: '`!translate-all-on`, `!translate-me-on`, `!list-langs-in-chat`'
+				},
+				manual: {
+					label: 'Manual translate (quote-reply)',
+					hint: 'Reply with `!translate <code>`, same list as Language Threads'
+				}
+			}
+		}
+	},
 	legalPrivacy: {
 		title: 'Privacy Policy',
 		updated: 'December 2026',

@@ -18,5 +18,12 @@
 	"lang_label": "Idioma",
 	"theme_to_light": "Cambiar a modo claro",
 	"theme_to_dark": "Cambiar a modo oscuro",
-	"stub_locale_note": "Traducción completa pronto — mostrando contenido en inglés."
+	"skip_to_content": "Saltar al contenido",
+	"menu_open": "Abrir menú",
+	"menu_close": "Cerrar menú",
+	"table_command": "Comando",
+	"table_where": "Dónde",
+	"table_effect": "Efecto",
+	"updated_on": "Actualizado: {date}",
+	"nav_alpha": "Alfa"
 }

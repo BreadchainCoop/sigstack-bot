@@ -1,5 +1,9 @@
 <script lang="ts">
 	import Logo from './Logo.svelte';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getContent } from '$lib/content';
+
+	const t = $derived(getContent(getLocale()).ui.chatDemo);
 
 	type Message =
 		| { kind: 'member'; who: string; tone: 'blue' | 'aqua' | 'plain'; text: string }
@@ -7,7 +11,7 @@
 		| { kind: 'bot'; quote: string; text: string; label?: string };
 
 	/** Sample conversation (fictional group and names), the same one the explainer video uses. */
-	const messages: Message[] = [
+	const messages: Message[] = $derived([
 		{ kind: 'member', who: 'Ana', tone: 'blue', text: 'Can someone pick up the flyers?' },
 		{ kind: 'bot', quote: 'Ana', text: '¿Alguien puede recoger los volantes?' },
 		{ kind: 'member', who: 'Marisol', tone: 'aqua', text: 'Yo puedo a las cinco.' },
@@ -15,26 +19,23 @@
 		{ kind: 'voice', who: 'Dev', length: '0:12' },
 		{
 			kind: 'bot',
-			quote: 'Dev · voice message',
-			label: 'Transcript:',
+			quote: `Dev · ${t.voiceQuote}`,
+			label: t.transcriptLabel,
 			text: 'Running ten minutes late, start without me.'
 		}
-	];
+	]);
 
 	// A fixed waveform, so server and client render the same bars.
 	const bars = [12, 22, 30, 18, 26, 34, 20, 14, 28, 24, 16, 30, 22, 12, 26, 18, 32, 20, 14, 24];
 </script>
 
 <figure class="chat" aria-labelledby="chat-demo-caption">
-	<figcaption id="chat-demo-caption" class="sr-only">
-		Example Signal group chat: Sigstack replies to each message with a translation and posts a
-		transcript under a voice message.
-	</figcaption>
+	<figcaption id="chat-demo-caption" class="sr-only">{t.caption}</figcaption>
 	<div class="chat-head" aria-hidden="true">
 		<span class="avatar">RT</span>
 		<span class="names">
 			<span class="group">Riverside Tenants</span>
-			<span class="meta">24 members · Sigstack on</span>
+			<span class="meta">{t.groupMeta}</span>
 		</span>
 	</div>
 	<ol class="feed">
@@ -54,7 +55,7 @@
 						<span class="bars" aria-hidden="true">
 							{#each bars as h, b (b)}<i style="height: {h}px"></i>{/each}
 						</span>
-						<span class="length"><span class="sr-only">Voice message, </span>{m.length}</span>
+						<span class="length"><span class="sr-only">{t.voiceMessage}, </span>{m.length}</span>
 					</div>
 				{:else}
 					<span class="who tone-{m.tone}">{m.who}</span>

@@ -165,11 +165,13 @@ mod tests {
         EntitlementRecord {
             id: format!("rec-{owner}"),
             plan_sku: sku,
-            source: EntitlementSource::Stripe,
+            source: EntitlementSource::Paid,
             status: EntitlementStatus::Active,
             expires_at: None,
-            stripe_customer_id: Some("cus_x".into()),
-            stripe_subscription_id: Some("sub_x".into()),
+            billing_customer_id: Some("cus_x".into()),
+            billing_subscription_id: Some("sub_x".into()),
+            billing_payment_id: Some("pay_x".into()),
+            billing_checkout_id: None,
             owner_uuid: Some(owner.into()),
             link_token: None,
             claimed_group_id: None,
@@ -350,7 +352,7 @@ mod tests {
         assert!(GateDeny::NeedSubscribe.message().contains("/plans/"));
     }
 
-    // --- Alpha + Stripe coexistence under enforce (epic coexistence issue) ---
+    // --- Alpha + paid coexistence under enforce (epic coexistence issue) ---
 
     fn enforce_gate(store: Arc<EntitlementsStore>) -> EntitlementGate {
         EntitlementGate {

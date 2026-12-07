@@ -1,7 +1,8 @@
 //! `!link <code>` and `!enable-sigstack` — bind entitlements and unlock groups.
 //!
 //! Group bind for all-access packs is `!enable-sigstack` (not `!claim-group`).
-//! Stripe pending tokens require `stripe_subscription_id` (post-checkout webhook) before bind.
+//! Paid pending tokens bind only after the checkout webhook records a successful payment
+//! (`billing_payment_id`, or `billing_subscription_id` for subscriptions).
 
 use crate::commands::CommandHandler;
 use crate::entitlements_store::{
@@ -18,7 +19,7 @@ const LINK_USAGE: &str = "Usage: !link <code>";
 const LINK_GROUP_WARN: &str =
     "Tip: prefer DMing this bot with !link so your code is not visible in the group.";
 const ALREADY_ACTIVE_MSG: &str = "You already have an active entitlement linked to this account.";
-const STRIPE_WAIT_CHECKOUT: &str = "Checkout is not finished yet. Complete payment on the Stripe page, wait a few seconds, then try !link again.";
+const WAIT_CHECKOUT: &str = "Checkout is not finished yet. Complete payment on the checkout page, wait a few seconds, then try !link again.";
 const UNKNOWN_CODE_MSG: &str =
     "Unknown or already-used code. Check the code from your checkout or alpha email and try again.";
 const ENABLE_SUCCESS: &str =
@@ -67,7 +68,7 @@ impl LinkHandler {
 
     fn source_label(source: EntitlementSource) -> &'static str {
         match source {
-            EntitlementSource::Stripe => "Stripe",
+            EntitlementSource::Paid => "paid",
             EntitlementSource::Alpha => "alpha",
         }
     }
@@ -142,7 +143,7 @@ impl LinkHandler {
         if !pending.is_granting_at(Utc::now()) {
             let _ = self.entitlements.expire_due(Utc::now());
             return Ok(match pending.source {
-                EntitlementSource::Stripe => {
+                EntitlementSource::Paid => {
                     "That checkout code has expired. Start checkout again from the Plans page."
                         .into()
                 }
@@ -152,15 +153,14 @@ impl LinkHandler {
             });
         }
 
-        // Stripe: require webhook fulfillment before bind (subscription id attached).
-        if pending.source == EntitlementSource::Stripe
-            && pending
-                .stripe_subscription_id
-                .as_deref()
-                .unwrap_or("")
-                .is_empty()
+        // Paid: bind only after the webhook records a successful payment. One-time
+        // purchases (lifetime) have a payment id but never a subscription id.
+        let has_id = |id: &Option<String>| id.as_deref().is_some_and(|s| !s.is_empty());
+        if pending.source == EntitlementSource::Paid
+            && !has_id(&pending.billing_payment_id)
+            && !has_id(&pending.billing_subscription_id)
         {
-            return Ok(STRIPE_WAIT_CHECKOUT.into());
+            return Ok(WAIT_CHECKOUT.into());
         }
 
         match self.entitlements.bind_link_token(code, owner.clone()) {
@@ -313,14 +313,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn link_rejects_expired_stripe() {
+    async fn link_rejects_expired_paid() {
         let store = EntitlementsStore::new_in_memory();
         let past = Utc::now() - Duration::days(1);
         store
             .create_pending(
                 "expired-stripe".into(),
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 Some(past),
                 None,
                 None,
@@ -336,13 +336,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stripe_link_requires_subscription_id() {
+    async fn paid_link_requires_successful_payment() {
         let store = EntitlementsStore::new_in_memory();
         store
             .create_pending(
                 "tok-unpaid".into(),
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 Some(Utc::now() + Duration::hours(48)),
                 None,
                 None,
@@ -359,23 +359,55 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stripe_link_then_enable_within_cap() {
+    async fn lifetime_links_after_one_time_payment_without_subscription() {
         let store = EntitlementsStore::new_in_memory();
         store
             .create_pending(
-                "tok-paid".into(),
-                PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                "tok-life".into(),
+                PlanSku::Lifetime3,
+                EntitlementSource::Paid,
                 Some(Utc::now() + Duration::hours(48)),
                 None,
                 None,
             )
             .unwrap();
         store
-            .attach_stripe_ids_to_pending(
+            .attach_billing_ids_to_pending(
+                "tok-life",
+                Some("cus_life".into()),
+                None,
+                Some("pay_life".into()),
+            )
+            .unwrap();
+        let reply = handler(store.clone())
+            .execute(&dm("!link tok-life", "uuid-life"))
+            .await
+            .unwrap();
+        assert!(reply.contains("Linked"), "{reply}");
+        assert!(reply.contains("Lifetime · 3 groups"), "{reply}");
+        let bound = &store.get_individual("uuid-life")[0];
+        assert!(bound.expires_at.is_none());
+    }
+
+    #[tokio::test]
+    async fn paid_link_then_enable_within_cap() {
+        let store = EntitlementsStore::new_in_memory();
+        store
+            .create_pending(
+                "tok-paid".into(),
+                PlanSku::AllAccess3,
+                EntitlementSource::Paid,
+                Some(Utc::now() + Duration::hours(48)),
+                None,
+                None,
+            )
+            .unwrap();
+        store
+            .attach_billing_ids_to_pending(
                 "tok-paid",
                 Some("cus_test".into()),
                 Some("sub_test".into()),
+                Some("pay_test".into()),
             )
             .unwrap();
 
@@ -387,7 +419,7 @@ mod tests {
         assert!(link_reply.contains("Linked"), "{link_reply}");
         assert!(link_reply.contains("All-access · 3 groups"), "{link_reply}");
         assert!(link_reply.contains("Up to 3"), "{link_reply}");
-        assert!(link_reply.contains("Stripe"), "{link_reply}");
+        assert!(link_reply.contains("(paid)"), "{link_reply}");
         assert!(store.get_pending("tok-paid").is_none());
         assert_eq!(store.get_individual("uuid-ada").len(), 1);
 
@@ -516,15 +548,15 @@ mod tests {
         assert!(!handler.matches(&dm("!help", "u")));
     }
 
-    /// Alpha redeem must not be blocked by an unpaid Stripe pending for a different token.
+    /// Alpha redeem must not be blocked by an unpaid paid pending for a different token.
     #[tokio::test]
-    async fn coexist_alpha_link_while_unpaid_stripe_pending_exists() {
+    async fn coexist_alpha_link_while_unpaid_paid_pending_exists() {
         let store = EntitlementsStore::new_in_memory();
         store
             .create_pending(
                 "tok-unpaid-other".into(),
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 Some(Utc::now() + Duration::hours(48)),
                 None,
                 None,
@@ -540,13 +572,13 @@ mod tests {
         assert!(reply.contains("Linked"), "{reply}");
         assert!(reply.contains("Alpha"), "{reply}");
         assert_eq!(store.get_individual("uuid-alpha").len(), 1);
-        // Unpaid Stripe pending untouched.
+        // Unpaid paid pending untouched.
         assert!(store.get_pending("tok-unpaid-other").is_some());
     }
 
-    /// Same owner: alpha first, then paid Stripe bind after webhook attach.
+    /// Same owner: alpha first, then paid bind after webhook attach.
     #[tokio::test]
-    async fn coexist_alpha_then_stripe_link_same_owner() {
+    async fn coexist_alpha_then_paid_link_same_owner() {
         let store = EntitlementsStore::new_in_memory();
         let handler = handler(store.clone());
         handler
@@ -558,17 +590,18 @@ mod tests {
             .create_pending(
                 "tok-paid-both".into(),
                 PlanSku::AllAccess10,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 Some(Utc::now() + Duration::hours(48)),
                 None,
                 None,
             )
             .unwrap();
         store
-            .attach_stripe_ids_to_pending(
+            .attach_billing_ids_to_pending(
                 "tok-paid-both",
                 Some("cus_both".into()),
                 Some("sub_both".into()),
+                Some("pay_both".into()),
             )
             .unwrap();
 
@@ -583,13 +616,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn coexist_stripe_token_and_alpha_code_are_distinct() {
+    async fn coexist_paid_token_and_alpha_code_are_distinct() {
         let store = EntitlementsStore::new_in_memory();
         store
             .create_pending(
                 "tok-stripe-a".into(),
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 Some(Utc::now() + Duration::hours(48)),
                 Some("cus_a".into()),
                 Some("sub_a".into()),
@@ -602,7 +635,7 @@ mod tests {
             .execute(&dm("!link tok-stripe-a", "uuid-s"))
             .await
             .unwrap();
-        assert!(stripe.contains("Stripe"), "{stripe}");
+        assert!(stripe.contains("(paid)"), "{stripe}");
 
         let alpha = handler
             .execute(&dm(&format!("!link {}", alpha_codes[0]), "uuid-a"))

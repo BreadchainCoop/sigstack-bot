@@ -3,10 +3,10 @@
 //! # Plan composition (alpha vs paid)
 //!
 //! Alpha `bundle-all-alpha` and paid all-access packs grant full product coverage while
-//! `active`/`past_due` and unexpired. A **paid** (`source: stripe`) entitlement that
+//! `active`/`past_due` and unexpired. A **paid** (`source: paid`) entitlement that
 //! overlaps a feature **replaces** alpha for that feature only; non-overlapping alpha
 //! coverage remains. Paid packs cap how many Signal groups the subscriber may enable
-//! via `!enable-sigstack`; alpha is uncapped. Stripe catalog SKUs must match the site
+//! via `!enable-sigstack`; alpha is uncapped. Dodo Payments catalog SKUs must match the site
 //! offer ids in `site/src/lib/content/en.ts` (plus `bundle-all-alpha`).
 
 use aes_gcm::{
@@ -108,8 +108,8 @@ impl PlanSku {
         }
     }
 
-    /// Paid once, never renewed (the lifetime offer). Checkout uses Stripe's
-    /// one-time payment mode, and no subscription events ever end it.
+    /// Paid once, never renewed (the lifetime offer). Checkout sells it as a
+    /// one-time Dodo Payments product, and no subscription events ever end it.
     pub fn is_one_time(self) -> bool {
         matches!(self, Self::Lifetime3 | Self::Lifetime10)
     }
@@ -134,7 +134,10 @@ pub enum FeatureGrant {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntitlementSource {
-    Stripe,
+    /// Bought through checkout (Dodo Payments). Rows written before the move
+    /// from Stripe say `stripe` and still read as paid.
+    #[serde(alias = "stripe")]
+    Paid,
     Alpha,
 }
 
@@ -181,9 +184,18 @@ pub struct EntitlementRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stripe_customer_id: Option<String>,
+    #[serde(alias = "stripe_customer_id")]
+    pub billing_customer_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stripe_subscription_id: Option<String>,
+    #[serde(alias = "stripe_subscription_id")]
+    pub billing_subscription_id: Option<String>,
+    /// Set once a checkout payment succeeds (subscription or one-time).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_payment_id: Option<String>,
+    /// Checkout session that created this row, so webhooks can find it even
+    /// when the payment carries no metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_checkout_id: Option<String>,
     /// Signal user UUID preferred; phone E.164 when UUID unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_uuid: Option<String>,
@@ -311,7 +323,7 @@ impl std::fmt::Display for RedeemReuseError {
 
 /// Resolve effective feature → winning source after alpha/paid composition.
 ///
-/// Paid (`stripe`) wins on overlap; alpha covers remaining bundle features.
+/// Paid wins on overlap; alpha covers remaining bundle features.
 pub fn compose_effective_grants(
     individual: &[EntitlementRecord],
     group: &[EntitlementRecord],
@@ -325,7 +337,7 @@ pub fn compose_effective_grants(
             continue;
         }
         let target = match record.source {
-            EntitlementSource::Stripe => &mut paid,
+            EntitlementSource::Paid => &mut paid,
             EntitlementSource::Alpha => &mut alpha,
         };
         for grant in record.plan_sku.grants() {
@@ -335,7 +347,7 @@ pub fn compose_effective_grants(
 
     let mut out = HashMap::new();
     for grant in paid {
-        out.insert(grant, EntitlementSource::Stripe);
+        out.insert(grant, EntitlementSource::Paid);
     }
     for grant in alpha {
         out.entry(grant).or_insert(EntitlementSource::Alpha);
@@ -626,8 +638,8 @@ impl EntitlementsStore {
         plan_sku: PlanSku,
         source: EntitlementSource,
         expires_at: Option<DateTime<Utc>>,
-        stripe_customer_id: Option<String>,
-        stripe_subscription_id: Option<String>,
+        billing_customer_id: Option<String>,
+        billing_subscription_id: Option<String>,
     ) -> Result<EntitlementRecord, String> {
         if link_token.trim().is_empty() {
             return Err("link_token must be non-empty".into());
@@ -646,8 +658,10 @@ impl EntitlementsStore {
             source,
             status: EntitlementStatus::Active,
             expires_at,
-            stripe_customer_id,
-            stripe_subscription_id,
+            billing_customer_id,
+            billing_subscription_id,
+            billing_payment_id: None,
+            billing_checkout_id: None,
             owner_uuid: None,
             link_token: Some(link_token.clone()),
             claimed_group_id: None,
@@ -828,24 +842,28 @@ impl EntitlementsStore {
         Ok(updated)
     }
 
-    /// Attach Stripe customer/subscription ids to a pending row (checkout completion).
+    /// Attach billing ids to a pending row once its checkout payment succeeds.
     ///
     /// Clears unpaid-session `expires_at` so the pending token stays valid until `!link`.
-    pub fn attach_stripe_ids_to_pending(
+    pub fn attach_billing_ids_to_pending(
         self: &Arc<Self>,
         link_token: &str,
         customer_id: Option<String>,
         subscription_id: Option<String>,
+        payment_id: Option<String>,
     ) -> Result<EntitlementRecord, String> {
         let mut pending = self.pending_by_token.write().unwrap();
         let record = pending
             .get_mut(link_token)
             .ok_or_else(|| format!("unknown link_token: {link_token}"))?;
         if let Some(c) = customer_id {
-            record.stripe_customer_id = Some(c);
+            record.billing_customer_id = Some(c);
         }
         if let Some(s) = subscription_id {
-            record.stripe_subscription_id = Some(s);
+            record.billing_subscription_id = Some(s);
+        }
+        if let Some(p) = payment_id {
+            record.billing_payment_id = Some(p);
         }
         record.expires_at = None;
         record.status = EntitlementStatus::Active;
@@ -856,16 +874,40 @@ impl EntitlementsStore {
         Ok(out)
     }
 
-    /// Find a record (pending or individual) by Stripe subscription id.
-    pub fn find_by_stripe_subscription_id(
-        &self,
-        subscription_id: &str,
-    ) -> Option<EntitlementRecord> {
+    /// Remember which checkout session belongs to a pending row.
+    pub fn set_pending_checkout_id(
+        self: &Arc<Self>,
+        link_token: &str,
+        checkout_id: String,
+    ) -> Result<(), String> {
+        let mut pending = self.pending_by_token.write().unwrap();
+        let record = pending
+            .get_mut(link_token)
+            .ok_or_else(|| format!("unknown link_token: {link_token}"))?;
+        record.billing_checkout_id = Some(checkout_id);
+        record.updated_at = Utc::now();
+        drop(pending);
+        self.schedule_persist();
+        Ok(())
+    }
+
+    /// Link token of the pending row created for this checkout session.
+    pub fn pending_token_for_checkout(&self, checkout_id: &str) -> Option<String> {
+        self.pending_by_token
+            .read()
+            .unwrap()
+            .iter()
+            .find(|(_, r)| r.billing_checkout_id.as_deref() == Some(checkout_id))
+            .map(|(token, _)| token.clone())
+    }
+
+    /// Find a record (pending or individual) by billing subscription id.
+    pub fn find_by_subscription_id(&self, subscription_id: &str) -> Option<EntitlementRecord> {
         {
             let pending = self.pending_by_token.read().unwrap();
             if let Some(r) = pending
                 .values()
-                .find(|r| r.stripe_subscription_id.as_deref() == Some(subscription_id))
+                .find(|r| r.billing_subscription_id.as_deref() == Some(subscription_id))
             {
                 return Some(r.clone());
             }
@@ -874,7 +916,7 @@ impl EntitlementsStore {
         for list in individuals.values() {
             if let Some(r) = list
                 .iter()
-                .find(|r| r.stripe_subscription_id.as_deref() == Some(subscription_id))
+                .find(|r| r.billing_subscription_id.as_deref() == Some(subscription_id))
             {
                 return Some(r.clone());
             }
@@ -882,15 +924,35 @@ impl EntitlementsStore {
         None
     }
 
+    /// Switch the plan of the record with this subscription id (a plan change
+    /// made in the billing portal). Groups already enabled stay enabled; the new
+    /// cap applies to the next `!enable-sigstack`.
+    pub fn set_plan_by_subscription(
+        self: &Arc<Self>,
+        subscription_id: &str,
+        plan_sku: PlanSku,
+    ) -> Result<EntitlementRecord, String> {
+        let id = self
+            .find_by_subscription_id(subscription_id)
+            .ok_or_else(|| format!("no entitlement for subscription {subscription_id}"))?
+            .id;
+        let updated = self.mutate_record(&id, |r| {
+            r.plan_sku = plan_sku;
+            r.updated_at = Utc::now();
+        })?;
+        self.schedule_persist();
+        Ok(updated)
+    }
+
     /// Update status (and optional `expires_at`) for the record with this subscription id.
-    pub fn update_by_stripe_subscription(
+    pub fn update_by_subscription(
         self: &Arc<Self>,
         subscription_id: &str,
         status: EntitlementStatus,
         expires_at: Option<Option<DateTime<Utc>>>,
     ) -> Result<EntitlementRecord, String> {
         let id = self
-            .find_by_stripe_subscription_id(subscription_id)
+            .find_by_subscription_id(subscription_id)
             .ok_or_else(|| format!("no entitlement for subscription {subscription_id}"))?
             .id;
         let updated = self.mutate_record(&id, |r| {
@@ -1373,8 +1435,10 @@ impl EntitlementsStore {
             source: EntitlementSource::Alpha,
             status: EntitlementStatus::Active,
             expires_at: Some(now + chrono::Duration::days(90)),
-            stripe_customer_id: None,
-            stripe_subscription_id: None,
+            billing_customer_id: None,
+            billing_subscription_id: None,
+            billing_payment_id: None,
+            billing_checkout_id: None,
             owner_uuid: Some(owner_uuid),
             link_token: None,
             claimed_group_id: None,
@@ -1390,6 +1454,48 @@ impl EntitlementsStore {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn rows_written_with_stripe_names_still_read_as_paid() {
+        let now = Utc::now().to_rfc3339();
+        let json = format!(
+            r#"{{"id":"r1","plan_sku":"all-access-3","source":"stripe","status":"active",
+            "stripe_customer_id":"cus_1","stripe_subscription_id":"sub_1",
+            "created_at":"{now}","updated_at":"{now}"}}"#
+        );
+        let record: EntitlementRecord = serde_json::from_str(&json).unwrap();
+        assert_eq!(record.source, EntitlementSource::Paid);
+        assert_eq!(record.billing_customer_id.as_deref(), Some("cus_1"));
+        assert_eq!(record.billing_subscription_id.as_deref(), Some("sub_1"));
+        let out = serde_json::to_value(&record).unwrap();
+        assert_eq!(out["source"], "paid");
+    }
+
+    #[test]
+    fn pending_checkout_id_finds_the_link_token() {
+        let store = EntitlementsStore::new_in_memory();
+        store
+            .create_pending(
+                "tok".into(),
+                PlanSku::AllAccess3,
+                EntitlementSource::Paid,
+                None,
+                None,
+                None,
+            )
+            .unwrap();
+        assert!(store.pending_token_for_checkout("cks_1").is_none());
+        store
+            .set_pending_checkout_id("tok", "cks_1".into())
+            .unwrap();
+        assert_eq!(
+            store.pending_token_for_checkout("cks_1").as_deref(),
+            Some("tok")
+        );
+        assert!(store
+            .set_pending_checkout_id("nope", "cks_2".into())
+            .is_err());
+    }
 
     #[test]
     fn yearly_and_lifetime_skus_match_their_monthly_caps() {
@@ -1428,8 +1534,10 @@ mod tests {
             source,
             status: EntitlementStatus::Active,
             expires_at: None,
-            stripe_customer_id: None,
-            stripe_subscription_id: None,
+            billing_customer_id: None,
+            billing_subscription_id: None,
+            billing_payment_id: None,
+            billing_checkout_id: None,
             owner_uuid: Some(owner.into()),
             link_token: None,
             claimed_group_id: None,
@@ -1447,13 +1555,11 @@ mod tests {
         let dstack = DstackClient::new("/nonexistent/dstack.sock");
 
         let store = EntitlementsStore::with_test_key(dstack, path.clone(), key).await;
-        let mut individual =
-            sample_record("uuid-1", PlanSku::AllAccess3, EntitlementSource::Stripe);
-        individual.stripe_customer_id = Some("cus_test".into());
+        let mut individual = sample_record("uuid-1", PlanSku::AllAccess3, EntitlementSource::Paid);
+        individual.billing_customer_id = Some("cus_test".into());
         store.upsert(individual.clone()).unwrap();
 
-        let mut group_sku =
-            sample_record("uuid-1", PlanSku::AllAccess10, EntitlementSource::Stripe);
+        let mut group_sku = sample_record("uuid-1", PlanSku::AllAccess10, EntitlementSource::Paid);
         group_sku.claimed_group_id = Some("group.internal".into());
         store.upsert(group_sku.clone()).unwrap();
 
@@ -1496,7 +1602,7 @@ mod tests {
             .create_pending(
                 "tok-abc".into(),
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 None,
                 Some("cus_1".into()),
                 Some("sub_1".into()),
@@ -1518,7 +1624,7 @@ mod tests {
     #[test]
     fn claim_group_indexes_under_groups() {
         let store = EntitlementsStore::new_in_memory();
-        let record = sample_record("owner-1", PlanSku::AllAccess3, EntitlementSource::Stripe);
+        let record = sample_record("owner-1", PlanSku::AllAccess3, EntitlementSource::Paid);
         let id = record.id.clone();
         store.upsert(record).unwrap();
 
@@ -1601,14 +1707,14 @@ mod tests {
             r.expires_at = Some(now + Duration::days(90));
             r
         };
-        let paid = sample_record("u", PlanSku::AllAccess3, EntitlementSource::Stripe);
+        let paid = sample_record("u", PlanSku::AllAccess3, EntitlementSource::Paid);
 
         let grants = compose_effective_grants(&[alpha, paid], &[], now);
-        // Paid all-access overlaps every feature → Stripe wins across the board.
+        // Paid all-access overlaps every feature → paid wins across the board.
         for grant in ALL_ACCESS_GRANTS {
             assert_eq!(
                 grants.get(grant),
-                Some(&EntitlementSource::Stripe),
+                Some(&EntitlementSource::Paid),
                 "{grant:?}"
             );
         }
@@ -1622,7 +1728,7 @@ mod tests {
             vec![sample_record(
                 "u1",
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
             )],
         );
         let snapshot = EntitlementsSnapshot {
@@ -1748,7 +1854,7 @@ mod tests {
     #[test]
     fn enable_sigstack_enforces_all_access_3_cap() {
         let store = EntitlementsStore::new_in_memory();
-        let record = sample_record("owner-1", PlanSku::AllAccess3, EntitlementSource::Stripe);
+        let record = sample_record("owner-1", PlanSku::AllAccess3, EntitlementSource::Paid);
         store.upsert(record).unwrap();
 
         for gid in ["group.a", "group.b", "group.c"] {
@@ -1768,7 +1874,7 @@ mod tests {
     #[test]
     fn enable_sigstack_enforces_all_access_10_cap() {
         let store = EntitlementsStore::new_in_memory();
-        let record = sample_record("owner-1", PlanSku::AllAccess10, EntitlementSource::Stripe);
+        let record = sample_record("owner-1", PlanSku::AllAccess10, EntitlementSource::Paid);
         store.upsert(record).unwrap();
 
         for i in 0..10 {
@@ -1798,7 +1904,7 @@ mod tests {
             .create_pending(
                 "tok-peer".into(),
                 PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 None,
                 None,
                 None,
@@ -1829,7 +1935,7 @@ mod tests {
                 s.create_pending(
                     "tok-lock".into(),
                     PlanSku::AllAccess10,
-                    EntitlementSource::Stripe,
+                    EntitlementSource::Paid,
                     None,
                     Some("cus".into()),
                     None,

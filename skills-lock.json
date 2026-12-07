@@ -7,6 +7,12 @@
       "skillPath": "docker/SKILL.md",
       "computedHash": "c37fd4cfba2a4b0b56ac8056bb7d50a7cb2c52dbd081022c031ecfe262545b4f"
     },
+    "dodo-payments": {
+      "source": "dodopayments/skills",
+      "sourceType": "github",
+      "skillPath": "dodo-payments/dodo-payments/SKILL.md",
+      "computedHash": "5f028251f7dac9be4474339a700e300cab4a269b40ac15c39da8400425ebad87"
+    },
     "rust-patterns": {
       "source": "affaan-m/ECC",
       "sourceType": "github",
@@ -18,12 +24,6 @@
       "sourceType": "github",
       "skillPath": "skills/rust-testing/SKILL.md",
       "computedHash": "9a8f2bb0e7aa498b56af699e4673fd3ec1f50c5cfe9019c86dc80a93ccd08e66"
-    },
-    "stripe-best-practices": {
-      "source": "midudev/autoskills",
-      "sourceType": "github",
-      "skillPath": "packages/autoskills/skills-registry/stripe-best-practices/SKILL.md",
-      "computedHash": "f0aac866fab408c8bf28f3acacbbf61539cea81b3aeb030fceb64be1ccddaf9e"
     }
   }
 }

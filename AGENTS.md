@@ -34,7 +34,7 @@ In Cursor Agent chat:
 | Solutions (compounded learnings) | [`docs/solutions/`](docs/solutions/) |
 | Triage / review todos | [`todos/`](todos/) |
 
-After non-trivial fixes or features, prefer `/ce-compound` so the next cycle starts smarter. Domain skills (Rust, Docker, Stripe) under [`.agents/skills/`](.agents/skills/) coexist with CE plugin skills — use CE for feature workflow, domain skills for language/stack craft.
+After non-trivial fixes or features, prefer `/ce-compound` so the next cycle starts smarter. Domain skills (Rust, Docker, Dodo Payments) under [`.agents/skills/`](.agents/skills/) coexist with CE plugin skills — use CE for feature workflow, domain skills for language/stack craft. Payments go through Dodo Payments (merchant of record): [`docs/commerce/dodo-catalog.md`](docs/commerce/dodo-catalog.md).
 
 ## Setup / verify
 
@@ -69,7 +69,7 @@ docker compose -f docker/compose.yaml --env-file docker/.env up -d
 | [`docs/language-threads.md`](docs/language-threads.md) | Language Threads (multilingual main + N sidecars) |
 | [`docs/solutions/`](docs/solutions/) | Compounded learnings from prior work |
 | [`docs/plans/`](docs/plans/) | CE implementation plans |
-| [`.agents/skills/`](.agents/skills/) | Domain skills (Rust, Docker, Stripe) |
+| [`.agents/skills/`](.agents/skills/) | Domain skills (Rust, Docker, Dodo Payments) |
 | [`.cursor/rules/`](.cursor/rules/) | Cursor project rules (commits, compound loop, **CVM storage**, **no scattered issue/PR refs**) |
 
 ## CVM storage (do not wipe)

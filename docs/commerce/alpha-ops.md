@@ -56,10 +56,10 @@ User then DMs Sigstack: `!link <token>`, then `!enable-sigstack` in each group.
 | Bound `record_id` | Sets that alpha row to `canceled` |
 | `owner_uuid` | Cancels all alpha rows for that owner |
 
-Stripe-paid rows are never touched. Already-canceled rows are reported unchanged.
+Paid rows are never touched. Already-canceled rows are reported unchanged.
 
 ## Related
 
-- Catalog / packs: [`docs/commerce/stripe-catalog.md`](stripe-catalog.md)
+- Catalog / packs: [`docs/commerce/dodo-catalog.md`](dodo-catalog.md)
 - E2E before enforce: [`docs/commerce/e2e-checklist.md`](e2e-checklist.md)
 - Tracker: [`.agents/docs/github-work-index.md`](../../.agents/docs/github-work-index.md)

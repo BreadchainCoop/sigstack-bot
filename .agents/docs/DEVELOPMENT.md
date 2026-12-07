@@ -56,7 +56,7 @@ crates/
   signal-client/
   dstack-client/
   signal-registration-proxy/  # Ops registration helper
-  signal-commerce/            # Stripe checkout + webhooks (CVM sidecar)
+  signal-commerce/            # Dodo Payments checkout + webhooks (CVM sidecar)
 docker/
   compose.yaml                # local one-number stack
   phala.yaml                  # prod one-CVM suite
@@ -77,7 +77,7 @@ cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml --env-file docker/.env up -d
 ```
 
-Network: `sigstack-translation-internal`. Commerce listens on host **`:8082`** when Stripe env is set (see `.env.example`).
+Network: `sigstack-translation-internal`. Commerce listens on host **`:8082`** when Dodo env is set (see `.env.example`).
 
 ## Phala deploy
 
@@ -155,9 +155,9 @@ Before finishing Rust work: `npm run ci` / `pnpm run ci` (never bare `pnpm ci`).
 
 ## Registration proxy
 
-Ops helper on the one CVM: **:8081** (phone B). Multi-tenant “create your personal AI bot” web UX is out of scope; Stripe checkout for the product storefront is a separate workstream.
+Ops helper on the one CVM: **:8081** (phone B). Multi-tenant “create your personal AI bot” web UX is out of scope; Dodo Payments checkout for the product storefront runs in `signal-commerce`.
 
 ## Website
 
-- **`site/`** — product educational storefront (SvelteKit static, GitHub Pages). Live URL after Pages is enabled: https://breadchaincoop.github.io/sigstack-bot/ · see [`site/README.md`](../../site/README.md). Stripe checkout is not live yet.
+- **`site/`** — product educational storefront (SvelteKit static, GitHub Pages). Live URL after Pages is enabled: https://breadchaincoop.github.io/sigstack-bot/ · see [`site/README.md`](../../site/README.md). Paid checkout (Dodo Payments) is not live yet.
 - **`web/`** — legacy personal-AI framing. Do **not** treat it as the product suite storefront.

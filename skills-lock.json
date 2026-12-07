@@ -7,12 +7,6 @@
       "skillPath": "docker/SKILL.md",
       "computedHash": "c37fd4cfba2a4b0b56ac8056bb7d50a7cb2c52dbd081022c031ecfe262545b4f"
     },
-    "dodo-payments": {
-      "source": "dodopayments/skills",
-      "sourceType": "github",
-      "skillPath": "dodo-payments/dodo-payments/SKILL.md",
-      "computedHash": "5f028251f7dac9be4474339a700e300cab4a269b40ac15c39da8400425ebad87"
-    },
     "rust-patterns": {
       "source": "affaan-m/ECC",
       "sourceType": "github",

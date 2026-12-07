@@ -60,6 +60,6 @@ Paid rows are never touched. Already-canceled rows are reported unchanged.
 
 ## Related
 
-- Catalog / packs: [`docs/commerce/dodo-catalog.md`](dodo-catalog.md)
+- Catalog / packs: [`docs/commerce/creem-catalog.md`](creem-catalog.md)
 - E2E before enforce: [`docs/commerce/e2e-checklist.md`](e2e-checklist.md)
 - Tracker: [`.agents/docs/github-work-index.md`](../../.agents/docs/github-work-index.md)

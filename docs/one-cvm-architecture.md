@@ -96,10 +96,10 @@ Access is **all-access per enabled Signal group** (Language Threads + In-chat + 
 | SKU | Source | Group cap |
 |-----|--------|-----------|
 | `bundle-all-alpha` | Alpha code | Unlimited |
-| `all-access-3`, `all-access-3-yearly`, `lifetime-3` | Dodo Payments | 3 groups |
-| `all-access-10`, `all-access-10-yearly`, `lifetime-10` | Dodo Payments | 10 groups |
+| `all-access-3`, `all-access-3-yearly`, `lifetime-3` | Creem | 3 groups |
+| `all-access-10`, `all-access-10-yearly`, `lifetime-10` | Creem | 10 groups |
 
-While active/past_due and unexpired, alpha and paid packs grant the same feature set. A **paid** (`paid`; older rows say `stripe`) entitlement that overlaps a feature **replaces** alpha for that feature only; non-overlapping alpha coverage remains. Subscribers enable groups with `!enable-sigstack` (paid packs enforce `max_groups`). Feature prefs (`group_prefs.enc`) stay separate from access records (`entitlements.enc`). Products and webhooks: [`docs/commerce/dodo-catalog.md`](commerce/dodo-catalog.md).
+While active/past_due and unexpired, alpha and paid packs grant the same feature set. A **paid** (`paid`; older rows say `stripe`) entitlement that overlaps a feature **replaces** alpha for that feature only; non-overlapping alpha coverage remains. Subscribers enable groups with `!enable-sigstack` (paid packs enforce `max_groups`). Feature prefs (`group_prefs.enc`) stay separate from access records (`entitlements.enc`). Products and webhooks: [`docs/commerce/creem-catalog.md`](commerce/creem-catalog.md).
 
 Do not change volume names in [`docker/phala.yaml`](../docker/phala.yaml) without a deliberate migration.
 

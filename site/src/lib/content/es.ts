@@ -3,6 +3,10 @@ import type { SiteContent } from './types';
 /** Monthly prices, shared by the Plans offers and the FAQ so they cannot drift. */
 const PRICE_3_GROUPS = '$10';
 const PRICE_10_GROUPS = '$25';
+const PRICE_3_GROUPS_YEARLY = '$100';
+const PRICE_10_GROUPS_YEARLY = '$250';
+const PRICE_3_GROUPS_LIFETIME = '$299';
+const PRICE_10_GROUPS_LIFETIME = '$749';
 
 export const es: SiteContent = {
 	meta: {
@@ -140,7 +144,15 @@ export const es: SiteContent = {
 						{
 							q: '¿Cuánto cuesta?',
 							a: [
-								`Los planes empiezan en ${PRICE_3_GROUPS} al mes para hasta tres grupos, o ${PRICE_10_GROUPS} al mes para hasta diez. Consulta la página de Planes para ver los detalles.`
+								`Los planes mensuales cuestan ${PRICE_3_GROUPS} al mes para hasta tres grupos, o ${PRICE_10_GROUPS} al mes para hasta diez. Los planes anuales cuestan ${PRICE_3_GROUPS_YEARLY} y ${PRICE_10_GROUPS_YEARLY} al año, lo que equivale a dos meses gratis.`,
+								`Por tiempo limitado también hay un plan vitalicio: pagas una sola vez, ${PRICE_3_GROUPS_LIFETIME} o ${PRICE_10_GROUPS_LIFETIME}, sin renovaciones. Consulta la página de Planes para ver los detalles.`
+							]
+						},
+						{
+							q: '¿Puedo obtener un reembolso?',
+							a: [
+								'Los pagos no son reembolsables una vez completados. Puedes cancelar un plan mensual o anual en cualquier momento y mantener el acceso hasta el final del periodo que pagaste.',
+								'Sí reembolsamos los cargos duplicados o hechos por error, los cargos posteriores a tu cancelación y los casos en que Sigstack nunca funcionó en tu grupo por un problema de nuestra parte. La Política de reembolsos tiene los detalles.'
 							]
 						},
 						{
@@ -287,10 +299,72 @@ export const es: SiteContent = {
 						featured: true
 					}
 				],
+				yearlyOffers: [
+					{
+						id: 'all-access-3-yearly',
+						name: 'Acceso total · 3 grupos',
+						badge: 'Hasta 3 grupos',
+						blurb:
+							'Activa Sigstack en hasta tres grupos de Signal. Todas las personas de esos chats tienen todas las funciones.',
+						priceLabel: PRICE_3_GROUPS_YEARLY,
+						period: '/año',
+						ctaLabel: 'Suscribirse anualmente'
+					},
+					{
+						id: 'all-access-10-yearly',
+						name: 'Acceso total · 10 grupos',
+						badge: 'Hasta 10 grupos',
+						blurb:
+							'El mismo acceso total para organizaciones más grandes: hasta diez grupos, con todas sus personas incluidas.',
+						priceLabel: PRICE_10_GROUPS_YEARLY,
+						period: '/año',
+						ctaLabel: 'Suscribirse anualmente',
+						featured: true
+					}
+				],
+				billing: {
+					label: 'Facturación',
+					monthly: 'Mensual',
+					yearly: 'Anual',
+					yearlyNote: '2 meses gratis'
+				},
+				refundSummary:
+					'Cancela cuando quieras y mantén el acceso hasta el final del periodo que pagaste. Los pagos no son reembolsables, salvo algunas excepciones.',
+				refundLinkLabel: 'Política de reembolsos',
 				ctaLoadingLabel: 'Iniciando el pago…',
 				checkoutNotConfigured:
 					'El pago no está configurado en esta versión del sitio. Define PUBLIC_COMMERCE_API_BASE_URL y vuelve a desplegar.',
 				checkoutFailed: 'No se pudo iniciar el pago. Inténtalo de nuevo en un momento.'
+			},
+			lifetime: {
+				eyebrow: 'Oferta limitada',
+				title: 'Acceso vitalicio',
+				lead: 'Paga una sola vez en lugar de cada mes. Esta es una oferta limitada: solo está disponible mientras aparezca en esta página, y podemos terminarla en cualquier momento.',
+				terms:
+					'Venta final: no es reembolsable, salvo en los casos indicados en la Política de reembolsos. “Vitalicio” significa mientras Sigstack siga operando, con el mismo límite de grupos y el mismo uso razonable que los demás planes.',
+				offers: [
+					{
+						id: 'lifetime-3',
+						name: 'Vitalicio · 3 grupos',
+						badge: 'Hasta 3 grupos',
+						blurb:
+							'Paga una sola vez y mantén Sigstack en hasta tres grupos de Signal, sin renovaciones.',
+						priceLabel: PRICE_3_GROUPS_LIFETIME,
+						period: ' pago único',
+						ctaLabel: 'Comprar acceso vitalicio'
+					},
+					{
+						id: 'lifetime-10',
+						name: 'Vitalicio · 10 grupos',
+						badge: 'Hasta 10 grupos',
+						blurb:
+							'Paga una sola vez y mantén Sigstack en hasta diez grupos de Signal, sin renovaciones.',
+						priceLabel: PRICE_10_GROUPS_LIFETIME,
+						period: ' pago único',
+						ctaLabel: 'Comprar acceso vitalicio',
+						featured: true
+					}
+				]
 			},
 			footnote:
 				'El acceso alfa es gratis con un código. Al suscribirte se abre Stripe Checkout; después del pago, manda !link en un mensaje directo de Signal, invita a Sigstack y luego manda !enable-sigstack. Primeros pasos explica todo el proceso.'
@@ -481,6 +555,56 @@ export const es: SiteContent = {
 			}
 		]
 	},
+	legalRefund: {
+		title: 'Política de reembolsos',
+		updated: 'diciembre de 2026',
+		sections: [
+			{
+				title: 'Resumen',
+				body: 'Los pagos de Sigstack no son reembolsables una vez completados, salvo en los casos que se indican más abajo. Puedes cancelar un plan mensual o anual en cualquier momento.'
+			},
+			{
+				title: 'Cancelar un plan mensual o anual',
+				items: [
+					'Al cancelar se detienen las renovaciones futuras. Mantienes el acceso hasta el final del mes o del año que ya pagaste.',
+					'No reembolsamos la parte no usada de un periodo de facturación.',
+					'Para cancelar, escribe a contact@bread.coop.'
+				]
+			},
+			{
+				title: 'La oferta vitalicia',
+				items: [
+					'El acceso vitalicio es una oferta limitada. Solo está disponible mientras aparezca en la página de Planes, y podemos terminarla en cualquier momento.',
+					'Es una venta final: no es reembolsable, salvo en los casos que se indican más abajo.',
+					'“Vitalicio” significa mientras Sigstack siga operando, con el mismo límite de grupos y el mismo uso razonable que los demás planes.'
+				]
+			},
+			{
+				title: 'Cuándo sí reembolsamos',
+				items: [
+					'Te cobramos dos veces, o te cobramos por error.',
+					'Te cobramos después de que cancelaste.',
+					'Sigstack nunca funcionó en tu grupo por un problema de nuestra parte, y nos avisas dentro de los 30 días posteriores al pago.',
+					'La ley que se te aplica exige un reembolso.'
+				]
+			},
+			{
+				title: 'Tus derechos según la ley de protección al consumidor',
+				body: 'Nada en esta política limita los derechos que tienes según la ley de protección al consumidor del lugar donde vives, como el derecho a cancelar algunas compras en línea dentro de un plazo de 14 días en la UE y el Reino Unido.'
+			},
+			{
+				title: 'Cómo pedir un reembolso',
+				body: [
+					'Escribe a contact@bread.coop con la fecha del pago y el plan al que correspondía. Respondemos en unos pocos días hábiles. Los reembolsos aprobados se devuelven al método de pago original; tu banco decide cuánto tarda.',
+					'Si algo salió mal, por favor contáctanos antes de disputar el cargo con tu banco, para que podamos resolverlo rápido.'
+				]
+			},
+			{
+				title: 'Cambios',
+				body: 'Si cambiamos esta política, actualizaremos esta página y la fecha que aparece arriba. Los cambios no se aplican a los pagos hechos antes de ellos.'
+			}
+		]
+	},
 	legalTerms: {
 		title: 'Términos del servicio',
 		updated: 'agosto de 2026',
@@ -500,6 +624,10 @@ export const es: SiteContent = {
 			{
 				title: 'Cambios',
 				body: 'Estos términos son una versión pública provisional hasta el lanzamiento comercial. Quienes operan el servicio pueden actualizarlos cuando se lancen las suscripciones.'
+			},
+			{
+				title: 'Pagos, renovaciones y reembolsos',
+				body: 'Los planes mensuales y anuales se renuevan automáticamente hasta que los canceles. El plan vitalicio es una oferta limitada que se paga una sola vez; “vitalicio” significa mientras Sigstack siga operando. Los reembolsos se rigen por la Política de reembolsos.'
 			},
 			{
 				title: 'Contacto',

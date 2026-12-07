@@ -26,5 +26,6 @@
 	"table_effect": "Efecto",
 	"updated_on": "Actualizado: {date}",
 	"nav_alpha": "Alfa",
-	"command_list": "lista de comandos"
+	"command_list": "lista de comandos",
+	"footer_refund_policy": "Política de reembolsos"
 }

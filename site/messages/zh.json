@@ -26,5 +26,6 @@
 	"table_effect": "作用",
 	"updated_on": "更新于 {date}",
 	"nav_alpha": "内测",
-	"command_list": "命令列表"
+	"command_list": "命令列表",
+	"footer_refund_policy": "退款政策"
 }

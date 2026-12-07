@@ -26,5 +26,6 @@
 	"table_effect": "内容",
 	"updated_on": "{date}更新",
 	"nav_alpha": "アルファ版",
-	"command_list": "コマンド一覧"
+	"command_list": "コマンド一覧",
+	"footer_refund_policy": "返金ポリシー"
 }

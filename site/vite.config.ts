@@ -12,6 +12,7 @@ const pages = [
 	'',
 	'/privacy',
 	'/privacy-policy',
+	'/refund-policy',
 	'/terms',
 	'/plans',
 	'/get-started',

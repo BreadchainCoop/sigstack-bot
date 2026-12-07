@@ -3,6 +3,10 @@ import type { SiteContent } from './types';
 /** Monthly prices, shared by the Plans offers and the FAQ so they cannot drift. */
 const PRICE_3_GROUPS = '$10';
 const PRICE_10_GROUPS = '$25';
+const PRICE_3_GROUPS_YEARLY = '$100';
+const PRICE_10_GROUPS_YEARLY = '$250';
+const PRICE_3_GROUPS_LIFETIME = '$299';
+const PRICE_10_GROUPS_LIFETIME = '$749';
 
 export const ja: SiteContent = {
 	meta: {
@@ -139,7 +143,15 @@ export const ja: SiteContent = {
 						{
 							q: '料金はいくらですか？',
 							a: [
-								`料金プランは、3グループまでで月額${PRICE_3_GROUPS}から、10グループまでなら月額${PRICE_10_GROUPS}です。詳しくは「料金プラン」ページをご覧ください。`
+								`月額プランは、3グループまでで月額${PRICE_3_GROUPS}、10グループまでで月額${PRICE_10_GROUPS}です。年額プランは年額${PRICE_3_GROUPS_YEARLY}と${PRICE_10_GROUPS_YEARLY}で、2か月分が無料になる計算です。`,
+								`期間限定で、ライフタイムプランもあります。${PRICE_3_GROUPS_LIFETIME}または${PRICE_10_GROUPS_LIFETIME}を1回支払うだけで、更新はありません。詳しくは「料金プラン」ページをご覧ください。`
+							]
+						},
+						{
+							q: '返金してもらえますか？',
+							a: [
+								'支払いは、完了した時点で返金できなくなります。月額プランと年額プランはいつでも解約でき、支払い済みの期間が終わるまで引き続き利用できます。',
+								'二重請求や誤った請求、解約後の請求、そして私たち側の問題により Sigstack があなたのグループで一度も動作しなかった場合は、返金します。詳しくは返金ポリシーをご覧ください。'
 							]
 						},
 						{
@@ -250,7 +262,7 @@ export const ja: SiteContent = {
 				eyebrow: '申し込む',
 				title: 'オールアクセスパック',
 				lead: '1つのサブスクリプションで、有効にしたグループのメンバー全員がすべての機能を使えるようになります。',
-				note: 'Language Language Threads とチャット内自動翻訳は同時に使えないため、翻訳モードはどちらか1つを選んでください。音声の文字起こしはどちらとも組み合わせられます。',
+				note: 'Language Threads とチャット内自動翻訳は同時に使えないため、翻訳モードはどちらか1つを選んでください。音声の文字起こしはどちらとも組み合わせられます。',
 				offers: [
 					{
 						id: 'all-access-3',
@@ -274,10 +286,72 @@ export const ja: SiteContent = {
 						featured: true
 					}
 				],
+				yearlyOffers: [
+					{
+						id: 'all-access-3-yearly',
+						name: 'オールアクセス · 3グループ',
+						badge: '最大3グループ',
+						blurb:
+							'最大3つの Signal グループで Sigstack を有効にできます。それらのチャットのメンバー全員が、すべての機能を使えます。',
+						priceLabel: PRICE_3_GROUPS_YEARLY,
+						period: '/年',
+						ctaLabel: '年額で申し込む'
+					},
+					{
+						id: 'all-access-10-yearly',
+						name: 'オールアクセス · 10グループ',
+						badge: '最大10グループ',
+						blurb:
+							'同じオールアクセスの仕組みを、より大きな活動を行うオーガナイザー向けに。最大10グループで、メンバー全員が対象です。',
+						priceLabel: PRICE_10_GROUPS_YEARLY,
+						period: '/年',
+						ctaLabel: '年額で申し込む',
+						featured: true
+					}
+				],
+				billing: {
+					label: 'お支払いサイクル',
+					monthly: '月額',
+					yearly: '年額',
+					yearlyNote: '2か月分無料'
+				},
+				refundSummary:
+					'いつでも解約でき、支払い済みの期間が終わるまで利用できます。支払いは返金できませんが、いくつかの例外があります。',
+				refundLinkLabel: '返金ポリシー',
 				ctaLoadingLabel: '決済を開始しています…',
 				checkoutNotConfigured:
 					'このサイトのビルドでは決済が設定されていません。PUBLIC_COMMERCE_API_BASE_URL を設定して、再デプロイしてください。',
 				checkoutFailed: '決済を開始できませんでした。しばらくしてからもう一度お試しください。'
+			},
+			lifetime: {
+				eyebrow: '期間限定',
+				title: 'ライフタイムアクセス',
+				lead: '毎月支払う代わりに、1回の支払いで利用できます。これは期間限定のオファーです。このページに掲載されている間だけ購入でき、私たちはいつでも提供を終了することがあります。',
+				terms:
+					'最終販売（ファイナルセール）のため、返金ポリシーに定める場合を除き、返金はできません。「ライフタイム」とは Sigstack が運営を続けている間を意味し、グループ数の上限とフェアユースはほかのプランと同じです。',
+				offers: [
+					{
+						id: 'lifetime-3',
+						name: 'ライフタイム · 3グループ',
+						badge: '最大3グループ',
+						blurb:
+							'1回の支払いで、最大3つの Signal グループで Sigstack を使い続けられます。更新はありません。',
+						priceLabel: PRICE_3_GROUPS_LIFETIME,
+						period: '（買い切り）',
+						ctaLabel: 'ライフタイムアクセスを購入'
+					},
+					{
+						id: 'lifetime-10',
+						name: 'ライフタイム · 10グループ',
+						badge: '最大10グループ',
+						blurb:
+							'1回の支払いで、最大10の Signal グループで Sigstack を使い続けられます。更新はありません。',
+						priceLabel: PRICE_10_GROUPS_LIFETIME,
+						period: '（買い切り）',
+						ctaLabel: 'ライフタイムアクセスを購入',
+						featured: true
+					}
+				]
 			},
 			footnote:
 				'アルファ版はコードがあれば無料です。有料プランに申し込むと Stripe Checkout が開きます。支払い後、Signal の DM で !link を送り、Sigstack を招待してから、!enable-sigstack を送ってください。全体の流れは「はじめに」で説明しています。'
@@ -467,6 +541,56 @@ export const ja: SiteContent = {
 			}
 		]
 	},
+	legalRefund: {
+		title: '返金ポリシー',
+		updated: '2026年12月',
+		sections: [
+			{
+				title: '概要',
+				body: 'Sigstack への支払いは、以下に挙げる場合を除き、完了した時点で返金できなくなります。月額プランと年額プランはいつでも解約できます。'
+			},
+			{
+				title: '月額プラン・年額プランの解約',
+				items: [
+					'解約すると、以降の更新が停止されます。すでに支払った月または年の終わりまで、引き続き利用できます。',
+					'請求期間のうち未使用の分は返金しません。',
+					'解約するには、contact@bread.coop までメールでご連絡ください。'
+				]
+			},
+			{
+				title: 'ライフタイムのオファー',
+				items: [
+					'ライフタイムアクセスは期間限定のオファーです。「料金プラン」ページに掲載されている間だけ購入でき、私たちはいつでも提供を終了することがあります。',
+					'これは最終販売（ファイナルセール）であり、以下に挙げる場合を除き、返金はできません。',
+					'「ライフタイム」とは Sigstack が運営を続けている間を意味し、グループ数の上限とフェアユースはほかのプランと同じです。'
+				]
+			},
+			{
+				title: '返金する場合',
+				items: [
+					'二重に請求された場合、または誤って請求された場合。',
+					'解約後に請求された場合。',
+					'私たち側の問題により Sigstack があなたのグループで一度も動作せず、支払いから30日以内にご連絡いただいた場合。',
+					'あなたに適用される法律が返金を求めている場合。'
+				]
+			},
+			{
+				title: '消費者法に基づくあなたの権利',
+				body: 'このポリシーのいかなる内容も、お住まいの地域の消費者法に基づいてあなたが持つ権利（たとえば EU と英国で、一部のオンライン購入を14日以内にキャンセルできる権利）を制限するものではありません。'
+			},
+			{
+				title: '返金を依頼するには',
+				body: [
+					'支払いの日付と対象のプランを記載して、contact@bread.coop までメールでご連絡ください。数営業日以内に返信します。承認された返金は元の支払い方法に戻されます。それにかかる期間は、ご利用の銀行によって決まります。',
+					'問題が起きた場合は、すぐに解決できるよう、銀行に請求への異議を申し立てる前に私たちにご連絡ください。'
+				]
+			},
+			{
+				title: '変更',
+				body: 'このポリシーを変更する場合は、このページと冒頭の日付を更新します。変更は、変更前に行われた支払いには適用されません。'
+			}
+		]
+	},
 	legalTerms: {
 		title: '利用規約',
 		updated: '2026年8月',
@@ -486,6 +610,10 @@ export const ja: SiteContent = {
 			{
 				title: '変更',
 				body: 'この規約は、商用サービス開始までの暫定的な公開版です。サブスクリプションの提供開始時に、運営者が規約を更新する場合があります。'
+			},
+			{
+				title: '支払い、更新、返金',
+				body: '月額プランと年額プランは、解約するまで自動的に更新されます。ライフタイムプランは1回払いの期間限定オファーです。「ライフタイム」とは Sigstack が運営を続けている間を意味します。返金については返金ポリシーが適用されます。'
 			},
 			{
 				title: 'お問い合わせ',

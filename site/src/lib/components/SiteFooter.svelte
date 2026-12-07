@@ -20,6 +20,9 @@
 					<a href={localHref('/terms')}>{m.footer_terms()}</a>
 				</li>
 				<li>
+					<a href={localHref('/refund-policy')}>{m.footer_refund_policy()}</a>
+				</li>
+				<li>
 					<a href="mailto:contact@bread.coop">{m.footer_contact()}: contact@bread.coop</a>
 				</li>
 				<li>

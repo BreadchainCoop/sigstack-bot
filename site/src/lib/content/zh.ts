@@ -3,6 +3,10 @@ import type { SiteContent } from './types';
 /** Monthly prices, shared by the Plans offers and the FAQ so they cannot drift. */
 const PRICE_3_GROUPS = '$10';
 const PRICE_10_GROUPS = '$25';
+const PRICE_3_GROUPS_YEARLY = '$100';
+const PRICE_10_GROUPS_YEARLY = '$250';
+const PRICE_3_GROUPS_LIFETIME = '$299';
+const PRICE_10_GROUPS_LIFETIME = '$749';
 
 export const zh: SiteContent = {
 	meta: {
@@ -137,7 +141,15 @@ export const zh: SiteContent = {
 						{
 							q: '费用是多少？',
 							a: [
-								`套餐起价为每月 ${PRICE_3_GROUPS}，最多可用于三个群组；或每月 ${PRICE_10_GROUPS}，最多可用于十个群组。详情请见「价格方案」页面。`
+								`月付套餐为每月 ${PRICE_3_GROUPS}，最多可用于三个群组；或每月 ${PRICE_10_GROUPS}，最多可用于十个群组。年付套餐为每年 ${PRICE_3_GROUPS_YEARLY} 和 ${PRICE_10_GROUPS_YEARLY}，相当于免费送两个月。`,
+								`限时期间还提供终身套餐：只需一次性支付 ${PRICE_3_GROUPS_LIFETIME} 或 ${PRICE_10_GROUPS_LIFETIME}，无需续费。详情请见「价格方案」页面。`
+							]
+						},
+						{
+							q: '可以退款吗？',
+							a: [
+								'付款一经完成即不可退款。你可以随时取消月付或年付套餐，并在已付费的周期结束前继续使用。',
+								'对于重复扣款或误扣款、你取消后仍被扣款，以及因我们这边的问题导致 Sigstack 从未在你的群组中正常运行的情况，我们会退款。详情请见退款政策。'
 							]
 						},
 						{
@@ -262,10 +274,67 @@ export const zh: SiteContent = {
 						featured: true
 					}
 				],
+				yearlyOffers: [
+					{
+						id: 'all-access-3-yearly',
+						name: '全功能 · 3 个群组',
+						badge: '最多 3 个群组',
+						blurb: '在最多三个 Signal 群组中启用 Sigstack。这些群里的每位成员都能使用全部功能。',
+						priceLabel: PRICE_3_GROUPS_YEARLY,
+						period: '/年',
+						ctaLabel: '按年订阅'
+					},
+					{
+						id: 'all-access-10-yearly',
+						name: '全功能 · 10 个群组',
+						badge: '最多 10 个群组',
+						blurb: '同样的全功能模式，适合规模更大的组织者：最多十个群组，包含所有成员。',
+						priceLabel: PRICE_10_GROUPS_YEARLY,
+						period: '/年',
+						ctaLabel: '按年订阅',
+						featured: true
+					}
+				],
+				billing: {
+					label: '计费周期',
+					monthly: '月付',
+					yearly: '年付',
+					yearlyNote: '免费送 2 个月'
+				},
+				refundSummary: '可随时取消，并在已付费的周期结束前继续使用。付款不可退款，少数情况除外。',
+				refundLinkLabel: '退款政策',
 				ctaLoadingLabel: '正在前往结账…',
 				checkoutNotConfigured:
 					'此网站版本尚未配置结账功能。请设置 PUBLIC_COMMERCE_API_BASE_URL 并重新部署。',
 				checkoutFailed: '无法开始结账，请稍后再试。'
+			},
+			lifetime: {
+				eyebrow: '限时优惠',
+				title: '终身使用权',
+				lead: '只需支付一次，无需每月付费。这是一项限时优惠：仅在本页面展示期间提供，我们可能随时终止。',
+				terms:
+					'最终销售：不可退款，退款政策中列明的情况除外。「终身」指 Sigstack 持续运营的期间，群组数量上限和合理使用规则与其他套餐相同。',
+				offers: [
+					{
+						id: 'lifetime-3',
+						name: '终身 · 3 个群组',
+						badge: '最多 3 个群组',
+						blurb: '只需支付一次，即可在最多三个 Signal 群组中持续使用 Sigstack，无需续费。',
+						priceLabel: PRICE_3_GROUPS_LIFETIME,
+						period: ' 一次性',
+						ctaLabel: '购买终身使用权'
+					},
+					{
+						id: 'lifetime-10',
+						name: '终身 · 10 个群组',
+						badge: '最多 10 个群组',
+						blurb: '只需支付一次，即可在最多十个 Signal 群组中持续使用 Sigstack，无需续费。',
+						priceLabel: PRICE_10_GROUPS_LIFETIME,
+						period: ' 一次性',
+						ctaLabel: '购买终身使用权',
+						featured: true
+					}
+				]
 			},
 			footnote:
 				'内测凭内测码免费使用。付费订阅会打开 Stripe 结账页面；付款后，在 Signal 私聊中发送 !link，邀请 Sigstack，然后发送 !enable-sigstack。「快速上手」页面会完整介绍整个流程。'
@@ -452,6 +521,56 @@ export const zh: SiteContent = {
 			}
 		]
 	},
+	legalRefund: {
+		title: '退款政策',
+		updated: '2026 年 12 月',
+		sections: [
+			{
+				title: '概要',
+				body: 'Sigstack 的付款一经完成即不可退款，下文列出的情况除外。你可以随时取消月付或年付套餐。'
+			},
+			{
+				title: '取消月付或年付套餐',
+				items: [
+					'取消后将停止后续续费。你可以继续使用，直到你已付费的当月或当年结束。',
+					'我们不对计费周期中未使用的部分退款。',
+					'如需取消，请发送邮件至 contact@bread.coop。'
+				]
+			},
+			{
+				title: '终身优惠',
+				items: [
+					'终身使用权是一项限时优惠。它仅在「价格方案」页面展示期间提供，我们可能随时终止。',
+					'它属于最终销售：不可退款，下文列出的情况除外。',
+					'「终身」指 Sigstack 持续运营的期间，群组数量上限和合理使用规则与其他套餐相同。'
+				]
+			},
+			{
+				title: '我们会退款的情况',
+				items: [
+					'你被重复扣款，或被误扣款。',
+					'你在取消后仍被扣款。',
+					'因我们这边的问题，Sigstack 从未在你的群组中正常运行，且你在付款后 30 天内告知我们。',
+					'适用于你的法律要求退款。'
+				]
+			},
+			{
+				title: '你在消费者保护法下的权利',
+				body: '本政策的任何内容都不限制你根据所在地消费者保护法享有的权利，例如在欧盟和英国，部分网上购买可在 14 天内取消的权利。'
+			},
+			{
+				title: '如何申请退款',
+				body: [
+					'请发送邮件至 contact@bread.coop，注明付款日期和对应的套餐。我们会在几个工作日内回复。获批的退款将退回原支付方式；到账需要多长时间由你的银行决定。',
+					'如果出了问题，请在向银行对该笔扣款提出争议之前先联系我们，以便我们尽快解决。'
+				]
+			},
+			{
+				title: '变更',
+				body: '如果我们修改本政策，会更新本页面及页面顶部的日期。变更不适用于变更之前已完成的付款。'
+			}
+		]
+	},
 	legalTerms: {
 		title: '服务条款',
 		updated: '2026 年 8 月',
@@ -471,6 +590,10 @@ export const zh: SiteContent = {
 			{
 				title: '变更',
 				body: '本条款是正式商业发布前的公开临时版本。订阅功能上线后，运营者可能会更新本条款。'
+			},
+			{
+				title: '付款、续费和退款',
+				body: '月付和年付套餐会自动续费，直到你取消为止。终身套餐是一次性付款的限时优惠；「终身」指 Sigstack 持续运营的期间。退款事宜适用退款政策。'
 			},
 			{
 				title: '联系我们',

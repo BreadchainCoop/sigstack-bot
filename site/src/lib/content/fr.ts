@@ -3,6 +3,10 @@ import type { SiteContent } from './types';
 /** Monthly prices, shared by the Plans offers and the FAQ so they cannot drift. */
 const PRICE_3_GROUPS = '$10';
 const PRICE_10_GROUPS = '$25';
+const PRICE_3_GROUPS_YEARLY = '$100';
+const PRICE_10_GROUPS_YEARLY = '$250';
+const PRICE_3_GROUPS_LIFETIME = '$299';
+const PRICE_10_GROUPS_LIFETIME = '$749';
 
 export const fr: SiteContent = {
 	meta: {
@@ -140,7 +144,15 @@ export const fr: SiteContent = {
 						{
 							q: 'Combien ça coûte ?',
 							a: [
-								`Les formules commencent à ${PRICE_3_GROUPS} par mois pour trois groupes au maximum, ou ${PRICE_10_GROUPS} par mois pour dix groupes au maximum. Consultez la page Tarifs pour les détails.`
+								`Les formules mensuelles coûtent ${PRICE_3_GROUPS} par mois pour trois groupes au maximum, ou ${PRICE_10_GROUPS} par mois pour dix groupes au maximum. Les formules annuelles coûtent ${PRICE_3_GROUPS_YEARLY} et ${PRICE_10_GROUPS_YEARLY} par an, soit deux mois offerts.`,
+								`Pour une durée limitée, il existe aussi une formule à vie\u00a0: un seul paiement, ${PRICE_3_GROUPS_LIFETIME} ou ${PRICE_10_GROUPS_LIFETIME}, sans renouvellement. Consultez la page Tarifs pour les détails.`
+							]
+						},
+						{
+							q: 'Puis-je obtenir un remboursement ?',
+							a: [
+								'Les paiements ne sont pas remboursables une fois effectués. Vous pouvez résilier une formule mensuelle ou annuelle à tout moment et conserver l’accès jusqu’à la fin de la période payée.',
+								'Nous remboursons en revanche les montants débités en double ou par erreur, les montants débités après votre résiliation, et les cas où Sigstack n’a jamais fonctionné dans votre groupe à cause d’un problème de notre côté. La Politique de remboursement donne tous les détails.'
 							]
 						},
 						{
@@ -275,10 +287,72 @@ export const fr: SiteContent = {
 						featured: true
 					}
 				],
+				yearlyOffers: [
+					{
+						id: 'all-access-3-yearly',
+						name: 'Accès complet · 3 groupes',
+						badge: 'Jusqu’à 3 groupes',
+						blurb:
+							'Activez Sigstack dans trois groupes Signal au maximum. Chaque membre de ces conversations a accès à toutes les fonctionnalités.',
+						priceLabel: PRICE_3_GROUPS_YEARLY,
+						period: '/an',
+						ctaLabel: 'S’abonner à l’année'
+					},
+					{
+						id: 'all-access-10-yearly',
+						name: 'Accès complet · 10 groupes',
+						badge: 'Jusqu’à 10 groupes',
+						blurb:
+							'Le même accès complet pour les collectifs plus grands : jusqu’à dix groupes, tous les membres inclus.',
+						priceLabel: PRICE_10_GROUPS_YEARLY,
+						period: '/an',
+						ctaLabel: 'S’abonner à l’année',
+						featured: true
+					}
+				],
+				billing: {
+					label: 'Facturation',
+					monthly: 'Mensuelle',
+					yearly: 'Annuelle',
+					yearlyNote: '2 mois offerts'
+				},
+				refundSummary:
+					'Résiliez à tout moment et conservez l’accès jusqu’à la fin de la période payée. Les paiements ne sont pas remboursables, à quelques exceptions près.',
+				refundLinkLabel: 'Politique de remboursement',
 				ctaLoadingLabel: 'Ouverture du paiement…',
 				checkoutNotConfigured:
 					'Le paiement n’est pas configuré pour cette version du site. Définissez PUBLIC_COMMERCE_API_BASE_URL et redéployez.',
 				checkoutFailed: 'Impossible de lancer le paiement. Réessayez dans un instant.'
+			},
+			lifetime: {
+				eyebrow: 'Offre limitée',
+				title: 'Accès à vie',
+				lead: 'Payez une seule fois au lieu de chaque mois. Il s’agit d’une offre limitée : elle n’est disponible que tant qu’elle figure sur cette page, et nous pouvons y mettre fin à tout moment.',
+				terms:
+					'Vente définitive : non remboursable, sauf dans les cas prévus par la Politique de remboursement. « À vie » signifie aussi longtemps que Sigstack est exploité, avec la même limite de groupes et le même usage raisonnable que les autres formules.',
+				offers: [
+					{
+						id: 'lifetime-3',
+						name: 'À vie · 3 groupes',
+						badge: 'Jusqu’à 3 groupes',
+						blurb:
+							'Payez une seule fois et gardez Sigstack dans trois groupes Signal au maximum, sans renouvellement.',
+						priceLabel: PRICE_3_GROUPS_LIFETIME,
+						period: ' une seule fois',
+						ctaLabel: 'Acheter l’accès à vie'
+					},
+					{
+						id: 'lifetime-10',
+						name: 'À vie · 10 groupes',
+						badge: 'Jusqu’à 10 groupes',
+						blurb:
+							'Payez une seule fois et gardez Sigstack dans dix groupes Signal au maximum, sans renouvellement.',
+						priceLabel: PRICE_10_GROUPS_LIFETIME,
+						period: ' une seule fois',
+						ctaLabel: 'Acheter l’accès à vie',
+						featured: true
+					}
+				]
 			},
 			footnote:
 				'L’alpha est gratuite avec un code. L’abonnement payant ouvre la page de paiement Stripe ; après le paiement, envoyez !link en message privé dans Signal, invitez Sigstack, puis envoyez !enable-sigstack. La page Premiers pas détaille tout le parcours.'
@@ -470,6 +544,56 @@ export const fr: SiteContent = {
 			}
 		]
 	},
+	legalRefund: {
+		title: 'Politique de remboursement',
+		updated: 'Décembre 2026',
+		sections: [
+			{
+				title: 'Résumé',
+				body: 'Les paiements pour Sigstack ne sont pas remboursables une fois effectués, sauf dans les cas indiqués ci-dessous. Vous pouvez résilier une formule mensuelle ou annuelle à tout moment.'
+			},
+			{
+				title: 'Résilier une formule mensuelle ou annuelle',
+				items: [
+					'La résiliation met fin aux renouvellements futurs. Vous conservez l’accès jusqu’à la fin du mois ou de l’année déjà payés.',
+					'Nous ne remboursons pas la partie non utilisée d’une période de facturation.',
+					'Pour résilier, écrivez à contact@bread.coop.'
+				]
+			},
+			{
+				title: 'L’offre à vie',
+				items: [
+					'L’accès à vie est une offre limitée. Il n’est disponible que tant qu’il figure sur la page Tarifs, et nous pouvons y mettre fin à tout moment.',
+					'Il s’agit d’une vente définitive : il n’est pas remboursable, sauf dans les cas indiqués ci-dessous.',
+					'« À vie » signifie aussi longtemps que Sigstack est exploité, avec la même limite de groupes et le même usage raisonnable que les autres formules.'
+				]
+			},
+			{
+				title: 'Quand nous remboursons',
+				items: [
+					'Un paiement vous a été débité deux fois, ou débité par erreur.',
+					'Un paiement vous a été débité après votre résiliation.',
+					'Sigstack n’a jamais fonctionné dans votre groupe à cause d’un problème de notre côté, et vous nous le signalez dans les 30 jours suivant le paiement.',
+					'La loi qui s’applique à vous impose un remboursement.'
+				]
+			},
+			{
+				title: 'Vos droits en tant que consommateur',
+				body: 'Rien dans cette politique ne limite les droits dont vous disposez en vertu du droit de la consommation de l’endroit où vous vivez, comme le droit de vous rétracter de certains achats en ligne dans un délai de 14 jours dans l’UE et au Royaume-Uni.'
+			},
+			{
+				title: 'Comment demander un remboursement',
+				body: [
+					'Écrivez à contact@bread.coop en indiquant la date du paiement et la formule concernée. Nous répondons sous quelques jours ouvrés. Les remboursements acceptés sont versés sur le moyen de paiement d’origine ; le délai dépend de votre banque.',
+					'En cas de problème, merci de nous contacter avant de contester le paiement auprès de votre banque, afin que nous puissions le régler rapidement.'
+				]
+			},
+			{
+				title: 'Modifications',
+				body: 'Si nous modifions cette politique, nous mettrons à jour cette page et la date indiquée en haut. Les modifications ne s’appliquent pas aux paiements effectués avant elles.'
+			}
+		]
+	},
 	legalTerms: {
 		title: 'Conditions d’utilisation',
 		updated: 'Août 2026',
@@ -489,6 +613,10 @@ export const fr: SiteContent = {
 			{
 				title: 'Modifications',
 				body: 'Ces conditions sont une version publique provisoire, en attendant le lancement commercial. Les opérateurs pourront les mettre à jour à l’arrivée des abonnements.'
+			},
+			{
+				title: 'Paiements, renouvellements et remboursements',
+				body: 'Les formules mensuelles et annuelles se renouvellent automatiquement jusqu’à leur résiliation. La formule à vie est une offre limitée payée une seule fois ; « à vie » signifie aussi longtemps que Sigstack est exploité. Les remboursements sont régis par la Politique de remboursement.'
 			},
 			{
 				title: 'Contact',

@@ -68,12 +68,27 @@ export type SiteContent = {
 				lead: string;
 				note: string;
 				offers: PlanOffer[];
+				/** Same packs billed once a year; ids end in `-yearly`. */
+				yearlyOffers: PlanOffer[];
+				/** Monthly / yearly switch above the packs. */
+				billing: { label: string; monthly: string; yearly: string; yearlyNote: string };
+				/** One line under the packs; the link to the Refund Policy follows it. */
+				refundSummary: string;
+				refundLinkLabel: string;
 				/** Button label while the Checkout Session request is in flight. */
 				ctaLoadingLabel: string;
 				/** Shown when PUBLIC_COMMERCE_API_BASE_URL is unset. */
 				checkoutNotConfigured: string;
 				/** Fallback when the commerce API returns a non-OK response. */
 				checkoutFailed: string;
+			};
+			/** The one-time lifetime plan, sold for a limited time only. */
+			lifetime: {
+				eyebrow: string;
+				title: string;
+				lead: string;
+				terms: string;
+				offers: PlanOffer[];
 			};
 			footnote: string;
 		};
@@ -148,6 +163,11 @@ export type SiteContent = {
 		title: string;
 		updated: string;
 		/** `body` is one paragraph or several; `items` renders as a bulleted list after it. */
+		sections: { title: string; body?: string | string[]; items?: string[] }[];
+	};
+	legalRefund: {
+		title: string;
+		updated: string;
 		sections: { title: string; body?: string | string[]; items?: string[] }[];
 	};
 	legalTerms: {

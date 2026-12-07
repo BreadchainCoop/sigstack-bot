@@ -24,8 +24,13 @@ export function planLabelFromSku(sku: string | null, content: SiteContent): stri
 	const id = sku.trim();
 	if (!id) return null;
 
-	const offer = content.pages.plans.paid.offers.find((o) => o.id === id);
-	return offer?.name ?? null;
+	const plans = content.pages.plans;
+	const offer = [...plans.paid.offers, ...plans.paid.yearlyOffers, ...plans.lifetime.offers].find(
+		(o) => o.id === id
+	);
+	if (!offer) return null;
+	const yearly = plans.paid.yearlyOffers.includes(offer);
+	return yearly ? `${offer.name} · ${plans.paid.billing.yearly}` : offer.name;
 }
 
 /** Format the Signal command shown on success / alpha landings. */

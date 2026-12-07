@@ -37,6 +37,11 @@ describe('readLinkCode', () => {
 describe('planLabelFromSku', () => {
 	const content = getContent('en');
 
+	it('labels yearly and lifetime plans', () => {
+		expect(planLabelFromSku('all-access-3-yearly', content)).toBe('All-access · 3 groups · Yearly');
+		expect(planLabelFromSku('lifetime-10', content)).toBe('Lifetime · 10 groups');
+	});
+
 	it('resolves all-access pack offer ids', () => {
 		expect(planLabelFromSku('all-access-3', content)).toBe('All-access · 3 groups');
 		expect(planLabelFromSku('all-access-10', content)).toBe('All-access · 10 groups');

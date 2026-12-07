@@ -56,6 +56,16 @@ pub struct StripeConfig {
     pub price_all_access_3: String,
     #[serde(default)]
     pub price_all_access_10: String,
+    #[serde(default)]
+    pub price_all_access_3_yearly: String,
+    #[serde(default)]
+    pub price_all_access_10_yearly: String,
+    /// Limited lifetime offer (one-time payment). Leave empty to close the offer.
+    #[serde(default)]
+    pub price_lifetime_3: String,
+    /// Limited lifetime offer (one-time payment). Leave empty to close the offer.
+    #[serde(default)]
+    pub price_lifetime_10: String,
     #[serde(default = "default_stripe_api_base")]
     pub api_base: String,
     #[serde(default = "default_stripe_api_version")]
@@ -113,6 +123,10 @@ impl Default for StripeConfig {
             webhook_secret: String::new(),
             price_all_access_3: String::new(),
             price_all_access_10: String::new(),
+            price_all_access_3_yearly: String::new(),
+            price_all_access_10_yearly: String::new(),
+            price_lifetime_3: String::new(),
+            price_lifetime_10: String::new(),
             api_base: default_stripe_api_base(),
             api_version: default_stripe_api_version(),
         }

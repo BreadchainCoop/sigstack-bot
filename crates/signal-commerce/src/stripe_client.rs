@@ -44,7 +44,8 @@ impl StripeClient {
         })
     }
 
-    /// Create a subscription Checkout Session.
+    /// Create a Checkout Session: a subscription, or a one-time payment for
+    /// one-time SKUs (the limited lifetime offer).
     pub async fn create_checkout_session(
         &self,
         price_id: &str,
@@ -52,32 +53,20 @@ impl StripeClient {
         link_token: &str,
         success_url: &str,
         cancel_url: &str,
+        one_time: bool,
     ) -> Result<CheckoutSession> {
         if self.secret_key.trim().is_empty() {
             return Err(anyhow!("STRIPE__SECRET_KEY is not configured"));
         }
         let url = format!("{}/v1/checkout/sessions", self.api_base);
-        let params = [
-            ("ui_mode", "hosted_page"),
-            ("mode", "subscription"),
-            ("billing_address_collection", "auto"),
-            ("phone_number_collection[enabled]", "false"),
-            ("automatic_tax[enabled]", "false"),
-            ("allow_promotion_codes", "false"),
-            ("payment_method_collection", "always"),
-            ("submit_type", "auto"),
-            ("integration_identifier", "hosted_web_0001"),
-            ("origin_context", "web"),
-            ("line_items[0][price]", price_id),
-            ("line_items[0][quantity]", "1"),
-            ("success_url", success_url),
-            ("cancel_url", cancel_url),
-            ("metadata[plan_sku]", plan_sku),
-            ("metadata[link_token]", link_token),
-            ("subscription_data[metadata][plan_sku]", plan_sku),
-            ("subscription_data[metadata][link_token]", link_token),
-            ("client_reference_id", link_token),
-        ];
+        let params = checkout_params(
+            price_id,
+            plan_sku,
+            link_token,
+            success_url,
+            cancel_url,
+            one_time,
+        );
 
         let res = self
             .http
@@ -99,6 +88,54 @@ impl StripeClient {
         }
         serde_json::from_str(&body).context("parse checkout session")
     }
+}
+
+/// Form fields for `POST /v1/checkout/sessions`.
+///
+/// Subscriptions (monthly, yearly) use `mode=subscription` and copy the metadata
+/// onto the subscription so later subscription events can find the entitlement.
+/// One-time SKUs use `mode=payment`: there is no subscription, so the
+/// `checkout.session.completed` webhook alone activates access, with no expiry.
+pub fn checkout_params<'a>(
+    price_id: &'a str,
+    plan_sku: &'a str,
+    link_token: &'a str,
+    success_url: &'a str,
+    cancel_url: &'a str,
+    one_time: bool,
+) -> Vec<(&'static str, &'a str)> {
+    let mut params = vec![
+        ("ui_mode", "hosted_page"),
+        ("mode", if one_time { "payment" } else { "subscription" }),
+        ("billing_address_collection", "auto"),
+        ("phone_number_collection[enabled]", "false"),
+        ("automatic_tax[enabled]", "false"),
+        ("allow_promotion_codes", "false"),
+        ("submit_type", "auto"),
+        ("integration_identifier", "hosted_web_0001"),
+        ("origin_context", "web"),
+        ("line_items[0][price]", price_id),
+        ("line_items[0][quantity]", "1"),
+        ("success_url", success_url),
+        ("cancel_url", cancel_url),
+        ("metadata[plan_sku]", plan_sku),
+        ("metadata[link_token]", link_token),
+        ("client_reference_id", link_token),
+    ];
+    if one_time {
+        params.extend([
+            ("customer_creation", "always"),
+            ("payment_intent_data[metadata][plan_sku]", plan_sku),
+            ("payment_intent_data[metadata][link_token]", link_token),
+        ]);
+    } else {
+        params.extend([
+            ("payment_method_collection", "always"),
+            ("subscription_data[metadata][plan_sku]", plan_sku),
+            ("subscription_data[metadata][link_token]", link_token),
+        ]);
+    }
+    params
 }
 
 fn redact_secrets(s: &str) -> String {
@@ -127,6 +164,37 @@ pub fn stripe_id(value: &Option<Value>) -> Option<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn get<'a>(params: &[(&str, &'a str)], key: &str) -> Option<&'a str> {
+        params.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+    }
+
+    #[test]
+    fn subscription_params_carry_subscription_metadata() {
+        let p = checkout_params("price_m", "all-access-3", "tok", "ok", "no", false);
+        assert_eq!(get(&p, "mode"), Some("subscription"));
+        assert_eq!(get(&p, "line_items[0][price]"), Some("price_m"));
+        assert_eq!(
+            get(&p, "subscription_data[metadata][link_token]"),
+            Some("tok")
+        );
+        assert_eq!(get(&p, "payment_method_collection"), Some("always"));
+        assert_eq!(get(&p, "customer_creation"), None);
+    }
+
+    #[test]
+    fn one_time_params_use_payment_mode_without_subscription_fields() {
+        let p = checkout_params("price_l", "lifetime-3", "tok", "ok", "no", true);
+        assert_eq!(get(&p, "mode"), Some("payment"));
+        assert_eq!(get(&p, "customer_creation"), Some("always"));
+        assert_eq!(get(&p, "metadata[link_token]"), Some("tok"));
+        assert_eq!(
+            get(&p, "payment_intent_data[metadata][plan_sku]"),
+            Some("lifetime-3")
+        );
+        assert!(p.iter().all(|(k, _)| !k.starts_with("subscription_data")));
+        assert_eq!(get(&p, "payment_method_collection"), None);
+    }
 
     #[test]
     fn stripe_id_from_string_or_object() {

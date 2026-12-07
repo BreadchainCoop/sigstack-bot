@@ -55,6 +55,18 @@ pub enum PlanSku {
     /// Paid: all-access for all members in up to 10 enabled groups.
     #[serde(rename = "all-access-10")]
     AllAccess10,
+    /// Paid yearly: same access as [`Self::AllAccess3`], billed once a year.
+    #[serde(rename = "all-access-3-yearly")]
+    AllAccess3Yearly,
+    /// Paid yearly: same access as [`Self::AllAccess10`], billed once a year.
+    #[serde(rename = "all-access-10-yearly")]
+    AllAccess10Yearly,
+    /// Limited lifetime offer: one payment, up to 3 groups, no expiry.
+    #[serde(rename = "lifetime-3")]
+    Lifetime3,
+    /// Limited lifetime offer: one payment, up to 10 groups, no expiry.
+    #[serde(rename = "lifetime-10")]
+    Lifetime10,
     /// Commerce alpha: full all-access for a limited window (`source: alpha`), uncapped groups.
     BundleAllAlpha,
 }
@@ -63,7 +75,13 @@ impl PlanSku {
     /// Feature grants implied by this SKU (before alpha/paid composition).
     pub fn grants(self) -> &'static [FeatureGrant] {
         match self {
-            Self::AllAccess3 | Self::AllAccess10 | Self::BundleAllAlpha => ALL_ACCESS_GRANTS,
+            Self::AllAccess3
+            | Self::AllAccess10
+            | Self::AllAccess3Yearly
+            | Self::AllAccess10Yearly
+            | Self::Lifetime3
+            | Self::Lifetime10
+            | Self::BundleAllAlpha => ALL_ACCESS_GRANTS,
         }
     }
 
@@ -71,17 +89,29 @@ impl PlanSku {
     pub fn is_group_claimable(self) -> bool {
         matches!(
             self,
-            Self::AllAccess3 | Self::AllAccess10 | Self::BundleAllAlpha
+            Self::AllAccess3
+                | Self::AllAccess10
+                | Self::AllAccess3Yearly
+                | Self::AllAccess10Yearly
+                | Self::Lifetime3
+                | Self::Lifetime10
+                | Self::BundleAllAlpha
         )
     }
 
     /// Max groups the subscriber may enable; `None` = uncapped (alpha).
     pub fn max_groups(self) -> Option<usize> {
         match self {
-            Self::AllAccess3 => Some(3),
-            Self::AllAccess10 => Some(10),
+            Self::AllAccess3 | Self::AllAccess3Yearly | Self::Lifetime3 => Some(3),
+            Self::AllAccess10 | Self::AllAccess10Yearly | Self::Lifetime10 => Some(10),
             Self::BundleAllAlpha => None,
         }
+    }
+
+    /// Paid once, never renewed (the lifetime offer). Checkout uses Stripe's
+    /// one-time payment mode, and no subscription events ever end it.
+    pub fn is_one_time(self) -> bool {
+        matches!(self, Self::Lifetime3 | Self::Lifetime10)
     }
 }
 
@@ -1360,6 +1390,32 @@ impl EntitlementsStore {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn yearly_and_lifetime_skus_match_their_monthly_caps() {
+        for (sku, cap, one_time) in [
+            (PlanSku::AllAccess3Yearly, 3, false),
+            (PlanSku::AllAccess10Yearly, 10, false),
+            (PlanSku::Lifetime3, 3, true),
+            (PlanSku::Lifetime10, 10, true),
+        ] {
+            assert_eq!(sku.max_groups(), Some(cap));
+            assert_eq!(sku.is_one_time(), one_time);
+            assert!(sku.is_group_claimable());
+            assert_eq!(sku.grants(), ALL_ACCESS_GRANTS);
+        }
+        assert!(!PlanSku::AllAccess3.is_one_time());
+        assert!(!PlanSku::BundleAllAlpha.is_one_time());
+        assert_eq!(
+            serde_json::to_string(&PlanSku::Lifetime10).unwrap(),
+            "\"lifetime-10\""
+        );
+        assert_eq!(
+            serde_json::from_str::<PlanSku>("\"all-access-3-yearly\"").unwrap(),
+            PlanSku::AllAccess3Yearly
+        );
+    }
+
     use super::*;
     use chrono::Duration;
     use tempfile::tempdir;

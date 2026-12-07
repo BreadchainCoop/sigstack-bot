@@ -27,11 +27,11 @@ Static post-checkout and alpha routes (no checkout API required yet):
 
 | Route                | Purpose                                                                                                                       |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `/checkout/success/` | After Stripe Checkout — show `!link` from `?code=` and plan from `?plan=`                                                     |
+| `/checkout/success/` | After Dodo Payments checkout — show `!link` from `?code=` and plan from `?plan=`                                              |
 | `/checkout/cancel/`  | Canceled checkout — return to Plans                                                                                           |
 | `/alpha/`            | Alpha explainer + inline code → Signal `!link` instructions (no post-submit navigation; `?code=` still hydrates shared links) |
 
-Expected Stripe redirect shapes:
+Expected checkout redirect shapes (Dodo Payments may append `payment_id`, `subscription_id` and `status`):
 
 ```text
 …/checkout/success/?code=<link_token>&plan=<plan_sku>
@@ -42,7 +42,7 @@ Optional public env (GitHub Pages-safe; never put secret keys here):
 
 | Variable                       | Effect                                                                                                                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_STRIPE_PORTAL_URL`     | Success page “Manage billing” link; if unset, shows “coming soon” stub                                                                                                                            |
+| `PUBLIC_BILLING_PORTAL_URL`    | Success page “Manage billing” link (Dodo Payments customer portal login); if unset, shows “coming soon” stub                                                                                      |
 | `PUBLIC_SIGNAL_USERNAME_TOKEN` | Alpha / checkout success “Message Sigstack” button — token only; site builds `signal.me/#eu/<token>` (never put the bot E.164 or a full URL here; `#` breaks unquoted `.env`)                     |
 | `PUBLIC_COMMERCE_API_BASE_URL` | Plans paid Subscribe CTAs → `POST {base}/v1/checkout/sessions` (no trailing slash). Local: `http://localhost:8082`. Prod: Phala `:8082` public host. If unset, Subscribe shows a configure error. |
 

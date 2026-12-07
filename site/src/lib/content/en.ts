@@ -337,7 +337,7 @@ export const en: SiteContent = {
 				]
 			},
 			footnote:
-				'Alpha is free with a code. Paid Subscribe opens Stripe Checkout; after payment, send !link in a Signal DM, invite Sigstack, then !enable-sigstack. Get started walks through the full path.'
+				'Alpha is free with a code. Paid Subscribe opens checkout from Dodo Payments; after payment, send !link in a Signal DM, invite Sigstack, then !enable-sigstack. Get started walks through the full path.'
 		},
 		checkoutSuccess: {
 			title: 'You are subscribed',
@@ -352,7 +352,7 @@ export const en: SiteContent = {
 			messageCta: 'Message Sigstack',
 			signalLinkMissing: 'Signal link not configured yet—ask your organizer how to DM Sigstack.',
 			missingCode:
-				'We could not find a link code in this page URL. Check your Stripe receipt email for `!link <code>`, then send that command in a DM with Sigstack.',
+				'We could not find a link code in this page URL. Check your Dodo Payments receipt email for `!link <code>`, then send that command in a DM with Sigstack.',
 			portalCta: 'Manage billing',
 			portalComingSoon: 'Manage billing (coming soon)',
 			getStartedCta: 'Full setup steps'
@@ -597,7 +597,7 @@ export const en: SiteContent = {
 			},
 			{
 				title: 'Payments, renewals and refunds',
-				body: 'Monthly and yearly plans renew automatically until you cancel. The lifetime plan is a limited offer paid once; “lifetime” means for as long as Sigstack operates. Refunds are covered by the Refund Policy.'
+				body: 'Paid plans are sold through Dodo Payments, which acts as merchant of record: it processes your payment, handles sales tax and VAT, and issues your receipt. Monthly and yearly plans renew automatically until you cancel. The lifetime plan is a limited offer paid once; “lifetime” means for as long as Sigstack operates. Refunds are covered by the Refund Policy.'
 			},
 			{
 				title: 'Contact',

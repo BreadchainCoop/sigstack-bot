@@ -11,7 +11,7 @@ declare global {
 }
 
 interface ImportMetaEnv {
-	readonly PUBLIC_STRIPE_PORTAL_URL?: string;
+	readonly PUBLIC_BILLING_PORTAL_URL?: string;
 	readonly PUBLIC_SIGNAL_USERNAME_TOKEN?: string;
 	/** Public base URL for signal-commerce (no trailing slash), e.g. http://localhost:8082 */
 	readonly PUBLIC_COMMERCE_API_BASE_URL?: string;

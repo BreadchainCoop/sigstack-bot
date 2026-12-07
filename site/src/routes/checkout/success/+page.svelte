@@ -9,7 +9,7 @@
 	import LinkInSignal from '$lib/components/LinkInSignal.svelte';
 	import { env } from '$env/dynamic/public';
 
-	// Stripe Checkout should redirect here as:
+	// Dodo Payments checkout returns here as (Dodo appends payment_id / subscription_id and status):
 	//   …/checkout/success/?code=<link_token>&plan=<plan_sku>
 	// Query params are client-only (static prerender cannot vary by searchParams).
 	const content = $derived(getContent(getLocale()));
@@ -20,14 +20,10 @@
 	const planSku = $derived(browser ? page.url.searchParams.get('plan') : null);
 	const planLabel = $derived(planLabelFromSku(planSku, content));
 	const planLine = $derived(
-		planLabel
-			? copy.planPurchased.replace('{plan}', planLabel)
-			: copy.planPurchasedGeneric
+		planLabel ? copy.planPurchased.replace('{plan}', planLabel) : copy.planPurchasedGeneric
 	);
-	const portalUrl = $derived(env.PUBLIC_STRIPE_PORTAL_URL?.trim() || '');
-	const signalUsernameLink = $derived(
-		resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN)
-	);
+	const portalUrl = $derived(env.PUBLIC_BILLING_PORTAL_URL?.trim() || '');
+	const signalUsernameLink = $derived(resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN));
 </script>
 
 <svelte:head>
@@ -63,7 +59,8 @@
 	{:else}
 		<span class="portal-stub muted">{copy.portalComingSoon}</span>
 	{/if}
-	<Button href="/get-started" variant={portalUrl ? 'ghost' : 'primary'}>{copy.getStartedCta}</Button>
+	<Button href="/get-started" variant={portalUrl ? 'ghost' : 'primary'}>{copy.getStartedCta}</Button
+	>
 </div>
 
 <style>

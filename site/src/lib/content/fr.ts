@@ -348,7 +348,7 @@ export const fr: SiteContent = {
 				]
 			},
 			footnote:
-				'L’alpha est gratuite avec un code. L’abonnement payant ouvre la page de paiement Stripe ; après le paiement, envoyez !link en message privé dans Signal, invitez Sigstack, puis envoyez !enable-sigstack. La page Premiers pas détaille tout le parcours.'
+				'L’alpha est gratuite avec un code. L’abonnement payant ouvre la page de paiement Dodo Payments ; après le paiement, envoyez !link en message privé dans Signal, invitez Sigstack, puis envoyez !enable-sigstack. La page Premiers pas détaille tout le parcours.'
 		},
 		checkoutSuccess: {
 			title: 'Votre abonnement est actif',
@@ -365,7 +365,7 @@ export const fr: SiteContent = {
 			signalLinkMissing:
 				'Le lien Signal n’est pas encore configuré. Demandez à la personne qui organise votre groupe comment écrire à Sigstack en privé.',
 			missingCode:
-				'Nous n’avons pas trouvé de code d’association dans l’adresse de cette page. Cherchez `!link <code>` dans l’e-mail de reçu Stripe, puis envoyez cette commande en message privé à Sigstack.',
+				'Nous n’avons pas trouvé de code d’association dans l’adresse de cette page. Cherchez `!link <code>` dans l’e-mail de reçu Dodo Payments, puis envoyez cette commande en message privé à Sigstack.',
 			portalCta: 'Gérer la facturation',
 			portalComingSoon: 'Gérer la facturation (bientôt disponible)',
 			getStartedCta: 'Toutes les étapes de configuration'
@@ -612,7 +612,7 @@ export const fr: SiteContent = {
 			},
 			{
 				title: 'Paiements, renouvellements et remboursements',
-				body: 'Les formules mensuelles et annuelles se renouvellent automatiquement jusqu’à leur résiliation. La formule à vie est une offre limitée payée une seule fois ; « à vie » signifie aussi longtemps que Sigstack est exploité. Les remboursements sont régis par la Politique de remboursement.'
+				body: 'Les formules payantes sont vendues par l’intermédiaire de Dodo Payments, qui agit en tant que marchand officiel (merchant of record) : il traite votre paiement, gère la TVA et les taxes de vente, et émet votre reçu. Les formules mensuelles et annuelles se renouvellent automatiquement jusqu’à leur résiliation. La formule à vie est une offre limitée payée une seule fois ; « à vie » signifie aussi longtemps que Sigstack est exploité. Les remboursements sont régis par la Politique de remboursement.'
 			},
 			{
 				title: 'Contact',

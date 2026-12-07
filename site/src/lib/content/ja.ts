@@ -347,7 +347,7 @@ export const ja: SiteContent = {
 				]
 			},
 			footnote:
-				'アルファ版はコードがあれば無料です。有料プランに申し込むと Stripe Checkout が開きます。支払い後、Signal の DM で !link を送り、Sigstack を招待してから、!enable-sigstack を送ってください。全体の流れは「はじめに」で説明しています。'
+				'アルファ版はコードがあれば無料です。有料プランに申し込むと Dodo Payments の決済ページが開きます。支払い後、Signal の DM で !link を送り、Sigstack を招待してから、!enable-sigstack を送ってください。全体の流れは「はじめに」で説明しています。'
 		},
 		checkoutSuccess: {
 			title: '申し込みが完了しました',
@@ -363,7 +363,7 @@ export const ja: SiteContent = {
 			signalLinkMissing:
 				'Signal のリンクはまだ設定されていません。Sigstack に DM を送る方法は、オーガナイザーに確認してください。',
 			missingCode:
-				'このページの URL にリンクコードが見つかりませんでした。Stripe から届いた領収書のメールで `!link <code>` を確認し、そのコマンドを Sigstack との DM で送ってください。',
+				'このページの URL にリンクコードが見つかりませんでした。Dodo Payments から届いた領収書のメールで `!link <code>` を確認し、そのコマンドを Sigstack との DM で送ってください。',
 			portalCta: '支払いを管理',
 			portalComingSoon: '支払いを管理（近日公開）',
 			getStartedCta: 'セットアップの全手順'
@@ -609,7 +609,7 @@ export const ja: SiteContent = {
 			},
 			{
 				title: '支払い、更新、返金',
-				body: '月額プランと年額プランは、解約するまで自動的に更新されます。ライフタイムプランは1回払いの期間限定オファーです。「ライフタイム」とは Sigstack が運営を続けている間を意味します。返金については返金ポリシーが適用されます。'
+				body: '有料プランは Dodo Payments を通じて販売されます。Dodo Payments は販売者（merchant of record）として、お支払いの処理、売上税・付加価値税の処理、領収書の発行を行います。月額プランと年額プランは、解約するまで自動的に更新されます。ライフタイムプランは1回払いの期間限定オファーです。「ライフタイム」とは Sigstack が運営を続けている間を意味します。返金については返金ポリシーが適用されます。'
 			},
 			{
 				title: 'お問い合わせ',

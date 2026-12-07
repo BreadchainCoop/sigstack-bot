@@ -1,4 +1,4 @@
-/** Browser helper: create a Stripe Checkout Session via signal-commerce. */
+/** Browser helper: create a Dodo Payments checkout session via signal-commerce. */
 
 export type CreateCheckoutSuccess = {
 	ok: true;
@@ -30,7 +30,7 @@ type CheckoutResponseBody = {
 
 /**
  * POST `{ plan_sku }` to `${base}/v1/checkout/sessions`.
- * On success returns the Stripe hosted Checkout URL for redirect.
+ * On success returns the Dodo Payments hosted checkout URL for redirect.
  */
 export async function createCheckoutSession(
 	baseUrl: string,

@@ -3,7 +3,7 @@ export type CommandRow = { command: string; where: string; effect: string };
 export type Step = { title: string; body: string };
 
 export type PlanOffer = {
-	/** Stripe / commerce `plan_sku` (e.g. all-access-3). */
+	/** Commerce `plan_sku` (e.g. all-access-3). */
 	id: string;
 	name: string;
 	/** Short badge under the name (e.g. "Up to 3 groups"). */

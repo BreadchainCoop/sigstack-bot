@@ -330,7 +330,7 @@ export const zh: SiteContent = {
 				]
 			},
 			footnote:
-				'内测凭内测码免费使用。付费订阅会打开 Stripe 结账页面；付款后，在 Signal 私聊中发送 !link，邀请 Sigstack，然后发送 !enable-sigstack。「快速上手」页面会完整介绍整个流程。'
+				'内测凭内测码免费使用。付费订阅会打开 Dodo Payments 结账页面；付款后，在 Signal 私聊中发送 !link，邀请 Sigstack，然后发送 !enable-sigstack。「快速上手」页面会完整介绍整个流程。'
 		},
 		checkoutSuccess: {
 			title: '订阅成功',
@@ -345,7 +345,7 @@ export const zh: SiteContent = {
 			messageCta: '给 Sigstack 发消息',
 			signalLinkMissing: 'Signal 链接尚未配置，请向你的组织者询问如何私聊 Sigstack。',
 			missingCode:
-				'在此页面的网址中找不到关联码。请在 Stripe 收据邮件中查找 `!link <code>`，然后在与 Sigstack 的私聊中发送该命令。',
+				'在此页面的网址中找不到关联码。请在 Dodo Payments 收据邮件中查找 `!link <code>`，然后在与 Sigstack 的私聊中发送该命令。',
 			portalCta: '管理账单',
 			portalComingSoon: '管理账单（即将推出）',
 			getStartedCta: '完整设置步骤'
@@ -589,7 +589,7 @@ export const zh: SiteContent = {
 			},
 			{
 				title: '付款、续费和退款',
-				body: '月付和年付套餐会自动续费，直到你取消为止。终身套餐是一次性付款的限时优惠；「终身」指 Sigstack 持续运营的期间。退款事宜适用退款政策。'
+				body: '付费套餐通过 Dodo Payments 销售，由其担任记录商户（merchant of record）：负责处理你的付款、销售税和增值税，并向你开具收据。月付和年付套餐会自动续费，直到你取消为止。终身套餐是一次性付款的限时优惠；「终身」指 Sigstack 持续运营的期间。退款事宜适用退款政策。'
 			},
 			{
 				title: '联系我们',

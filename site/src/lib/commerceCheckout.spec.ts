@@ -34,21 +34,17 @@ describe('createCheckoutSession', () => {
 			ok: true,
 			status: 200,
 			json: async () => ({
-				url: 'https://checkout.stripe.com/c/pay/cs_test_1',
+				url: 'https://test.checkout.dodopayments.com/session/cks_test_1',
 				plan_sku: 'all-access-3',
 				link_token: 'tok-abc'
 			})
 		});
 
-		const result = await createCheckoutSession(
-			'http://localhost:8082/',
-			'all-access-3',
-			fetchImpl
-		);
+		const result = await createCheckoutSession('http://localhost:8082/', 'all-access-3', fetchImpl);
 
 		expect(result).toEqual({
 			ok: true,
-			url: 'https://checkout.stripe.com/c/pay/cs_test_1',
+			url: 'https://test.checkout.dodopayments.com/session/cks_test_1',
 			plan_sku: 'all-access-3',
 			link_token: 'tok-abc'
 		});

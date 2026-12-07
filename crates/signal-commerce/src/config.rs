@@ -13,7 +13,7 @@ pub struct Config {
     #[serde(default)]
     pub entitlements: EntitlementsConfig,
     #[serde(default)]
-    pub stripe: StripeConfig,
+    pub dodo: DodoConfig,
     #[serde(default)]
     pub site: SiteConfig,
     #[serde(default)]
@@ -44,32 +44,51 @@ pub struct EntitlementsConfig {
     pub legacy_compose_hash: String,
 }
 
+/// Dodo Payments (merchant of record). Env: `DODO__…`.
 #[derive(Debug, Clone, Deserialize)]
-pub struct StripeConfig {
-    /// Secret or restricted key (`sk_…` / `rk_…`). Never log.
+pub struct DodoConfig {
+    /// API key (`dodo_test_…` / `dodo_live_…`). Never log.
     #[serde(default)]
-    pub secret_key: String,
-    /// Webhook signing secret (`whsec_…`).
+    pub api_key: String,
+    /// Webhook signing secret (`whsec_…`, Standard Webhooks).
     #[serde(default)]
     pub webhook_secret: String,
+    /// `test_mode` or `live_mode`; picks the API host. Defaults to test mode so a
+    /// missing setting can never charge real cards.
+    #[serde(default = "default_dodo_environment")]
+    pub environment: String,
+    /// Overrides the API host (tests). Empty uses the host for `environment`.
     #[serde(default)]
-    pub price_all_access_3: String,
-    #[serde(default)]
-    pub price_all_access_10: String,
-    #[serde(default)]
-    pub price_all_access_3_yearly: String,
-    #[serde(default)]
-    pub price_all_access_10_yearly: String,
-    /// Limited lifetime offer (one-time payment). Leave empty to close the offer.
-    #[serde(default)]
-    pub price_lifetime_3: String,
-    /// Limited lifetime offer (one-time payment). Leave empty to close the offer.
-    #[serde(default)]
-    pub price_lifetime_10: String,
-    #[serde(default = "default_stripe_api_base")]
     pub api_base: String,
-    #[serde(default = "default_stripe_api_version")]
-    pub api_version: String,
+    #[serde(default)]
+    pub product_all_access_3: String,
+    #[serde(default)]
+    pub product_all_access_10: String,
+    #[serde(default)]
+    pub product_all_access_3_yearly: String,
+    #[serde(default)]
+    pub product_all_access_10_yearly: String,
+    /// Limited lifetime offer (one-time product). Leave empty to close the offer.
+    #[serde(default)]
+    pub product_lifetime_3: String,
+    /// Limited lifetime offer (one-time product). Leave empty to close the offer.
+    #[serde(default)]
+    pub product_lifetime_10: String,
+}
+
+impl DodoConfig {
+    /// API host for this config, without a trailing slash.
+    pub fn base_url(&self) -> String {
+        let base = self.api_base.trim();
+        if !base.is_empty() {
+            return base.trim_end_matches('/').to_string();
+        }
+        if self.environment.trim() == "live_mode" {
+            "https://live.dodopayments.com".into()
+        } else {
+            "https://test.dodopayments.com".into()
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -116,19 +135,19 @@ impl Default for EntitlementsConfig {
     }
 }
 
-impl Default for StripeConfig {
+impl Default for DodoConfig {
     fn default() -> Self {
         Self {
-            secret_key: String::new(),
+            api_key: String::new(),
             webhook_secret: String::new(),
-            price_all_access_3: String::new(),
-            price_all_access_10: String::new(),
-            price_all_access_3_yearly: String::new(),
-            price_all_access_10_yearly: String::new(),
-            price_lifetime_3: String::new(),
-            price_lifetime_10: String::new(),
-            api_base: default_stripe_api_base(),
-            api_version: default_stripe_api_version(),
+            environment: default_dodo_environment(),
+            api_base: String::new(),
+            product_all_access_3: String::new(),
+            product_all_access_10: String::new(),
+            product_all_access_3_yearly: String::new(),
+            product_all_access_10_yearly: String::new(),
+            product_lifetime_3: String::new(),
+            product_lifetime_10: String::new(),
         }
     }
 }
@@ -170,12 +189,8 @@ fn default_entitlements_path() -> PathBuf {
     PathBuf::from("/data/entitlements.enc")
 }
 
-fn default_stripe_api_base() -> String {
-    "https://api.stripe.com".into()
-}
-
-fn default_stripe_api_version() -> String {
-    "2026-04-22.dahlia".into()
+fn default_dodo_environment() -> String {
+    "test_mode".into()
 }
 
 fn default_site_public_base() -> String {
@@ -225,7 +240,22 @@ mod tests {
     fn defaults() {
         let s = ServerConfig::default();
         assert_eq!(s.port, 8082);
-        let stripe = StripeConfig::default();
-        assert_eq!(stripe.api_version, "2026-04-22.dahlia");
+        let dodo = DodoConfig::default();
+        assert_eq!(dodo.environment, "test_mode");
+        assert_eq!(dodo.base_url(), "https://test.dodopayments.com");
+    }
+
+    #[test]
+    fn dodo_base_url_follows_environment_or_override() {
+        let live = DodoConfig {
+            environment: "live_mode".into(),
+            ..DodoConfig::default()
+        };
+        assert_eq!(live.base_url(), "https://live.dodopayments.com");
+        let custom = DodoConfig {
+            api_base: "http://127.0.0.1:9/".into(),
+            ..live
+        };
+        assert_eq!(custom.base_url(), "http://127.0.0.1:9");
     }
 }

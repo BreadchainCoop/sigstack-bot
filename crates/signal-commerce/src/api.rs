@@ -1,4 +1,4 @@
-//! HTTP routes for checkout + Stripe webhooks.
+//! HTTP routes for checkout + Dodo Payments webhooks.
 
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -14,16 +14,16 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 use tracing::{info, warn};
 
-use crate::config::{Config, SiteConfig, StripeConfig};
-use crate::sku::{parse_plan_sku, plan_sku_str, price_id_for, CHECKOUT_SKUS};
-use crate::stripe_client::{StripeClient, PENDING_TTL_HOURS};
-use crate::webhook::{handle_event, verify_signature, SeenEvents, StripeEvent};
+use crate::config::{Config, DodoConfig, SiteConfig};
+use crate::dodo_client::{DodoClient, PENDING_TTL_HOURS};
+use crate::sku::{parse_plan_sku, plan_sku_str, product_id_for, CHECKOUT_SKUS};
+use crate::webhook::{handle_event, verify_signature, DodoEvent, SeenEvents};
 
 #[derive(Clone)]
 pub struct AppState {
     pub store: Arc<EntitlementsStore>,
-    pub stripe: StripeClient,
-    pub stripe_cfg: StripeConfig,
+    pub dodo: DodoClient,
+    pub dodo_cfg: DodoConfig,
     pub site: SiteConfig,
     pub webhook_secret: String,
     pub seen: Arc<SeenEvents>,
@@ -44,7 +44,7 @@ pub fn create_router(state: AppState, cors_origin: &str) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/v1/checkout/sessions", post(create_checkout_session))
-        .route("/v1/webhooks/stripe", post(stripe_webhook))
+        .route("/v1/webhooks/dodo", post(dodo_webhook))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
@@ -89,7 +89,7 @@ async fn create_checkout_session(
             .into_response();
     };
 
-    let price_id = match price_id_for(sku, &state.stripe_cfg) {
+    let product_id = match product_id_for(sku, &state.dodo_cfg) {
         Ok(id) => id.to_string(),
         Err(e) => {
             return (
@@ -110,7 +110,7 @@ async fn create_checkout_session(
             s.create_pending(
                 link_token.clone(),
                 sku,
-                EntitlementSource::Stripe,
+                EntitlementSource::Paid,
                 Some(expires_at),
                 None,
                 None,
@@ -146,68 +146,87 @@ async fn create_checkout_session(
     let success_url = format!("{base}/checkout/success/?code={link_token}&plan={plan}");
     let cancel_url = format!("{base}/checkout/cancel/");
 
-    match state
-        .stripe
-        .create_checkout_session(
-            &price_id,
-            &plan,
-            &link_token,
-            &success_url,
-            &cancel_url,
-            sku.is_one_time(),
-        )
+    let session = match state
+        .dodo
+        .create_checkout_session(&product_id, &plan, &link_token, &success_url, &cancel_url)
         .await
     {
-        Ok(session) => {
-            let Some(url) = session.url.filter(|u| !u.is_empty()) else {
-                return (
-                    StatusCode::BAD_GATEWAY,
-                    Json(ErrorBody {
-                        error: "stripe session missing url".into(),
-                    }),
-                )
-                    .into_response();
-            };
-            info!(%plan, session_id = %session.id, "Created Checkout Session");
-            (
-                StatusCode::OK,
-                Json(CreateCheckoutResponse {
-                    url,
-                    plan_sku: plan,
-                    link_token,
-                }),
-            )
-                .into_response()
-        }
+        Ok(session) => session,
         Err(e) => {
-            warn!("stripe checkout create failed: {e:#}");
-            (
+            warn!("dodo checkout create failed: {e:#}");
+            return (
                 StatusCode::BAD_GATEWAY,
                 Json(ErrorBody {
-                    error: "stripe checkout session create failed".into(),
+                    error: "checkout session create failed".into(),
                 }),
             )
-                .into_response()
+                .into_response();
         }
+    };
+    let Some(url) = session.checkout_url.filter(|u| !u.is_empty()) else {
+        return (
+            StatusCode::BAD_GATEWAY,
+            Json(ErrorBody {
+                error: "checkout session missing url".into(),
+            }),
+        )
+            .into_response();
+    };
+    // Lets the webhook find this row even if Dodo does not copy metadata onto
+    // the payment. A failure here is logged: metadata still links the two.
+    let session_id = session.session_id.clone();
+    if let Err(e) = state
+        .store
+        .with_disk_lock(|s| s.set_pending_checkout_id(&link_token, session_id.clone()))
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|r| r)
+    {
+        warn!("could not record checkout session id: {e}");
     }
+    info!(%plan, session_id = %session.session_id, "Created checkout session");
+    (
+        StatusCode::OK,
+        Json(CreateCheckoutResponse {
+            url,
+            plan_sku: plan,
+            link_token,
+        }),
+    )
+        .into_response()
 }
 
-async fn stripe_webhook(
+async fn dodo_webhook(
     State(state): State<AppState>,
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> impl IntoResponse {
-    let sig = headers
-        .get("Stripe-Signature")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("");
+    let header = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string()
+    };
+    let webhook_id = header("webhook-id");
     let now = Utc::now().timestamp();
-    if let Err(e) = verify_signature(&body, sig, &state.webhook_secret, now) {
+    if let Err(e) = verify_signature(
+        &body,
+        &webhook_id,
+        &header("webhook-timestamp"),
+        &header("webhook-signature"),
+        &state.webhook_secret,
+        now,
+    ) {
         warn!("webhook signature rejected: {e}");
         return (StatusCode::BAD_REQUEST, Json(ErrorBody { error: e })).into_response();
     }
+    if state.seen.contains(&webhook_id) {
+        info!(%webhook_id, "Ignoring duplicate Dodo webhook");
+        return StatusCode::OK.into_response();
+    }
 
-    let event: StripeEvent = match serde_json::from_slice(&body) {
+    let event: DodoEvent = match serde_json::from_slice(&body) {
         Ok(e) => e,
         Err(e) => {
             return (
@@ -220,8 +239,11 @@ async fn stripe_webhook(
         }
     };
 
-    match handle_event(&state.store, &state.seen, event).await {
-        Ok(()) => StatusCode::OK.into_response(),
+    match handle_event(&state.store, &state.dodo_cfg, event).await {
+        Ok(()) => {
+            state.seen.insert(&webhook_id);
+            StatusCode::OK.into_response()
+        }
         Err(e) => {
             warn!("webhook handler error: {e}");
             (
@@ -240,17 +262,13 @@ fn new_link_token() -> String {
 }
 
 /// Build [`AppState`] from loaded config (tests + main).
-pub fn state_from_parts(
-    store: Arc<EntitlementsStore>,
-    stripe: StripeClient,
-    cfg: &Config,
-) -> AppState {
+pub fn state_from_parts(store: Arc<EntitlementsStore>, dodo: DodoClient, cfg: &Config) -> AppState {
     AppState {
         store,
-        stripe,
-        stripe_cfg: cfg.stripe.clone(),
+        dodo,
+        dodo_cfg: cfg.dodo.clone(),
         site: cfg.site.clone(),
-        webhook_secret: cfg.stripe.webhook_secret.clone(),
+        webhook_secret: cfg.dodo.webhook_secret.clone(),
         seen: Arc::new(SeenEvents::default()),
     }
 }
@@ -258,17 +276,17 @@ pub fn state_from_parts(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::webhook::tests::sign;
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use dstack_client::DstackClient;
-    use hmac::{Hmac, Mac};
-    use sha2::Sha256;
+    use serde_json::json;
     use signal_bot::entitlements_store::{EntitlementStatus, PlanSku};
     use tower::ServiceExt;
-    use wiremock::matchers::{body_string_contains, method, path};
+    use wiremock::matchers::{body_partial_json, header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
-    type HmacSha256 = Hmac<Sha256>;
+    const SECRET: &str = "whsec_dGVzdC1zZWNyZXQtZm9yLXNpZ3N0YWNr";
 
     async fn test_store(path: std::path::PathBuf) -> Arc<EntitlementsStore> {
         EntitlementsStore::with_test_key(DstackClient::new("/x"), path, [3u8; 32]).await
@@ -276,26 +294,81 @@ mod tests {
 
     fn test_cfg(api_base: Option<String>) -> Config {
         Config {
-            stripe: StripeConfig {
-                secret_key: "sk_test_x".into(),
-                webhook_secret: "whsec_test".into(),
-                price_all_access_3: "price_3".into(),
-                price_all_access_10: "price_10".into(),
-                price_lifetime_3: "price_life_3".into(),
-                api_base: api_base.unwrap_or_else(|| "https://api.stripe.com".into()),
-                ..StripeConfig::default()
+            dodo: DodoConfig {
+                api_key: "dodo_test_x".into(),
+                webhook_secret: SECRET.into(),
+                api_base: api_base.unwrap_or_default(),
+                product_all_access_3: "pdt_3".into(),
+                product_all_access_10: "pdt_10".into(),
+                product_lifetime_3: "pdt_life_3".into(),
+                ..DodoConfig::default()
             },
             ..Config::default()
         }
     }
 
+    async fn app_with(store: Arc<EntitlementsStore>, cfg: &Config) -> Router {
+        let dodo = DodoClient::new(&cfg.dodo);
+        create_router(state_from_parts(store, dodo, cfg), &cfg.site.cors_origin)
+    }
+
+    async fn post_checkout(app: Router, sku: &str) -> axum::http::Response<Body> {
+        app.oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/checkout/sessions")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"plan_sku":"{sku}"}}"#)))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+    }
+
+    async fn post_webhook(app: Router, id: &str, payload: serde_json::Value) -> StatusCode {
+        let body = serde_json::to_vec(&payload).unwrap();
+        let ts = Utc::now().timestamp();
+        let sig = sign(SECRET, id, ts, &body);
+        app.oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/webhooks/dodo")
+                .header("webhook-id", id)
+                .header("webhook-timestamp", ts.to_string())
+                .header("webhook-signature", sig)
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+        .status()
+    }
+
+    async fn pending(store: &Arc<EntitlementsStore>, token: &str, sku: PlanSku) {
+        store
+            .create_pending(token.into(), sku, EntitlementSource::Paid, None, None, None)
+            .unwrap();
+        store.flush().await.unwrap();
+    }
+
+    /// A pending row already marked paid with subscription `sub_id`.
+    async fn paid_sub(store: &Arc<EntitlementsStore>, token: &str, sub_id: &str) {
+        pending(store, token, PlanSku::AllAccess3).await;
+        store
+            .attach_billing_ids_to_pending(
+                token,
+                Some("cus_1".into()),
+                Some(sub_id.into()),
+                Some("pay_1".into()),
+            )
+            .unwrap();
+        store.flush().await.unwrap();
+    }
+
     #[tokio::test]
     async fn health_ok() {
         let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(state_from_parts(store, stripe, &cfg), &cfg.site.cors_origin);
+        let app = app_with(test_store(dir.path().join("e.enc")).await, &test_cfg(None)).await;
         let res = app
             .oneshot(
                 Request::builder()
@@ -311,79 +384,36 @@ mod tests {
     #[tokio::test]
     async fn checkout_unknown_sku() {
         let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(state_from_parts(store, stripe, &cfg), &cfg.site.cors_origin);
-        let res = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri("/v1/checkout/sessions")
-                    .header("content-type", "application/json")
-                    .body(Body::from(r#"{"plan_sku":"nope"}"#))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
-    }
-
-    #[tokio::test]
-    async fn checkout_creates_pending_and_returns_url() {
-        let mock = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/v1/checkout/sessions"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "id": "cs_test_1",
-                "url": "https://checkout.stripe.com/c/pay/cs_test_1",
-                "metadata": {}
-            })))
-            .mount(&mock)
-            .await;
-
-        let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        let cfg = test_cfg(Some(mock.uri()));
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(
-            state_from_parts(store.clone(), stripe, &cfg),
-            &cfg.site.cors_origin,
+        let app = app_with(test_store(dir.path().join("e.enc")).await, &test_cfg(None)).await;
+        assert_eq!(
+            post_checkout(app, "nope").await.status(),
+            StatusCode::BAD_REQUEST
         );
-        let res = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri("/v1/checkout/sessions")
-                    .header("content-type", "application/json")
-                    .body(Body::from(r#"{"plan_sku":"all-access-3"}"#))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let bytes = axum::body::to_bytes(res.into_body(), 1024 * 64)
-            .await
-            .unwrap();
-        let parsed: CreateCheckoutResponse = serde_json::from_slice(&bytes).unwrap();
-        assert!(parsed.url.contains("checkout.stripe.com"));
-        assert_eq!(parsed.plan_sku, "all-access-3");
-        let pending = store.get_pending(&parsed.link_token).unwrap();
-        assert_eq!(pending.plan_sku, PlanSku::AllAccess3);
-        assert_eq!(pending.source, EntitlementSource::Stripe);
     }
 
     #[tokio::test]
-    async fn checkout_lifetime_uses_one_time_payment_mode() {
+    async fn checkout_closed_offer_without_product_is_unavailable() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = app_with(test_store(dir.path().join("e.enc")).await, &test_cfg(None)).await;
+        assert_eq!(
+            post_checkout(app, "lifetime-10").await.status(),
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+    }
+
+    #[tokio::test]
+    async fn checkout_creates_pending_and_returns_dodo_url() {
         let mock = MockServer::start().await;
         Mock::given(method("POST"))
-            .and(path("/v1/checkout/sessions"))
-            .and(body_string_contains("mode=payment"))
-            .and(body_string_contains("price_life_3"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "id": "cs_life",
-                "url": "https://checkout.stripe.com/c/pay/cs_life",
-                "metadata": {}
+            .and(path("/checkouts"))
+            .and(header("authorization", "Bearer dodo_test_x"))
+            .and(body_partial_json(json!({
+                "product_cart": [{ "product_id": "pdt_life_3", "quantity": 1 }],
+                "metadata": { "plan_sku": "lifetime-3" }
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "session_id": "cks_1",
+                "checkout_url": "https://test.checkout.dodopayments.com/session/cks_1"
             })))
             .expect(1)
             .mount(&mock)
@@ -392,66 +422,78 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = test_store(dir.path().join("e.enc")).await;
         let cfg = test_cfg(Some(mock.uri()));
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(
-            state_from_parts(store.clone(), stripe, &cfg),
-            &cfg.site.cors_origin,
-        );
-        let res = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri("/v1/checkout/sessions")
-                    .header("content-type", "application/json")
-                    .body(Body::from(r#"{"plan_sku":"lifetime-3"}"#))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
+        let res = post_checkout(app_with(store.clone(), &cfg).await, "lifetime-3").await;
         assert_eq!(res.status(), StatusCode::OK);
         let bytes = axum::body::to_bytes(res.into_body(), 1024 * 64)
             .await
             .unwrap();
         let parsed: CreateCheckoutResponse = serde_json::from_slice(&bytes).unwrap();
-        assert_eq!(parsed.plan_sku, "lifetime-3");
-        let pending = store.get_pending(&parsed.link_token).unwrap();
-        assert_eq!(pending.plan_sku, PlanSku::Lifetime3);
+        assert!(parsed.url.contains("checkout.dodopayments.com"));
+        let row = store.get_pending(&parsed.link_token).unwrap();
+        assert_eq!(row.plan_sku, PlanSku::Lifetime3);
+        assert_eq!(row.source, EntitlementSource::Paid);
+        assert_eq!(row.billing_checkout_id.as_deref(), Some("cks_1"));
+        assert_eq!(
+            store.pending_token_for_checkout("cks_1").as_deref(),
+            Some(parsed.link_token.as_str())
+        );
     }
 
     #[tokio::test]
-    async fn checkout_closed_offer_without_price_is_unavailable() {
+    async fn checkout_dodo_error_is_bad_gateway() {
+        let mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/checkouts"))
+            .respond_with(ResponseTemplate::new(422).set_body_string("bad product"))
+            .mount(&mock)
+            .await;
         let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(state_from_parts(store, stripe, &cfg), &cfg.site.cors_origin);
-        let res = app
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri("/v1/checkout/sessions")
-                    .header("content-type", "application/json")
-                    .body(Body::from(r#"{"plan_sku":"lifetime-10"}"#))
-                    .unwrap(),
+        let app = app_with(
+            test_store(dir.path().join("e.enc")).await,
+            &test_cfg(Some(mock.uri())),
+        )
+        .await;
+        assert_eq!(
+            post_checkout(app, "all-access-3").await.status(),
+            StatusCode::BAD_GATEWAY
+        );
+    }
+
+    #[tokio::test]
+    async fn checkout_without_url_is_bad_gateway() {
+        let mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/checkouts"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(json!({ "session_id": "cks_2", "checkout_url": null })),
             )
-            .await
-            .unwrap();
-        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+            .mount(&mock)
+            .await;
+        let dir = tempfile::tempdir().unwrap();
+        let app = app_with(
+            test_store(dir.path().join("e.enc")).await,
+            &test_cfg(Some(mock.uri())),
+        )
+        .await;
+        assert_eq!(
+            post_checkout(app, "all-access-3").await.status(),
+            StatusCode::BAD_GATEWAY
+        );
     }
 
     #[tokio::test]
     async fn webhook_rejects_bad_signature() {
         let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(state_from_parts(store, stripe, &cfg), &cfg.site.cors_origin);
+        let app = app_with(test_store(dir.path().join("e.enc")).await, &test_cfg(None)).await;
         let res = app
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/v1/webhooks/stripe")
-                    .header("Stripe-Signature", "t=1,v1=dead")
+                    .uri("/v1/webhooks/dodo")
+                    .header("webhook-id", "msg_x")
+                    .header("webhook-timestamp", Utc::now().timestamp().to_string())
+                    .header("webhook-signature", "v1,AAAA")
                     .body(Body::from("{}"))
                     .unwrap(),
             )
@@ -461,207 +503,294 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn webhook_checkout_completed_attaches_ids() {
+    async fn webhook_rejects_signed_invalid_json() {
         let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        store
-            .create_pending(
-                "tok123".into(),
-                PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
-                None,
-                None,
-                None,
-            )
-            .unwrap();
-        store.flush().await.unwrap();
-
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(
-            state_from_parts(store.clone(), stripe, &cfg),
-            &cfg.site.cors_origin,
-        );
-
-        let payload = serde_json::json!({
-            "id": "evt_test_1",
-            "type": "checkout.session.completed",
-            "data": {
-                "object": {
-                    "id": "cs_1",
-                    "customer": "cus_1",
-                    "subscription": "sub_1",
-                    "metadata": { "link_token": "tok123", "plan_sku": "all-access-3" }
-                }
-            }
-        });
-        let body = serde_json::to_vec(&payload).unwrap();
-        let t = Utc::now().timestamp();
-        let signed = format!("{t}.{}", String::from_utf8_lossy(&body));
-        let mut mac = HmacSha256::new_from_slice(b"whsec_test").unwrap();
-        mac.update(signed.as_bytes());
-        let sig = hex::encode(mac.finalize().into_bytes());
-        let header = format!("t={t},v1={sig}");
-
+        let app = app_with(test_store(dir.path().join("e.enc")).await, &test_cfg(None)).await;
+        let body = b"not json".to_vec();
+        let ts = Utc::now().timestamp();
         let res = app
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/v1/webhooks/stripe")
-                    .header("Stripe-Signature", header)
+                    .uri("/v1/webhooks/dodo")
+                    .header("webhook-id", "msg_j")
+                    .header("webhook-timestamp", ts.to_string())
+                    .header("webhook-signature", sign(SECRET, "msg_j", ts, &body))
                     .body(Body::from(body))
                     .unwrap(),
             )
             .await
             .unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-
-        store.reload().await.unwrap();
-        let pending = store.get_pending("tok123").unwrap();
-        assert_eq!(pending.stripe_customer_id.as_deref(), Some("cus_1"));
-        assert_eq!(pending.stripe_subscription_id.as_deref(), Some("sub_1"));
-    }
-
-    fn sign_webhook(body: &[u8], secret: &[u8]) -> String {
-        let t = Utc::now().timestamp();
-        let signed = format!("{t}.{}", String::from_utf8_lossy(body));
-        let mut mac = HmacSha256::new_from_slice(secret).unwrap();
-        mac.update(signed.as_bytes());
-        let sig = hex::encode(mac.finalize().into_bytes());
-        format!("t={t},v1={sig}")
-    }
-
-    async fn post_signed_webhook(
-        app: axum::Router,
-        payload: serde_json::Value,
-    ) -> axum::http::Response<Body> {
-        let body = serde_json::to_vec(&payload).unwrap();
-        let header = sign_webhook(&body, b"whsec_test");
-        app.oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/v1/webhooks/stripe")
-                .header("Stripe-Signature", header)
-                .body(Body::from(body))
-                .unwrap(),
-        )
-        .await
-        .unwrap()
-    }
-
-    async fn pending_with_stripe_sub(store: &Arc<EntitlementsStore>, token: &str, sub_id: &str) {
-        store
-            .create_pending(
-                token.into(),
-                PlanSku::AllAccess3,
-                EntitlementSource::Stripe,
-                None,
-                None,
-                None,
-            )
-            .unwrap();
-        store
-            .attach_stripe_ids_to_pending(token, Some("cus_life".into()), Some(sub_id.into()))
-            .unwrap();
-        store.flush().await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
     }
 
     #[tokio::test]
-    async fn webhook_subscription_updated_marks_past_due() {
+    async fn payment_succeeded_marks_subscription_checkout_paid() {
         let dir = tempfile::tempdir().unwrap();
         let store = test_store(dir.path().join("e.enc")).await;
-        pending_with_stripe_sub(&store, "tok_upd", "sub_upd").await;
+        pending(&store, "tok123", PlanSku::AllAccess3).await;
+        let app = app_with(store.clone(), &test_cfg(None)).await;
 
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(
-            state_from_parts(store.clone(), stripe, &cfg),
-            &cfg.site.cors_origin,
-        );
-
-        let res = post_signed_webhook(
+        let status = post_webhook(
             app,
-            serde_json::json!({
-                "id": "evt_sub_updated",
-                "type": "customer.subscription.updated",
-                "data": { "object": { "id": "sub_upd", "status": "past_due" } }
-            }),
-        )
-        .await;
-        assert_eq!(res.status(), StatusCode::OK);
-
-        store.reload().await.unwrap();
-        let pending = store.get_pending("tok_upd").unwrap();
-        assert_eq!(pending.status, EntitlementStatus::PastDue);
-        let expires = pending.expires_at.expect("grace expires_at");
-        let skew = (expires - Utc::now()).num_days();
-        assert!((6..=8).contains(&skew), "expected ~7 day grace, got {skew}");
-    }
-
-    #[tokio::test]
-    async fn webhook_subscription_deleted_cancels() {
-        let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        pending_with_stripe_sub(&store, "tok_del", "sub_del").await;
-
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(
-            state_from_parts(store.clone(), stripe, &cfg),
-            &cfg.site.cors_origin,
-        );
-
-        let res = post_signed_webhook(
-            app,
-            serde_json::json!({
-                "id": "evt_sub_deleted",
-                "type": "customer.subscription.deleted",
-                "data": { "object": { "id": "sub_del", "status": "canceled" } }
-            }),
-        )
-        .await;
-        assert_eq!(res.status(), StatusCode::OK);
-
-        store.reload().await.unwrap();
-        let pending = store.get_pending("tok_del").unwrap();
-        assert_eq!(pending.status, EntitlementStatus::Canceled);
-        assert!(pending.expires_at.is_none());
-    }
-
-    #[tokio::test]
-    async fn webhook_invoice_payment_failed_sets_grace() {
-        let dir = tempfile::tempdir().unwrap();
-        let store = test_store(dir.path().join("e.enc")).await;
-        pending_with_stripe_sub(&store, "tok_inv", "sub_inv").await;
-
-        let cfg = test_cfg(None);
-        let stripe = StripeClient::new(&cfg.stripe).unwrap();
-        let app = create_router(
-            state_from_parts(store.clone(), stripe, &cfg),
-            &cfg.site.cors_origin,
-        );
-
-        let res = post_signed_webhook(
-            app,
-            serde_json::json!({
-                "id": "evt_inv_failed",
-                "type": "invoice.payment_failed",
+            "msg_1",
+            json!({
+                "business_id": "bus_1",
+                "type": "payment.succeeded",
+                "timestamp": "2026-12-07T00:00:00Z",
                 "data": {
-                    "object": {
-                        "id": "in_1",
-                        "subscription": "sub_inv"
-                    }
+                    "payload_type": "Payment",
+                    "payment_id": "pay_1",
+                    "subscription_id": "sub_1",
+                    "status": "succeeded",
+                    "customer": { "customer_id": "cus_1", "email": "a@example.com", "name": "A" },
+                    "metadata": { "link_token": "tok123", "plan_sku": "all-access-3" }
                 }
             }),
         )
         .await;
-        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(status, StatusCode::OK);
 
         store.reload().await.unwrap();
-        let pending = store.get_pending("tok_inv").unwrap();
-        assert_eq!(pending.status, EntitlementStatus::PastDue);
-        let expires = pending.expires_at.expect("grace expires_at");
-        let skew = (expires - Utc::now()).num_days();
-        assert!((6..=8).contains(&skew), "expected ~7 day grace, got {skew}");
+        let row = store.get_pending("tok123").unwrap();
+        assert_eq!(row.billing_customer_id.as_deref(), Some("cus_1"));
+        assert_eq!(row.billing_subscription_id.as_deref(), Some("sub_1"));
+        assert_eq!(row.billing_payment_id.as_deref(), Some("pay_1"));
+        assert_eq!(row.status, EntitlementStatus::Active);
+        assert!(row.expires_at.is_none());
+    }
+
+    #[tokio::test]
+    async fn payment_succeeded_finds_lifetime_checkout_by_session_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        pending(&store, "tok_life", PlanSku::Lifetime3).await;
+        store
+            .set_pending_checkout_id("tok_life", "cks_9".into())
+            .unwrap();
+        let app = app_with(store.clone(), &test_cfg(None)).await;
+
+        let status = post_webhook(
+            app,
+            "msg_life",
+            json!({
+                "type": "payment.succeeded",
+                "data": {
+                    "payload_type": "Payment",
+                    "payment_id": "pay_life",
+                    "subscription_id": null,
+                    "checkout_session_id": "cks_9",
+                    "customer": { "customer_id": "cus_9" },
+                    "metadata": {}
+                }
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        store.reload().await.unwrap();
+        let row = store.get_pending("tok_life").unwrap();
+        assert_eq!(row.billing_payment_id.as_deref(), Some("pay_life"));
+        assert!(row.billing_subscription_id.is_none());
+    }
+
+    #[tokio::test]
+    async fn renewal_payment_keeps_linked_subscription_active() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        paid_sub(&store, "tok_r", "sub_r").await;
+        store
+            .update_by_subscription("sub_r", EntitlementStatus::PastDue, Some(Some(Utc::now())))
+            .unwrap();
+        let app = app_with(store.clone(), &test_cfg(None)).await;
+        let status = post_webhook(
+            app,
+            "msg_r",
+            json!({ "type": "payment.succeeded", "data": { "payment_id": "pay_2", "subscription_id": "sub_r", "metadata": {} } }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        store.reload().await.unwrap();
+        let row = store.get_pending("tok_r").unwrap();
+        assert_eq!(row.status, EntitlementStatus::Active);
+        assert!(row.expires_at.is_none());
+    }
+
+    #[tokio::test]
+    async fn unknown_payment_and_other_events_are_acknowledged() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        let cfg = test_cfg(None);
+        for (id, payload) in [
+            (
+                "m1",
+                json!({ "type": "payment.succeeded", "data": { "payment_id": "p", "metadata": {} } }),
+            ),
+            ("m2", json!({ "type": "refund.succeeded", "data": {} })),
+            (
+                "m3",
+                json!({ "type": "subscription.active", "data": { "status": "active" } }),
+            ),
+            (
+                "m4",
+                json!({ "type": "subscription.active", "data": { "subscription_id": "sub_none", "status": "active" } }),
+            ),
+            (
+                "m5",
+                json!({ "type": "subscription.updated", "data": { "subscription_id": "sub_none", "status": "pending" } }),
+            ),
+        ] {
+            let status = post_webhook(app_with(store.clone(), &cfg).await, id, payload).await;
+            assert_eq!(status, StatusCode::OK, "{id}");
+        }
+    }
+
+    #[tokio::test]
+    async fn subscription_active_attaches_pending_by_metadata() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        pending(&store, "tok_sa", PlanSku::AllAccess10).await;
+        let app = app_with(store.clone(), &test_cfg(None)).await;
+        let status = post_webhook(
+            app,
+            "msg_sa",
+            json!({
+                "type": "subscription.active",
+                "data": {
+                    "payload_type": "Subscription",
+                    "subscription_id": "sub_sa",
+                    "status": "active",
+                    "customer": { "customer_id": "cus_sa" },
+                    "metadata": { "link_token": "tok_sa" }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        store.reload().await.unwrap();
+        let row = store.get_pending("tok_sa").unwrap();
+        assert_eq!(row.billing_subscription_id.as_deref(), Some("sub_sa"));
+    }
+
+    #[tokio::test]
+    async fn subscription_lifecycle_hold_recover_cancel_expire() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        paid_sub(&store, "tok_h", "sub_h").await;
+        let cfg = test_cfg(None);
+        let mut n = 0;
+        let mut send = |status: &'static str, extra: serde_json::Value| {
+            n += 1;
+            let mut data = json!({ "subscription_id": "sub_h", "status": status });
+            data.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            let (store, cfg) = (store.clone(), cfg.clone());
+            async move {
+                let app = app_with(store.clone(), &cfg).await;
+                let event = json!({ "type": format!("subscription.{status}"), "data": data });
+                let code = post_webhook(app, &format!("msg_{n}"), event).await;
+                assert_eq!(code, StatusCode::OK);
+                store.reload().await.unwrap();
+                store.get_pending("tok_h").unwrap()
+            }
+        };
+
+        let row = send("on_hold", json!({})).await;
+        assert_eq!(
+            row.status,
+            EntitlementStatus::Canceled,
+            "on hold removes access"
+        );
+
+        let row = send("active", json!({})).await;
+        assert_eq!(row.status, EntitlementStatus::Active, "payment fixed");
+        assert!(row.expires_at.is_none());
+
+        let period_end = (Utc::now() + chrono::Duration::days(12)).to_rfc3339();
+        let row = send(
+            "cancelled",
+            json!({ "cancel_at_next_billing_date": true, "next_billing_date": period_end }),
+        )
+        .await;
+        assert_eq!(row.status, EntitlementStatus::Active);
+        let days = (row.expires_at.unwrap() - Utc::now()).num_days();
+        assert!((11..=12).contains(&days), "{days}");
+
+        let row = send("expired", json!({})).await;
+        assert_eq!(row.status, EntitlementStatus::Canceled);
+    }
+
+    #[tokio::test]
+    async fn plan_change_switches_the_plan() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        paid_sub(&store, "tok_p", "sub_p").await;
+        let cfg = test_cfg(None);
+        let event = |product: &str| {
+            json!({ "type": "subscription.plan_changed", "data": {
+                "subscription_id": "sub_p", "status": "active", "product_id": product
+            } })
+        };
+        let code = post_webhook(
+            app_with(store.clone(), &cfg).await,
+            "msg_p1",
+            event("pdt_10"),
+        )
+        .await;
+        assert_eq!(code, StatusCode::OK);
+        store.reload().await.unwrap();
+        assert_eq!(
+            store.get_pending("tok_p").unwrap().plan_sku,
+            PlanSku::AllAccess10
+        );
+
+        // An unknown product leaves the plan alone.
+        let code = post_webhook(
+            app_with(store.clone(), &cfg).await,
+            "msg_p2",
+            event("pdt_other"),
+        )
+        .await;
+        assert_eq!(code, StatusCode::OK);
+        store.reload().await.unwrap();
+        assert_eq!(
+            store.get_pending("tok_p").unwrap().plan_sku,
+            PlanSku::AllAccess10
+        );
+    }
+
+    #[tokio::test]
+    async fn duplicate_webhook_is_applied_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        paid_sub(&store, "tok_d", "sub_d").await;
+        let cfg = test_cfg(None);
+        let dodo = DodoClient::new(&cfg.dodo);
+        let state = state_from_parts(store.clone(), dodo, &cfg);
+        let event = json!({ "type": "subscription.expired", "data": { "subscription_id": "sub_d", "status": "expired" } });
+
+        let first = post_webhook(
+            create_router(state.clone(), &cfg.site.cors_origin),
+            "msg_dup",
+            event.clone(),
+        )
+        .await;
+        assert_eq!(first, StatusCode::OK);
+        assert!(state.seen.contains("msg_dup"));
+        // Reactivate by hand; the replayed event must not cancel it again.
+        store
+            .update_by_subscription("sub_d", EntitlementStatus::Active, Some(None))
+            .unwrap();
+        let again = post_webhook(
+            create_router(state, &cfg.site.cors_origin),
+            "msg_dup",
+            event,
+        )
+        .await;
+        assert_eq!(again, StatusCode::OK);
+        assert_eq!(
+            store.get_pending("tok_d").unwrap().status,
+            EntitlementStatus::Active
+        );
     }
 }

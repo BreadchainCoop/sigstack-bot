@@ -1,8 +1,8 @@
-//! Plan SKU ↔ Stripe Price mapping.
+//! Plan SKU ↔ Dodo Payments product mapping.
 
 use signal_bot::entitlements_store::PlanSku;
 
-use crate::config::StripeConfig;
+use crate::config::DodoConfig;
 
 /// Every SKU the site can send to checkout (alpha is redeemed, never bought).
 pub const CHECKOUT_SKUS: [PlanSku; 6] = [
@@ -33,40 +33,51 @@ pub fn plan_sku_str(sku: PlanSku) -> &'static str {
     }
 }
 
-pub fn price_id_for(sku: PlanSku, cfg: &StripeConfig) -> Result<&str, String> {
+pub fn product_id_for(sku: PlanSku, cfg: &DodoConfig) -> Result<&str, String> {
     let id = match sku {
-        PlanSku::AllAccess3 => cfg.price_all_access_3.as_str(),
-        PlanSku::AllAccess10 => cfg.price_all_access_10.as_str(),
-        PlanSku::AllAccess3Yearly => cfg.price_all_access_3_yearly.as_str(),
-        PlanSku::AllAccess10Yearly => cfg.price_all_access_10_yearly.as_str(),
-        PlanSku::Lifetime3 => cfg.price_lifetime_3.as_str(),
-        PlanSku::Lifetime10 => cfg.price_lifetime_10.as_str(),
+        PlanSku::AllAccess3 => cfg.product_all_access_3.as_str(),
+        PlanSku::AllAccess10 => cfg.product_all_access_10.as_str(),
+        PlanSku::AllAccess3Yearly => cfg.product_all_access_3_yearly.as_str(),
+        PlanSku::AllAccess10Yearly => cfg.product_all_access_10_yearly.as_str(),
+        PlanSku::Lifetime3 => cfg.product_lifetime_3.as_str(),
+        PlanSku::Lifetime10 => cfg.product_lifetime_10.as_str(),
         PlanSku::BundleAllAlpha => {
-            return Err("alpha is not a Stripe checkout SKU".into());
+            return Err("alpha is not a checkout SKU".into());
         }
     };
     if id.is_empty() {
         return Err(format!(
-            "Stripe Price ID not configured for {}",
+            "Dodo product ID not configured for {}",
             plan_sku_str(sku)
         ));
     }
     Ok(id)
 }
 
+/// The checkout SKU sold as this Dodo product, if any.
+pub fn sku_for_product(product_id: &str, cfg: &DodoConfig) -> Option<PlanSku> {
+    let product_id = product_id.trim();
+    if product_id.is_empty() {
+        return None;
+    }
+    CHECKOUT_SKUS
+        .into_iter()
+        .find(|sku| product_id_for(*sku, cfg).is_ok_and(|id| id == product_id))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn cfg() -> StripeConfig {
-        StripeConfig {
-            price_all_access_3: "p3".into(),
-            price_all_access_10: "p10".into(),
-            price_all_access_3_yearly: "p3y".into(),
-            price_all_access_10_yearly: "p10y".into(),
-            price_lifetime_3: "pl3".into(),
-            price_lifetime_10: String::new(),
-            ..StripeConfig::default()
+    fn cfg() -> DodoConfig {
+        DodoConfig {
+            product_all_access_3: "p3".into(),
+            product_all_access_10: "p10".into(),
+            product_all_access_3_yearly: "p3y".into(),
+            product_all_access_10_yearly: "p10y".into(),
+            product_lifetime_3: "pl3".into(),
+            product_lifetime_10: String::new(),
+            ..DodoConfig::default()
         }
     }
 
@@ -91,15 +102,27 @@ mod tests {
     }
 
     #[test]
-    fn price_ids_map_per_sku() {
+    fn product_ids_map_per_sku() {
         let c = cfg();
-        assert_eq!(price_id_for(PlanSku::AllAccess3, &c), Ok("p3"));
-        assert_eq!(price_id_for(PlanSku::AllAccess10, &c), Ok("p10"));
-        assert_eq!(price_id_for(PlanSku::AllAccess3Yearly, &c), Ok("p3y"));
-        assert_eq!(price_id_for(PlanSku::AllAccess10Yearly, &c), Ok("p10y"));
-        assert_eq!(price_id_for(PlanSku::Lifetime3, &c), Ok("pl3"));
-        let missing = price_id_for(PlanSku::Lifetime10, &c).unwrap_err();
+        assert_eq!(product_id_for(PlanSku::AllAccess3, &c), Ok("p3"));
+        assert_eq!(product_id_for(PlanSku::AllAccess10, &c), Ok("p10"));
+        assert_eq!(product_id_for(PlanSku::AllAccess3Yearly, &c), Ok("p3y"));
+        assert_eq!(product_id_for(PlanSku::AllAccess10Yearly, &c), Ok("p10y"));
+        assert_eq!(product_id_for(PlanSku::Lifetime3, &c), Ok("pl3"));
+        let missing = product_id_for(PlanSku::Lifetime10, &c).unwrap_err();
         assert!(missing.contains("lifetime-10"), "{missing}");
-        assert!(price_id_for(PlanSku::BundleAllAlpha, &c).is_err());
+        assert!(product_id_for(PlanSku::BundleAllAlpha, &c).is_err());
+    }
+
+    #[test]
+    fn product_ids_map_back_to_skus() {
+        let c = cfg();
+        assert_eq!(
+            sku_for_product("p10y", &c),
+            Some(PlanSku::AllAccess10Yearly)
+        );
+        assert_eq!(sku_for_product("pl3", &c), Some(PlanSku::Lifetime3));
+        assert_eq!(sku_for_product("unknown", &c), None);
+        assert_eq!(sku_for_product("", &c), None);
     }
 }

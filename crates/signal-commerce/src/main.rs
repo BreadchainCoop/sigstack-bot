@@ -1,8 +1,8 @@
-//! Signal commerce sidecar — Stripe Checkout + webhooks → entitlements.enc.
+//! Signal commerce sidecar — Dodo Payments checkout + webhooks → entitlements.enc.
 
 use dstack_client::DstackClient;
 use signal_bot::entitlements_store::EntitlementsStore;
-use signal_commerce::stripe_client::StripeClient;
+use signal_commerce::dodo_client::DodoClient;
 use signal_commerce::{create_router, state_from_parts, Config};
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -29,18 +29,13 @@ async fn main() {
 
     info!("Starting signal-commerce");
 
-    let stripe = match StripeClient::new(&config.stripe) {
-        Ok(c) => c,
-        Err(e) => {
-            error!("{e:#}");
-            std::process::exit(1);
-        }
-    };
-    if config.stripe.secret_key.trim().is_empty() {
-        warn!("STRIPE__SECRET_KEY empty — Checkout Session create will fail until configured");
+    let dodo = DodoClient::new(&config.dodo);
+    info!(base = %config.dodo.base_url(), "Dodo Payments API");
+    if config.dodo.api_key.trim().is_empty() {
+        warn!("DODO__API_KEY empty — checkout session create will fail until configured");
     }
-    if config.stripe.webhook_secret.trim().is_empty() {
-        warn!("STRIPE__WEBHOOK_SECRET empty — webhook verification will fail");
+    if config.dodo.webhook_secret.trim().is_empty() {
+        warn!("DODO__WEBHOOK_SECRET empty — webhook verification will fail");
     }
 
     let dstack = Arc::new(DstackClient::new(&config.dstack.socket_path));
@@ -52,7 +47,7 @@ async fn main() {
     )
     .await;
 
-    let state = state_from_parts(store, stripe, &config);
+    let state = state_from_parts(store, dodo, &config);
     let app = create_router(state, &config.site.cors_origin);
 
     let addr = SocketAddr::new(

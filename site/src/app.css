@@ -460,3 +460,8 @@ html:lang(ja) :is(h1, h2, h3) {
 	letter-spacing: 0;
 	line-break: strict;
 }
+
+/* Break Japanese headings between phrases, not mid-word (Chrome and Edge; others ignore it). */
+html:lang(ja) :is(h1, h2, h3) {
+	word-break: auto-phrase;
+}

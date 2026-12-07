@@ -28,7 +28,9 @@
 	const LANGUAGE_NAMES: Record<(typeof locales)[number], string> = {
 		en: 'English',
 		es: 'Español',
-		fr: 'Français'
+		fr: 'Français',
+		zh: '中文',
+		ja: '日本語'
 	};
 
 	const routeId = $derived(page.route.id ?? '');

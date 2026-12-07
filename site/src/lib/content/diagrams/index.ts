@@ -2,6 +2,8 @@ import type { DiagramText } from './types';
 import { diagramsEn } from './en';
 import { diagramsEs } from './es';
 import { diagramsFr } from './fr';
+import { diagramsJa } from './ja';
+import { diagramsZh } from './zh';
 
 export type { DiagramText } from './types';
 
@@ -12,6 +14,10 @@ export function getDiagramText(locale: string): DiagramText {
 			return diagramsEs;
 		case 'fr':
 			return diagramsFr;
+		case 'zh':
+			return diagramsZh;
+		case 'ja':
+			return diagramsJa;
 		default:
 			return diagramsEn;
 	}

@@ -25,7 +25,7 @@ describe('getContent', () => {
 		expect(policy).not.toMatch(/Phala|NEAR|Whisper/);
 	});
 
-	it('has full Spanish and French translations with the same shape as English', () => {
+	it('has full Spanish, French, Chinese and Japanese translations with the same shape as English', () => {
 		const shape = (v: unknown): unknown =>
 			Array.isArray(v)
 				? v.map(shape)
@@ -33,7 +33,7 @@ describe('getContent', () => {
 					? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)]))
 					: typeof v;
 		const en = getContent('en');
-		for (const locale of ['es', 'fr']) {
+		for (const locale of ['es', 'fr', 'zh', 'ja']) {
 			const c = getContent(locale);
 			expect(shape(c)).toEqual(shape(en));
 			expect(c.pages.home.title).not.toBe(en.pages.home.title);

@@ -592,9 +592,13 @@ export const fr: SiteContent = {
 	},
 	legalTerms: {
 		title: 'Conditions d’utilisation',
-		updated: 'Août 2026',
+		updated: 'Décembre 2026',
 		sections: [
-			{
+		{
+				title: 'Qui nous sommes',
+				body: 'Sigstack est exploité par Bread Cooperative DAO LLC, une DAO LLC à but non lucratif enregistrée dans la République des Îles Marshall (n° d’enregistrement 10204-25). Contact : contact@bread.coop.'
+		},
+		{
 				title: 'Service',
 				body: 'Sigstack est fourni comme un outil d’automatisation Signal pour la traduction et la transcription. Sa disponibilité dépend du déploiement de l’opérateur.'
 			},

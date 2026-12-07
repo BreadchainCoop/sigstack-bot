@@ -6,7 +6,7 @@
 //! `active`/`past_due` and unexpired. A **paid** (`source: paid`) entitlement that
 //! overlaps a feature **replaces** alpha for that feature only; non-overlapping alpha
 //! coverage remains. Paid packs cap how many Signal groups the subscriber may enable
-//! via `!enable-sigstack`; alpha is uncapped. Dodo Payments catalog SKUs must match the site
+//! via `!enable-sigstack`; alpha is uncapped. Creem catalog SKUs must match the site
 //! offer ids in `site/src/lib/content/en.ts` (plus `bundle-all-alpha`).
 
 use aes_gcm::{
@@ -109,7 +109,7 @@ impl PlanSku {
     }
 
     /// Paid once, never renewed (the lifetime offer). Checkout sells it as a
-    /// one-time Dodo Payments product, and no subscription events ever end it.
+    /// one-time Creem product, and no subscription events ever end it.
     pub fn is_one_time(self) -> bool {
         matches!(self, Self::Lifetime3 | Self::Lifetime10)
     }
@@ -134,7 +134,7 @@ pub enum FeatureGrant {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntitlementSource {
-    /// Bought through checkout (Dodo Payments). Rows written before the move
+    /// Bought through checkout (Creem). Rows written before the move
     /// from Stripe say `stripe` and still read as paid.
     #[serde(alias = "stripe")]
     Paid,

@@ -1,8 +1,8 @@
-//! Plan SKU ↔ Dodo Payments product mapping.
+//! Plan SKU ↔ Creem product mapping.
 
 use signal_bot::entitlements_store::PlanSku;
 
-use crate::config::DodoConfig;
+use crate::config::CreemConfig;
 
 /// Every SKU the site can send to checkout (alpha is redeemed, never bought).
 pub const CHECKOUT_SKUS: [PlanSku; 6] = [
@@ -33,7 +33,7 @@ pub fn plan_sku_str(sku: PlanSku) -> &'static str {
     }
 }
 
-pub fn product_id_for(sku: PlanSku, cfg: &DodoConfig) -> Result<&str, String> {
+pub fn product_id_for(sku: PlanSku, cfg: &CreemConfig) -> Result<&str, String> {
     let id = match sku {
         PlanSku::AllAccess3 => cfg.product_all_access_3.as_str(),
         PlanSku::AllAccess10 => cfg.product_all_access_10.as_str(),
@@ -47,15 +47,15 @@ pub fn product_id_for(sku: PlanSku, cfg: &DodoConfig) -> Result<&str, String> {
     };
     if id.is_empty() {
         return Err(format!(
-            "Dodo product ID not configured for {}",
+            "Creem product ID not configured for {}",
             plan_sku_str(sku)
         ));
     }
     Ok(id)
 }
 
-/// The checkout SKU sold as this Dodo product, if any.
-pub fn sku_for_product(product_id: &str, cfg: &DodoConfig) -> Option<PlanSku> {
+/// The checkout SKU sold as this Creem product, if any.
+pub fn sku_for_product(product_id: &str, cfg: &CreemConfig) -> Option<PlanSku> {
     let product_id = product_id.trim();
     if product_id.is_empty() {
         return None;
@@ -69,15 +69,15 @@ pub fn sku_for_product(product_id: &str, cfg: &DodoConfig) -> Option<PlanSku> {
 mod tests {
     use super::*;
 
-    fn cfg() -> DodoConfig {
-        DodoConfig {
+    fn cfg() -> CreemConfig {
+        CreemConfig {
             product_all_access_3: "p3".into(),
             product_all_access_10: "p10".into(),
             product_all_access_3_yearly: "p3y".into(),
             product_all_access_10_yearly: "p10y".into(),
             product_lifetime_3: "pl3".into(),
             product_lifetime_10: String::new(),
-            ..DodoConfig::default()
+            ..CreemConfig::default()
         }
     }
 

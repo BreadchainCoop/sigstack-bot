@@ -1,14 +1,13 @@
-//! Dodo Payments webhooks: Standard Webhooks signature check and event handling.
+//! Creem webhooks: signature check and event handling.
 //!
-//! - `payment.succeeded` with our checkout metadata (or checkout session id)
-//!   marks the pending entitlement paid, so `!link` can bind it. Only a settled
-//!   payment fires this event, so slow payment methods cannot grant access early.
+//! - `checkout.completed` with a paid order marks the pending entitlement paid
+//!   (matched by `request_id` / `metadata.link_token`, else by checkout id), so
+//!   `!link` can bind it. Lifetime purchases end here: no subscription follows.
 //! - `subscription.*` events carry the subscription's current state; we map its
-//!   `status` (not the event name) onto the entitlement, so events arriving out
-//!   of order still converge on the right answer.
+//!   `status` onto the entitlement, so events arriving out of order still
+//!   converge. `subscription.paid` (first payment and every renewal) keeps
+//!   access on; `subscription.expired` (period ended unpaid) ends it.
 
-use base64::engine::general_purpose::STANDARD as BASE64;
-use base64::Engine;
 use chrono::{DateTime, Duration, Utc};
 use hmac::{Hmac, Mac};
 use serde::Deserialize;
@@ -20,16 +19,15 @@ use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq;
 use tracing::{info, warn};
 
-use crate::config::DodoConfig;
-use crate::dodo_client::PAST_DUE_GRACE_DAYS;
+use crate::config::CreemConfig;
+use crate::creem_client::PAST_DUE_GRACE_DAYS;
 use crate::sku::{plan_sku_str, sku_for_product};
 
 type HmacSha256 = Hmac<Sha256>;
 
 const MAX_SEEN_EVENTS: usize = 10_000;
-const SIGNATURE_TOLERANCE_SECS: i64 = 300;
 
-/// In-memory idempotency set for webhook ids (`webhook-id` header).
+/// In-memory idempotency set for webhook event ids (Creem keeps the id on retries).
 #[derive(Default)]
 pub struct SeenEvents {
     inner: Mutex<HashSet<String>>,
@@ -41,7 +39,7 @@ impl SeenEvents {
     }
 
     /// Record a handled event. Only call after it succeeded, so a failed
-    /// attempt is processed again when Dodo retries it.
+    /// attempt is processed again when Creem retries it.
     pub fn insert(&self, event_id: &str) {
         let mut guard = self.inner.lock().unwrap();
         if guard.len() >= MAX_SEEN_EVENTS {
@@ -51,78 +49,49 @@ impl SeenEvents {
     }
 }
 
-/// Webhook body: `{ business_id, type, timestamp, data: { payload_type, … } }`.
+/// Webhook body: `{ id, eventType, created_at, object }`.
 #[derive(Debug, Deserialize)]
-pub struct DodoEvent {
-    #[serde(rename = "type")]
+pub struct CreemEvent {
+    pub id: String,
+    #[serde(rename = "eventType")]
     pub event_type: String,
     #[serde(default)]
-    pub data: Value,
+    pub object: Value,
 }
 
-/// Verify a Standard Webhooks signature.
-///
-/// Signed content is `{webhook-id}.{webhook-timestamp}.{raw body}`, HMAC-SHA256
-/// keyed with the base64 part of the `whsec_…` secret. `webhook-signature` holds
-/// space-separated `v1,<base64>` entries; any match passes.
-pub fn verify_signature(
-    payload: &[u8],
-    webhook_id: &str,
-    timestamp: &str,
-    signature_header: &str,
-    secret: &str,
-    now_unix: i64,
-) -> Result<(), String> {
+/// Verify `creem-signature`: hex HMAC-SHA256 of the raw body, keyed with the
+/// webhook secret, compared in constant time.
+pub fn verify_signature(payload: &[u8], signature: &str, secret: &str) -> Result<(), String> {
     let secret = secret.trim();
     if secret.is_empty() {
         return Err("webhook secret not configured".into());
     }
-    if webhook_id.is_empty() {
-        return Err("missing webhook-id".into());
-    }
-    let t: i64 = timestamp
-        .trim()
-        .parse()
-        .map_err(|_| "missing or invalid webhook-timestamp".to_string())?;
-    if (now_unix - t).abs() > SIGNATURE_TOLERANCE_SECS {
-        return Err("webhook-timestamp outside tolerance".into());
-    }
-    let key = BASE64
-        .decode(secret.strip_prefix("whsec_").unwrap_or(secret))
+    let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
         .map_err(|_| "invalid webhook secret".to_string())?;
-    let mut mac =
-        HmacSha256::new_from_slice(&key).map_err(|_| "invalid webhook secret".to_string())?;
-    mac.update(webhook_id.as_bytes());
-    mac.update(b".");
-    mac.update(timestamp.trim().as_bytes());
-    mac.update(b".");
     mac.update(payload);
-    let expected = BASE64.encode(mac.finalize().into_bytes());
-
-    let ok = signature_header.split_whitespace().any(|entry| {
-        entry.strip_prefix("v1,").is_some_and(|sig| {
-            sig.len() == expected.len() && bool::from(sig.as_bytes().ct_eq(expected.as_bytes()))
-        })
-    });
-    if ok {
+    let expected = hex::encode(mac.finalize().into_bytes());
+    let signature = signature.trim().to_ascii_lowercase();
+    if signature.len() == expected.len()
+        && bool::from(signature.as_bytes().ct_eq(expected.as_bytes()))
+    {
         Ok(())
     } else {
-        Err("webhook-signature mismatch".into())
+        Err("creem-signature mismatch".into())
     }
 }
 
 pub async fn handle_event(
     store: &Arc<EntitlementsStore>,
-    dodo: &DodoConfig,
-    event: DodoEvent,
+    creem: &CreemConfig,
+    event: CreemEvent,
 ) -> Result<(), String> {
     let kind = event.event_type.as_str();
-    if kind == "payment.succeeded" {
-        on_payment_succeeded(store, &event.data).await
+    if kind == "checkout.completed" {
+        on_checkout_completed(store, &event.object).await
     } else if kind.starts_with("subscription.") {
-        on_subscription_event(store, dodo, kind, &event.data).await
+        on_subscription_event(store, creem, kind, &event.object).await
     } else {
-        info!(event_type = kind, "Ignoring unhandled Dodo event");
+        info!(event_type = kind, "Ignoring unhandled Creem event");
         Ok(())
     }
 }
@@ -133,88 +102,93 @@ fn str_field<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
         .filter(|s| !s.is_empty())
 }
 
-fn customer_id(data: &Value) -> Option<String> {
-    data.get("customer")
-        .and_then(|c| str_field(c, "customer_id"))
+/// Id of a field that Creem sends either as an id string or an expanded object.
+fn id_of(data: &Value, key: &str) -> Option<String> {
+    match data.get(key)? {
+        Value::String(s) if !s.is_empty() => Some(s.clone()),
+        Value::Object(_) => data
+            .get(key)
+            .and_then(|o| str_field(o, "id"))
+            .map(str::to_string),
+        _ => None,
+    }
+}
+
+/// The pending link token this payload belongs to: `request_id` or metadata
+/// first, then (for checkouts) the checkout id stored when it was created.
+fn pending_token(
+    store: &EntitlementsStore,
+    data: &Value,
+    checkout_id: Option<&str>,
+) -> Option<String> {
+    let candidates = [
+        str_field(data, "request_id"),
+        data.get("metadata")
+            .and_then(|m| str_field(m, "link_token")),
+    ];
+    candidates
+        .into_iter()
+        .flatten()
+        .find(|t| store.get_pending(t).is_some())
         .map(str::to_string)
+        .or_else(|| checkout_id.and_then(|id| store.pending_token_for_checkout(id)))
 }
 
-/// The pending link token this payload belongs to: metadata first, then the
-/// checkout session id we stored when creating the session.
-fn pending_token(store: &EntitlementsStore, data: &Value) -> Option<String> {
-    let from_metadata = data
-        .get("metadata")
-        .and_then(|m| str_field(m, "link_token"))
-        .filter(|t| store.get_pending(t).is_some())
-        .map(str::to_string);
-    from_metadata.or_else(|| {
-        str_field(data, "checkout_session_id").and_then(|id| store.pending_token_for_checkout(id))
-    })
-}
-
-async fn on_payment_succeeded(store: &Arc<EntitlementsStore>, data: &Value) -> Result<(), String> {
-    let payment_id = str_field(data, "payment_id").map(str::to_string);
-    let subscription_id = str_field(data, "subscription_id").map(str::to_string);
-
-    if let Some(token) = pending_token(store, data) {
-        let customer = customer_id(data);
-        store
-            .with_disk_lock(|s| {
-                s.attach_billing_ids_to_pending(
-                    &token,
-                    customer.clone(),
-                    subscription_id.clone(),
-                    payment_id.clone(),
-                )
-            })
-            .await??;
-        info!(link_token = %token, "Checkout paid; pending entitlement ready for !link");
+async fn on_checkout_completed(store: &Arc<EntitlementsStore>, data: &Value) -> Result<(), String> {
+    let order = data.get("order").cloned().unwrap_or(Value::Null);
+    let order_status = str_field(&order, "status").unwrap_or("");
+    if order_status != "paid" {
+        info!(
+            order_status,
+            "checkout.completed without a paid order; waiting"
+        );
         return Ok(());
     }
-
-    // A renewal (or a payment after the code was already linked): keep access on.
-    if let Some(sub_id) = subscription_id {
-        if store.find_by_subscription_id(&sub_id).is_some() {
-            store
-                .with_disk_lock(|s| {
-                    s.update_by_subscription(&sub_id, EntitlementStatus::Active, Some(None))
-                })
-                .await??;
-            info!(%sub_id, "Renewal payment; entitlement active");
-            return Ok(());
-        }
-    }
-    info!(
-        ?payment_id,
-        "payment.succeeded for no known entitlement; ignoring"
-    );
+    let checkout_id = str_field(data, "id");
+    let Some(token) = pending_token(store, data, checkout_id) else {
+        info!(
+            ?checkout_id,
+            "checkout.completed for no known pending code; ignoring"
+        );
+        return Ok(());
+    };
+    let customer = id_of(data, "customer");
+    let subscription = id_of(data, "subscription");
+    let order_id = str_field(&order, "id").map(str::to_string);
+    store
+        .with_disk_lock(|s| {
+            s.attach_billing_ids_to_pending(
+                &token,
+                customer.clone(),
+                subscription.clone(),
+                order_id.clone(),
+            )
+        })
+        .await??;
+    info!(link_token = %token, "Checkout paid; pending entitlement ready for !link");
     Ok(())
 }
 
 async fn on_subscription_event(
     store: &Arc<EntitlementsStore>,
-    dodo: &DodoConfig,
+    creem: &CreemConfig,
     kind: &str,
     data: &Value,
 ) -> Result<(), String> {
-    let Some(sub_id) = str_field(data, "subscription_id").map(str::to_string) else {
-        warn!(
-            event_type = kind,
-            "subscription event without subscription_id"
-        );
+    let Some(sub_id) = str_field(data, "id").map(str::to_string) else {
+        warn!(event_type = kind, "subscription event without id");
         return Ok(());
     };
-    let Some((status, expires)) = map_subscription(data, Utc::now()) else {
-        info!(event_type = kind, %sub_id, "Subscription not yet started; nothing to do");
-        return Ok(());
-    };
+    let (status, expires) = map_subscription(kind, data, Utc::now());
 
     if store.find_by_subscription_id(&sub_id).is_none() {
-        // First event for this subscription: attach it to the pending row if the
-        // subscription is paid up, so `!link` works even before payment.succeeded.
-        match pending_token(store, data) {
+        // First event for this subscription: a paid-up subscription unlocks the
+        // pending code, so `!link` works even before checkout.completed.
+        match pending_token(store, data, None) {
             Some(token) if status == EntitlementStatus::Active => {
-                let customer = customer_id(data);
+                let customer = id_of(data, "customer");
+                let payment = id_of(data, "last_transaction")
+                    .or_else(|| str_field(data, "last_transaction_id").map(str::to_string));
                 let sub = sub_id.clone();
                 store
                     .with_disk_lock(|s| {
@@ -222,7 +196,7 @@ async fn on_subscription_event(
                             &token,
                             customer.clone(),
                             Some(sub.clone()),
-                            None,
+                            payment.clone(),
                         )
                     })
                     .await??;
@@ -233,8 +207,8 @@ async fn on_subscription_event(
         return Ok(());
     }
 
-    // A plan change in the billing portal switches the product.
-    if let Some(sku) = str_field(data, "product_id").and_then(|p| sku_for_product(p, dodo)) {
+    // A plan change (upgrade in the portal or via the API) switches the product.
+    if let Some(sku) = id_of(data, "product").and_then(|p| sku_for_product(&p, creem)) {
         let current = store.find_by_subscription_id(&sub_id).map(|r| r.plan_sku);
         if current.is_some_and(|c| c != sku) {
             store
@@ -250,51 +224,46 @@ async fn on_subscription_event(
     Ok(())
 }
 
-/// Map a Dodo subscription to (status, new `expires_at`), following Dodo's
-/// guidance for each status. `None` means there is nothing to apply yet
-/// (`pending`).
+/// Map a Creem subscription event to (status, new `expires_at`).
 ///
-/// - `active`: access; ends at the period end if the customer scheduled a cancel.
-/// - `past_due`: access until `past_due_ends_at` (or a 7-day grace).
-/// - `cancelled`: access to the period end when cancelled at the next billing
-///   date, otherwise none.
-/// - `on_hold`, `paused`, `expired`, `failed`: no access. A later `active`
-///   (payment fixed, unpaused) restores it.
+/// - `active` / `trialing` (and any `subscription.paid`): access, no expiry.
+/// - `scheduled_cancel`: access until `current_period_end_date`, the end of the
+///   period already paid for; Creem then sends `canceled`.
+/// - `past_due`: access during a 7-day grace while Creem retries the payment.
+/// - `canceled`, `unpaid`, `paused`, and `subscription.expired` (period ended
+///   unpaid; Creem leaves `status` unchanged on that event): no access.
 pub fn map_subscription(
+    kind: &str,
     data: &Value,
     now: DateTime<Utc>,
-) -> Option<(EntitlementStatus, Option<Option<DateTime<Utc>>>)> {
-    let future_date = |key: &str| {
-        str_field(data, key)
-            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-            .map(|d| d.with_timezone(&Utc))
-            .filter(|d| *d > now)
-    };
-    let next_billing = future_date("next_billing_date");
-    let ends_at_period_end = data
-        .get("cancel_at_next_billing_date")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let period_end = next_billing.filter(|_| ends_at_period_end);
-    let grace = future_date("past_due_ends_at")
-        .unwrap_or_else(|| now + Duration::days(PAST_DUE_GRACE_DAYS));
+) -> (EntitlementStatus, Option<Option<DateTime<Utc>>>) {
     let revoked = (EntitlementStatus::Canceled, Some(None));
+    let grace = Some(Some(now + Duration::days(PAST_DUE_GRACE_DAYS)));
+    if kind == "subscription.expired" {
+        return revoked;
+    }
+    if kind == "subscription.paid" {
+        return (EntitlementStatus::Active, Some(None));
+    }
+    let period_end = str_field(data, "current_period_end_date")
+        .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+        .map(|d| d.with_timezone(&Utc))
+        .filter(|d| *d > now);
 
     match str_field(data, "status").unwrap_or("") {
-        "active" => Some((EntitlementStatus::Active, Some(period_end))),
-        "past_due" => Some((EntitlementStatus::PastDue, Some(Some(grace)))),
-        "cancelled" => Some(match period_end {
+        "active" | "trialing" => (EntitlementStatus::Active, Some(None)),
+        "scheduled_cancel" => match period_end {
             Some(end) => (EntitlementStatus::Active, Some(Some(end))),
             None => revoked,
-        }),
-        "on_hold" | "paused" | "expired" | "failed" => Some(revoked),
-        "pending" => None,
+        },
+        "past_due" => (EntitlementStatus::PastDue, grace),
+        "canceled" | "unpaid" | "paused" | "expired" => revoked,
         other => {
             warn!(
                 status = other,
-                "Unknown Dodo subscription status; treating as past due"
+                "Unknown Creem subscription status; treating as past due"
             );
-            Some((EntitlementStatus::PastDue, Some(Some(grace))))
+            (EntitlementStatus::PastDue, grace)
         }
     }
 }
@@ -304,47 +273,25 @@ pub(crate) mod tests {
     use super::*;
     use serde_json::json;
 
-    /// Sign like Dodo does, for tests across the crate.
-    pub fn sign(secret: &str, id: &str, ts: i64, body: &[u8]) -> String {
-        let key = BASE64
-            .decode(secret.strip_prefix("whsec_").unwrap())
-            .unwrap();
-        let mut mac = HmacSha256::new_from_slice(&key).unwrap();
-        mac.update(format!("{id}.{ts}.").as_bytes());
+    /// Sign like Creem does, for tests across the crate.
+    pub fn sign(secret: &str, body: &[u8]) -> String {
+        let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).unwrap();
         mac.update(body);
-        format!("v1,{}", BASE64.encode(mac.finalize().into_bytes()))
-    }
-
-    const SECRET: &str = "whsec_dGVzdC1zZWNyZXQtZm9yLXNpZ3N0YWNr";
-
-    #[test]
-    fn verify_signature_accepts_valid_and_any_of_several() {
-        let body = br#"{"type":"payment.succeeded"}"#;
-        let sig = sign(SECRET, "msg_1", 1_700_000_000, body);
-        assert!(verify_signature(body, "msg_1", "1700000000", &sig, SECRET, 1_700_000_000).is_ok());
-        let several = format!("v1,AAAA {sig}");
-        assert!(
-            verify_signature(body, "msg_1", "1700000000", &several, SECRET, 1_700_000_010).is_ok()
-        );
+        hex::encode(mac.finalize().into_bytes())
     }
 
     #[test]
-    fn verify_signature_rejects_tampering_and_old_timestamps() {
-        let body = b"{}";
-        let sig = sign(SECRET, "msg_1", 1_700_000_000, body);
-        let wrong_body =
-            verify_signature(b"{ }", "msg_1", "1700000000", &sig, SECRET, 1_700_000_000);
-        assert!(wrong_body.unwrap_err().contains("mismatch"));
-        let wrong_id = verify_signature(body, "msg_2", "1700000000", &sig, SECRET, 1_700_000_000);
-        assert!(wrong_id.is_err());
-        let late = verify_signature(body, "msg_1", "1700000000", &sig, SECRET, 1_700_000_600);
-        assert!(late.unwrap_err().contains("tolerance"));
-        assert!(verify_signature(body, "msg_1", "x", &sig, SECRET, 0).is_err());
-        assert!(verify_signature(body, "", "1700000000", &sig, SECRET, 1_700_000_000).is_err());
-        assert!(verify_signature(body, "msg_1", "1700000000", &sig, "", 1_700_000_000).is_err());
-        assert!(
-            verify_signature(body, "msg_1", "1700000000", &sig, "whsec_!!", 1_700_000_000).is_err()
-        );
+    fn verify_signature_accepts_valid_and_rejects_tampering() {
+        let body = br#"{"eventType":"checkout.completed"}"#;
+        let sig = sign("whsec_test", body);
+        assert!(verify_signature(body, &sig, "whsec_test").is_ok());
+        assert!(verify_signature(body, &sig.to_uppercase(), "whsec_test").is_ok());
+        assert!(verify_signature(b"{ }", &sig, "whsec_test")
+            .unwrap_err()
+            .contains("mismatch"));
+        assert!(verify_signature(body, &sig, "other").is_err());
+        assert!(verify_signature(body, "", "whsec_test").is_err());
+        assert!(verify_signature(body, &sig, "  ").is_err());
     }
 
     #[test]
@@ -356,56 +303,66 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn id_of_reads_strings_and_objects() {
+        let v = json!({ "a": "cust_1", "b": { "id": "sub_1" }, "c": null, "d": "" });
+        assert_eq!(id_of(&v, "a").as_deref(), Some("cust_1"));
+        assert_eq!(id_of(&v, "b").as_deref(), Some("sub_1"));
+        assert_eq!(id_of(&v, "c"), None);
+        assert_eq!(id_of(&v, "d"), None);
+        assert_eq!(id_of(&v, "missing"), None);
+    }
+
+    #[test]
     fn subscription_status_mapping() {
         let now = Utc::now();
         let later = (now + Duration::days(20)).to_rfc3339();
-        let soon = (now + Duration::days(3)).to_rfc3339();
         let earlier = (now - Duration::days(1)).to_rfc3339();
-        let map = |v: serde_json::Value| map_subscription(&v, now).unwrap();
+        let map = |kind: &str, v: Value| map_subscription(kind, &v, now);
         let days = |e: Option<Option<DateTime<Utc>>>| (e.unwrap().unwrap() - now).num_days();
+        let revoked = (EntitlementStatus::Canceled, Some(None));
 
+        for st in ["active", "trialing"] {
+            assert_eq!(
+                map("subscription.update", json!({ "status": st })),
+                (EntitlementStatus::Active, Some(None))
+            );
+        }
         assert_eq!(
-            map(json!({"status": "active", "next_billing_date": later})),
-            (EntitlementStatus::Active, Some(None))
+            map("subscription.paid", json!({ "status": "past_due" })),
+            (EntitlementStatus::Active, Some(None)),
+            "a payment restores access"
         );
-        let (s, e) = map(json!({
-            "status": "active", "cancel_at_next_billing_date": true, "next_billing_date": later
-        }));
+
+        let (s, e) = map(
+            "subscription.scheduled_cancel",
+            json!({ "status": "scheduled_cancel", "current_period_end_date": later }),
+        );
         assert_eq!(s, EntitlementStatus::Active);
         assert_eq!(days(e), 20, "access runs to the period end");
-
-        let (s, e) = map(json!({
-            "status": "cancelled", "cancel_at_next_billing_date": true, "next_billing_date": later
-        }));
-        assert_eq!(s, EntitlementStatus::Active);
-        assert_eq!(days(e), 20);
-        assert_eq!(
-            map(json!({"status": "cancelled", "next_billing_date": later})),
-            (EntitlementStatus::Canceled, Some(None)),
-            "an immediate cancel revokes now"
-        );
         assert_eq!(
             map(
-                json!({"status": "cancelled", "cancel_at_next_billing_date": true, "next_billing_date": earlier})
+                "subscription.update",
+                json!({ "status": "scheduled_cancel", "current_period_end_date": earlier })
             ),
-            (EntitlementStatus::Canceled, Some(None))
+            revoked
         );
 
-        let (s, e) = map(json!({"status": "past_due", "past_due_ends_at": soon}));
-        assert_eq!(s, EntitlementStatus::PastDue);
-        assert_eq!(days(e), 3);
         for st in ["past_due", "weird"] {
-            let (s, e) = map(json!({ "status": st }));
+            let (s, e) = map("subscription.past_due", json!({ "status": st }));
             assert_eq!(s, EntitlementStatus::PastDue, "{st}");
             assert!((6..=7).contains(&days(e)), "{st}");
         }
-        for st in ["on_hold", "paused", "expired", "failed"] {
+        for st in ["canceled", "unpaid", "paused", "expired"] {
             assert_eq!(
-                map(json!({ "status": st })),
-                (EntitlementStatus::Canceled, Some(None)),
+                map("subscription.update", json!({ "status": st })),
+                revoked,
                 "{st}"
             );
         }
-        assert!(map_subscription(&json!({"status": "pending"}), now).is_none());
+        assert_eq!(
+            map("subscription.expired", json!({ "status": "active" })),
+            revoked,
+            "expired ends access even though Creem keeps the old status"
+        );
     }
 }

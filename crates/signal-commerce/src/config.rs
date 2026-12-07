@@ -13,7 +13,7 @@ pub struct Config {
     #[serde(default)]
     pub entitlements: EntitlementsConfig,
     #[serde(default)]
-    pub dodo: DodoConfig,
+    pub creem: CreemConfig,
     #[serde(default)]
     pub site: SiteConfig,
     #[serde(default)]
@@ -44,20 +44,16 @@ pub struct EntitlementsConfig {
     pub legacy_compose_hash: String,
 }
 
-/// Dodo Payments (merchant of record). Env: `DODO__…`.
-#[derive(Debug, Clone, Deserialize)]
-pub struct DodoConfig {
-    /// API key (`dodo_test_…` / `dodo_live_…`). Never log.
+/// Creem (merchant of record). Env: `CREEM__…`.
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct CreemConfig {
+    /// API key (`creem_test_…` in test mode, `creem_…` live). Never log.
     #[serde(default)]
     pub api_key: String,
-    /// Webhook signing secret (`whsec_…`, Standard Webhooks).
+    /// Webhook signing secret from the Creem dashboard (Developers → Webhooks).
     #[serde(default)]
     pub webhook_secret: String,
-    /// `test_mode` or `live_mode`; picks the API host. Defaults to test mode so a
-    /// missing setting can never charge real cards.
-    #[serde(default = "default_dodo_environment")]
-    pub environment: String,
-    /// Overrides the API host (tests). Empty uses the host for `environment`.
+    /// Overrides the API host (tests). Empty picks it from the key.
     #[serde(default)]
     pub api_base: String,
     #[serde(default)]
@@ -76,17 +72,23 @@ pub struct DodoConfig {
     pub product_lifetime_10: String,
 }
 
-impl DodoConfig {
-    /// API host for this config, without a trailing slash.
+impl CreemConfig {
+    /// True for a test-mode key. Test and live keys only work on their own host.
+    pub fn is_test_mode(&self) -> bool {
+        self.api_key.trim().starts_with("creem_test_")
+    }
+
+    /// API base including `/v1`, without a trailing slash. Test keys use the
+    /// test host, so a test key can never charge real cards.
     pub fn base_url(&self) -> String {
         let base = self.api_base.trim();
         if !base.is_empty() {
             return base.trim_end_matches('/').to_string();
         }
-        if self.environment.trim() == "live_mode" {
-            "https://live.dodopayments.com".into()
+        if self.is_test_mode() {
+            "https://test-api.creem.io/v1".into()
         } else {
-            "https://test.dodopayments.com".into()
+            "https://api.creem.io/v1".into()
         }
     }
 }
@@ -135,23 +137,6 @@ impl Default for EntitlementsConfig {
     }
 }
 
-impl Default for DodoConfig {
-    fn default() -> Self {
-        Self {
-            api_key: String::new(),
-            webhook_secret: String::new(),
-            environment: default_dodo_environment(),
-            api_base: String::new(),
-            product_all_access_3: String::new(),
-            product_all_access_10: String::new(),
-            product_all_access_3_yearly: String::new(),
-            product_all_access_10_yearly: String::new(),
-            product_lifetime_3: String::new(),
-            product_lifetime_10: String::new(),
-        }
-    }
-}
-
 impl Default for SiteConfig {
     fn default() -> Self {
         Self {
@@ -187,10 +172,6 @@ fn default_true() -> bool {
 
 fn default_entitlements_path() -> PathBuf {
     PathBuf::from("/data/entitlements.enc")
-}
-
-fn default_dodo_environment() -> String {
-    "test_mode".into()
 }
 
 fn default_site_public_base() -> String {
@@ -240,22 +221,28 @@ mod tests {
     fn defaults() {
         let s = ServerConfig::default();
         assert_eq!(s.port, 8082);
-        let dodo = DodoConfig::default();
-        assert_eq!(dodo.environment, "test_mode");
-        assert_eq!(dodo.base_url(), "https://test.dodopayments.com");
+        let creem = CreemConfig::default();
+        assert!(!creem.is_test_mode());
+        assert_eq!(creem.base_url(), "https://api.creem.io/v1");
     }
 
     #[test]
-    fn dodo_base_url_follows_environment_or_override() {
-        let live = DodoConfig {
-            environment: "live_mode".into(),
-            ..DodoConfig::default()
+    fn creem_base_url_follows_the_key_or_override() {
+        let test = CreemConfig {
+            api_key: "creem_test_abc".into(),
+            ..CreemConfig::default()
         };
-        assert_eq!(live.base_url(), "https://live.dodopayments.com");
-        let custom = DodoConfig {
-            api_base: "http://127.0.0.1:9/".into(),
-            ..live
+        assert!(test.is_test_mode());
+        assert_eq!(test.base_url(), "https://test-api.creem.io/v1");
+        let live = CreemConfig {
+            api_key: "creem_abc".into(),
+            ..CreemConfig::default()
         };
-        assert_eq!(custom.base_url(), "http://127.0.0.1:9");
+        assert_eq!(live.base_url(), "https://api.creem.io/v1");
+        let custom = CreemConfig {
+            api_base: "http://127.0.0.1:9/v1/".into(),
+            ..test
+        };
+        assert_eq!(custom.base_url(), "http://127.0.0.1:9/v1");
     }
 }

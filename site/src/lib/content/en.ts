@@ -3,6 +3,10 @@ import type { SiteContent } from './types';
 /** Monthly prices, shared by the Plans offers and the FAQ so they cannot drift. */
 const PRICE_3_GROUPS = '$10';
 const PRICE_10_GROUPS = '$25';
+const PRICE_3_GROUPS_YEARLY = '$100';
+const PRICE_10_GROUPS_YEARLY = '$250';
+const PRICE_3_GROUPS_LIFETIME = '$299';
+const PRICE_10_GROUPS_LIFETIME = '$749';
 
 export const en: SiteContent = {
 	meta: {
@@ -139,7 +143,8 @@ export const en: SiteContent = {
 						{
 							q: 'How much does it cost?',
 							a: [
-								`Plans start at ${PRICE_3_GROUPS} a month for up to three groups, or ${PRICE_10_GROUPS} a month for up to ten. See the Plans page for details.`
+								`Monthly plans are ${PRICE_3_GROUPS} a month for up to three groups, or ${PRICE_10_GROUPS} a month for up to ten. Yearly plans are ${PRICE_3_GROUPS_YEARLY} and ${PRICE_10_GROUPS_YEARLY} a year, which works out to two months free.`,
+								`For a limited time there is also a lifetime plan: pay once, ${PRICE_3_GROUPS_LIFETIME} or ${PRICE_10_GROUPS_LIFETIME}, with no renewals. See the Plans page for details.`
 							]
 						},
 						{
@@ -266,10 +271,70 @@ export const en: SiteContent = {
 						featured: true
 					}
 				],
+				yearlyOffers: [
+					{
+						id: 'all-access-3-yearly',
+						name: 'All-access · 3 groups',
+						badge: 'Up to 3 groups',
+						blurb:
+							'Enable Sigstack in up to three Signal groups. Every member in those chats gets every feature.',
+						priceLabel: PRICE_3_GROUPS_YEARLY,
+						period: '/yr',
+						ctaLabel: 'Subscribe yearly'
+					},
+					{
+						id: 'all-access-10-yearly',
+						name: 'All-access · 10 groups',
+						badge: 'Up to 10 groups',
+						blurb:
+							'Same all-access model for larger organizers—up to ten groups, all members included.',
+						priceLabel: PRICE_10_GROUPS_YEARLY,
+						period: '/yr',
+						ctaLabel: 'Subscribe yearly',
+						featured: true
+					}
+				],
+				billing: {
+					label: 'Billing',
+					monthly: 'Monthly',
+					yearly: 'Yearly',
+					yearlyNote: '2 months free'
+				},
+				refundSummary:
+					'Cancel any time and keep access until the end of the period you paid for. Payments are non-refundable, with a few exceptions.',
+				refundLinkLabel: 'Refund Policy',
 				ctaLoadingLabel: 'Starting checkout…',
 				checkoutNotConfigured:
 					'Checkout is not configured for this site build. Set PUBLIC_COMMERCE_API_BASE_URL and redeploy.',
 				checkoutFailed: 'Could not start checkout. Try again in a moment.'
+			},
+			lifetime: {
+				eyebrow: 'Limited offer',
+				title: 'Lifetime access',
+				lead: 'Pay once instead of every month. This is a limited offer: it is only available while it appears on this page, and we may end it at any time.',
+				terms:
+					'Final sale: not refundable, except in the cases in the Refund Policy. “Lifetime” means for as long as Sigstack operates, with the same group limit and fair use as the other plans.',
+				offers: [
+					{
+						id: 'lifetime-3',
+						name: 'Lifetime · 3 groups',
+						badge: 'Up to 3 groups',
+						blurb: 'Pay once and keep Sigstack in up to three Signal groups, with no renewals.',
+						priceLabel: PRICE_3_GROUPS_LIFETIME,
+						period: ' once',
+						ctaLabel: 'Buy lifetime access'
+					},
+					{
+						id: 'lifetime-10',
+						name: 'Lifetime · 10 groups',
+						badge: 'Up to 10 groups',
+						blurb: 'Pay once and keep Sigstack in up to ten Signal groups, with no renewals.',
+						priceLabel: PRICE_10_GROUPS_LIFETIME,
+						period: ' once',
+						ctaLabel: 'Buy lifetime access',
+						featured: true
+					}
+				]
 			},
 			footnote:
 				'Alpha is free with a code. Paid Subscribe opens Stripe Checkout; after payment, send !link in a Signal DM, invite Sigstack, then !enable-sigstack. Get started walks through the full path.'
@@ -316,6 +381,62 @@ export const en: SiteContent = {
 			signalLinkMissing: 'Signal link not configured yet—ask your organizer how to DM Sigstack.',
 			enableNext:
 				'After you link, create or open a Signal group, invite Sigstack, then run !enable-sigstack so everyone in that chat can use Sigstack.'
+		}
+	},
+	ui: {
+		trustLabel: 'What Sigstack does',
+		trust: [
+			{
+				title: 'Private by hardware.',
+				body: 'Runs in a trusted execution environment. Check it with `!verify`.'
+			},
+			{
+				title: 'Translation your way.',
+				body: 'Quote-replies in one chat, or a thread for each language.'
+			},
+			{
+				title: 'Voice messages to text.',
+				body: 'A transcript under each note, in the same group.'
+			}
+		],
+		moreAbout: 'More about {feature}',
+		video: {
+			title: 'See how it works',
+			lead: 'A two-minute tour of translation, Language Threads, transcription and the sealed hardware behind them.',
+			languageNote: '',
+			label: 'Explainer video: how Sigstack works',
+			captionsLabel: 'English captions'
+		},
+		chatDemo: {
+			caption:
+				'Example Signal group chat: Sigstack replies to each message with a translation and posts a transcript under a voice message.',
+			groupMeta: '24 members · Sigstack on',
+			voiceMessage: 'Voice message',
+			voiceQuote: 'voice message',
+			transcriptLabel: 'Transcript:'
+		},
+		catalog: {
+			calloutTitle: 'Different features, different language lists.',
+			calloutBody:
+				'Language Threads supports more languages than in-chat auto-translate. In-chat auto needs to detect the language of each message, so Basque and Swahili are available in Language Threads and manual `!translate` only.',
+			showFor: 'Show languages for',
+			count: '{count} languages',
+			inSignal: 'In Signal:',
+			listLabel: '{feature} languages',
+			features: {
+				threads: {
+					label: 'Language Threads',
+					hint: '`!translate-me-thread`, Bilingual Threads, `!list-langs`'
+				},
+				inChatAuto: {
+					label: 'In-chat auto-translate',
+					hint: '`!translate-all-on`, `!translate-me-on`, `!list-langs-in-chat`'
+				},
+				manual: {
+					label: 'Manual translate (quote-reply)',
+					hint: 'Reply with `!translate <code>`, same list as Language Threads'
+				}
+			}
 		}
 	},
 	legalPrivacy: {
@@ -408,6 +529,52 @@ export const en: SiteContent = {
 			}
 		]
 	},
+	legalRefund: {
+		title: 'Refund Policy',
+		updated: 'December 2026',
+		sections: [
+			{
+				title: 'Summary',
+				body: 'Payments for Sigstack are non-refundable once complete, except in the cases listed below. You can cancel a monthly or yearly plan at any time.'
+			},
+			{
+				title: 'Cancelling a monthly or yearly plan',
+				items: [
+					'Cancelling stops future renewals. You keep access until the end of the month or year you already paid for.',
+					'We do not refund the unused part of a billing period.',
+					'To cancel, email contact@bread.coop.'
+				]
+			},
+			{
+				title: 'The lifetime offer',
+				items: [
+					'Lifetime access is a limited offer. It is only available while it appears on the Plans page, and we may end it at any time.',
+					'It is a final sale: it is not refundable, except in the cases listed below.',
+					'“Lifetime” means for as long as Sigstack operates, with the same group limit and fair use as the other plans.'
+				]
+			},
+			{
+				title: 'When we do refund',
+				items: [
+					'You were charged twice, or charged by mistake.',
+					'You were charged after you cancelled.',
+					'Sigstack never worked in your group because of a problem on our side, and you tell us within 30 days of paying.',
+					'The law that applies to you requires a refund.'
+				]
+			},
+			{
+				title: 'How to ask for a refund',
+				body: [
+					'Email contact@bread.coop with the date of the payment and the plan it was for. We reply within a few working days. Approved refunds go back to the original payment method; your bank decides how long that takes.',
+					'If something went wrong, please contact us before disputing the charge with your bank, so we can fix it quickly.'
+				]
+			},
+			{
+				title: 'Changes',
+				body: 'If we change this policy, we will update this page and the date at the top. Changes do not apply to payments made before them.'
+			}
+		]
+	},
 	legalTerms: {
 		title: 'Terms of Service',
 		updated: 'August 2026',
@@ -427,6 +594,10 @@ export const en: SiteContent = {
 			{
 				title: 'Changes',
 				body: 'These terms are a public stub pending commercial launch. Operators may update them when subscriptions ship.'
+			},
+			{
+				title: 'Payments, renewals and refunds',
+				body: 'Monthly and yearly plans renew automatically until you cancel. The lifetime plan is a limited offer paid once; “lifetime” means for as long as Sigstack operates. Refunds are covered by the Refund Policy.'
 			},
 			{
 				title: 'Contact',

@@ -15,7 +15,7 @@ use tower_http::trace::TraceLayer;
 use tracing::{info, warn};
 
 use crate::config::{Config, SiteConfig, StripeConfig};
-use crate::sku::{parse_plan_sku, plan_sku_str, price_id_for};
+use crate::sku::{parse_plan_sku, plan_sku_str, price_id_for, CHECKOUT_SKUS};
 use crate::stripe_client::{StripeClient, PENDING_TTL_HOURS};
 use crate::webhook::{handle_event, verify_signature, SeenEvents, StripeEvent};
 
@@ -80,7 +80,10 @@ async fn create_checkout_session(
         return (
             StatusCode::BAD_REQUEST,
             Json(ErrorBody {
-                error: "unknown plan_sku; expected all-access-3 or all-access-10".into(),
+                error: format!(
+                    "unknown plan_sku; expected one of: {}",
+                    CHECKOUT_SKUS.map(plan_sku_str).join(", ")
+                ),
             }),
         )
             .into_response();
@@ -145,7 +148,14 @@ async fn create_checkout_session(
 
     match state
         .stripe
-        .create_checkout_session(&price_id, &plan, &link_token, &success_url, &cancel_url)
+        .create_checkout_session(
+            &price_id,
+            &plan,
+            &link_token,
+            &success_url,
+            &cancel_url,
+            sku.is_one_time(),
+        )
         .await
     {
         Ok(session) => {
@@ -255,7 +265,7 @@ mod tests {
     use sha2::Sha256;
     use signal_bot::entitlements_store::{EntitlementStatus, PlanSku};
     use tower::ServiceExt;
-    use wiremock::matchers::{method, path};
+    use wiremock::matchers::{body_string_contains, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     type HmacSha256 = Hmac<Sha256>;
@@ -271,6 +281,7 @@ mod tests {
                 webhook_secret: "whsec_test".into(),
                 price_all_access_3: "price_3".into(),
                 price_all_access_10: "price_10".into(),
+                price_lifetime_3: "price_life_3".into(),
                 api_base: api_base.unwrap_or_else(|| "https://api.stripe.com".into()),
                 ..StripeConfig::default()
             },
@@ -360,6 +371,72 @@ mod tests {
         let pending = store.get_pending(&parsed.link_token).unwrap();
         assert_eq!(pending.plan_sku, PlanSku::AllAccess3);
         assert_eq!(pending.source, EntitlementSource::Stripe);
+    }
+
+    #[tokio::test]
+    async fn checkout_lifetime_uses_one_time_payment_mode() {
+        let mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/checkout/sessions"))
+            .and(body_string_contains("mode=payment"))
+            .and(body_string_contains("price_life_3"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "id": "cs_life",
+                "url": "https://checkout.stripe.com/c/pay/cs_life",
+                "metadata": {}
+            })))
+            .expect(1)
+            .mount(&mock)
+            .await;
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        let cfg = test_cfg(Some(mock.uri()));
+        let stripe = StripeClient::new(&cfg.stripe).unwrap();
+        let app = create_router(
+            state_from_parts(store.clone(), stripe, &cfg),
+            &cfg.site.cors_origin,
+        );
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/v1/checkout/sessions")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"plan_sku":"lifetime-3"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(res.into_body(), 1024 * 64)
+            .await
+            .unwrap();
+        let parsed: CreateCheckoutResponse = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(parsed.plan_sku, "lifetime-3");
+        let pending = store.get_pending(&parsed.link_token).unwrap();
+        assert_eq!(pending.plan_sku, PlanSku::Lifetime3);
+    }
+
+    #[tokio::test]
+    async fn checkout_closed_offer_without_price_is_unavailable() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = test_store(dir.path().join("e.enc")).await;
+        let cfg = test_cfg(None);
+        let stripe = StripeClient::new(&cfg.stripe).unwrap();
+        let app = create_router(state_from_parts(store, stripe, &cfg), &cfg.site.cors_origin);
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/v1/checkout/sessions")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"plan_sku":"lifetime-10"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 
     #[tokio::test]

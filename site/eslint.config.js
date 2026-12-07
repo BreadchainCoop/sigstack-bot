@@ -34,8 +34,11 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		rules: {
+			// Internal links go through `localHref()` ($lib/localHref.ts), which calls
+			// `resolve()` and then adds the /es/ or /fr/ prefix. The rule cannot see
+			// through that helper, so it checks programmatic navigation only.
+			'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }]
+		}
 	}
 );

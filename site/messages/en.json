@@ -18,5 +18,14 @@
 	"lang_label": "Language",
 	"theme_to_light": "Switch to light mode",
 	"theme_to_dark": "Switch to dark mode",
-	"stub_locale_note": "Full localization coming soon — showing English content."
+	"skip_to_content": "Skip to content",
+	"menu_open": "Open menu",
+	"menu_close": "Close menu",
+	"table_command": "Command",
+	"table_where": "Where",
+	"table_effect": "Effect",
+	"updated_on": "Updated {date}",
+	"nav_alpha": "Alpha",
+	"command_list": "command list",
+	"footer_refund_policy": "Refund Policy"
 }

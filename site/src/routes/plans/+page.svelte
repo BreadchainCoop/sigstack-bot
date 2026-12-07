@@ -5,11 +5,16 @@
 	import { commerceApiBase, createCheckoutSession } from '$lib/commerceCheckout';
 	import Button from '$lib/components/Button.svelte';
 	import * as m from '$lib/paraglide/messages';
+	import { localHref } from '$lib/localHref';
 
 	const { pages, meta } = $derived(getContent(getLocale()));
 	const page = $derived(pages.plans);
 
 	let loadingSku = $state<string | null>(null);
+	let billing = $state<'monthly' | 'yearly'>('monthly');
+	const offers = $derived(billing === 'yearly' ? page.paid.yearlyOffers : page.paid.offers);
+	/** The lifetime plan is a limited offer: set PUBLIC_LIFETIME_OFFER=closed to take it off the page. */
+	const lifetimeOpen = $derived(env.PUBLIC_LIFETIME_OFFER !== 'closed');
 	let checkoutError = $state<string | null>(null);
 
 	async function startCheckout(planSku: string) {
@@ -55,8 +60,17 @@
 	<h2 id="paid-heading">{page.paid.title}</h2>
 	<p class="lead">{page.paid.lead}</p>
 	<p class="paid-note muted">{page.paid.note}</p>
+	<div class="billing" role="group" aria-label={page.paid.billing.label}>
+		<button type="button" aria-pressed={billing === 'monthly'} onclick={() => (billing = 'monthly')}
+			>{page.paid.billing.monthly}</button
+		>
+		<button type="button" aria-pressed={billing === 'yearly'} onclick={() => (billing = 'yearly')}
+			>{page.paid.billing.yearly}
+			<span class="saving">{page.paid.billing.yearlyNote}</span></button
+		>
+	</div>
 	<div class="offer-grid paid-grid">
-		{#each page.paid.offers as offer, i (offer.id)}
+		{#each offers as offer, i (offer.id)}
 			<article class="panel offer" class:featured={offer.featured} style="--offer-i: {i}">
 				<p class="eyebrow scope">{offer.badge}</p>
 				<h3>{offer.name}</h3>
@@ -72,10 +86,41 @@
 			</article>
 		{/each}
 	</div>
+	<p class="refund-summary muted">
+		{page.paid.refundSummary}
+		<a href={localHref('/refund-policy')}>{page.paid.refundLinkLabel}</a>
+	</p>
 	{#if checkoutError}
 		<p class="checkout-error" role="alert">{checkoutError}</p>
 	{/if}
 </section>
+
+{#if lifetimeOpen}
+	<section class="section lifetime panel" aria-labelledby="lifetime-heading">
+		<p class="limited-badge">{page.lifetime.eyebrow}</p>
+		<h2 id="lifetime-heading">{page.lifetime.title}</h2>
+		<p class="lead">{page.lifetime.lead}</p>
+		<div class="offer-grid paid-grid">
+			{#each page.lifetime.offers as offer, i (offer.id)}
+				<article class="panel offer" class:featured={offer.featured} style="--offer-i: {i}">
+					<p class="eyebrow scope">{offer.badge}</p>
+					<h3>{offer.name}</h3>
+					<p class="offer-blurb">{offer.blurb}</p>
+					<p class="price">
+						<span class="amount">{offer.priceLabel}</span><span class="period">{offer.period}</span>
+					</p>
+					<Button disabled={loadingSku !== null} onclick={() => startCheckout(offer.id)}>
+						{loadingSku === offer.id ? page.paid.ctaLoadingLabel : offer.ctaLabel}
+					</Button>
+				</article>
+			{/each}
+		</div>
+		<p class="lifetime-terms muted">
+			{page.lifetime.terms}
+			<a href={localHref('/refund-policy')}>{page.paid.refundLinkLabel}</a>
+		</p>
+	</section>
+{/if}
 
 <p class="footnote muted">{page.footnote}</p>
 
@@ -172,6 +217,78 @@
 		font-weight: 500;
 		color: var(--muted);
 		margin-left: 0.15rem;
+	}
+
+	.billing {
+		display: inline-flex;
+		gap: var(--space-1);
+		padding: var(--space-1);
+		margin-bottom: var(--space-5);
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+	}
+
+	.billing button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 0.45rem 1rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.billing button[aria-pressed='true'] {
+		background: var(--accent-strong);
+		color: var(--on-accent);
+	}
+
+	.billing button:focus-visible {
+		outline: 2px solid var(--accent-2);
+		outline-offset: 2px;
+	}
+
+	.saving {
+		font-size: 0.75rem;
+		font-weight: 700;
+		padding: 0.1rem 0.5rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--brand-aqua) 22%, transparent);
+		color: var(--fg);
+	}
+
+	.refund-summary,
+	.lifetime-terms {
+		max-width: 44rem;
+		margin: var(--space-4) 0 0;
+		font-size: 0.95rem;
+	}
+
+	.lifetime {
+		margin-top: var(--space-6);
+		border-color: color-mix(in srgb, var(--brand-aqua) 55%, var(--border));
+	}
+
+	.lifetime h2 {
+		margin: 0 0 var(--space-3);
+	}
+
+	.limited-badge {
+		display: inline-block;
+		margin: 0 0 var(--space-3);
+		padding: 0.2rem 0.7rem;
+		border-radius: 999px;
+		background: var(--accent-2-strong);
+		color: #ffffff;
+		font-size: 0.8rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 	}
 
 	.checkout-error {

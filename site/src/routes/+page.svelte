@@ -2,6 +2,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
 	import ChatDemo from '$lib/components/ChatDemo.svelte';
+	import RichText from '$lib/components/RichText.svelte';
 	import FaqList from '$lib/components/FaqList.svelte';
 	import LanguageThreadsDiagram from '$lib/components/LanguageThreadsDiagram.svelte';
 	import InChatDiagram from '$lib/components/InChatDiagram.svelte';
@@ -9,6 +10,7 @@
 	import Button from '$lib/components/Button.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { onMount } from 'svelte';
+	import { asset } from '$app/paths';
 	import { ShieldCheck, Translate, Microphone } from 'phosphor-svelte';
 
 	const content = $derived(getContent(getLocale()));
@@ -61,27 +63,42 @@
 	<ChatDemo />
 </section>
 
-<ul class="trust" aria-label="What Sigstack does">
-	<li class="panel">
-		<ShieldCheck size={24} weight="bold" aria-hidden="true" />
-		<span
-			><strong>Private by hardware.</strong> Runs in a trusted execution environment. Check it with
-			<code>!verify</code>.</span
-		>
-	</li>
-	<li class="panel">
-		<Translate size={24} weight="bold" aria-hidden="true" />
-		<span
-			><strong>Translation your way.</strong> Quote-replies in one chat, or a thread for each language.</span
-		>
-	</li>
-	<li class="panel">
-		<Microphone size={24} weight="bold" aria-hidden="true" />
-		<span
-			><strong>Voice messages to text.</strong> A transcript under each note, in the same group.</span
-		>
-	</li>
+<ul class="trust" aria-label={content.ui.trustLabel}>
+	{#each content.ui.trust as item, i (i)}
+		{@const Icon = [ShieldCheck, Translate, Microphone][i]}
+		<li class="panel">
+			<Icon size={24} weight="bold" aria-hidden="true" />
+			<span><strong>{item.title}</strong> <RichText text={item.body} /></span>
+		</li>
+	{/each}
 </ul>
+
+<section class="section video" id="video" aria-labelledby="video-title">
+	<h2 id="video-title">{content.ui.video.title}</h2>
+	<p class="lead">{content.ui.video.lead}</p>
+	<video
+		class="explainer"
+		controls
+		playsinline
+		preload="none"
+		width="854"
+		height="480"
+		poster={asset('/video/sigstack-explainer-poster.jpg')}
+		aria-label={content.ui.video.label}
+	>
+		<source src={asset('/video/sigstack-explainer.mp4')} type="video/mp4" />
+		<track
+			kind="captions"
+			src={asset('/video/sigstack-explainer.en.vtt')}
+			srclang="en"
+			label={content.ui.video.captionsLabel}
+			default={getLocale() !== 'en'}
+		/>
+	</video>
+	{#if content.ui.video.languageNote}
+		<p class="video-note muted">{content.ui.video.languageNote}</p>
+	{/if}
+</section>
 
 <section class="section features" id="features" aria-labelledby="features-title">
 	<h2 id="features-title">{pages.features.title}</h2>
@@ -92,7 +109,7 @@
 				<h3 id="{feature.id}-title">{feature.title}</h3>
 				<p class="blurb">{feature.blurb}</p>
 				<details bind:open={open[feature.id]}>
-					<summary>More about {feature.title}</summary>
+					<summary>{content.ui.moreAbout.replace('{feature}', feature.title)}</summary>
 					<p class="detail-lead">{feature.lead}</p>
 					{#if feature.id === 'language-threads'}
 						<LanguageThreadsDiagram />
@@ -155,6 +172,27 @@
 		flex-shrink: 0;
 		color: var(--accent-2);
 		margin-top: 0.15rem;
+	}
+
+	.video {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
+	}
+
+	.explainer {
+		display: block;
+		width: 100%;
+		height: auto;
+		max-width: 960px;
+		aspect-ratio: 16 / 9;
+		margin-top: var(--space-5);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+		background: #000;
+	}
+
+	.video-note {
+		margin-top: var(--space-3);
+		font-size: 0.9rem;
 	}
 
 	.faq {

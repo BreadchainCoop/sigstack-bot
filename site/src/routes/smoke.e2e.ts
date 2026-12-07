@@ -153,6 +153,59 @@ test.describe('smoke', () => {
 		await expect(page.locator('.cmd-row')).toHaveCount(0);
 	});
 
+	test('plans page switches to yearly and shows the limited lifetime offer', async ({ page }) => {
+		await page.goto('./plans/');
+		const billing = page.getByRole('group', { name: 'Billing' });
+		await expect(billing.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await billing.getByRole('button', { name: /Yearly/ }).click();
+		await expect(page.getByText('$100')).toBeVisible();
+		await expect(page.getByText('$250')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Subscribe yearly' })).toHaveCount(2);
+
+		const lifetime = page.locator('section.lifetime');
+		await expect(lifetime.getByText('Limited offer', { exact: true })).toBeVisible();
+		await expect(
+			lifetime.getByRole('heading', { level: 2, name: 'Lifetime access' })
+		).toBeVisible();
+		await expect(lifetime).toContainText('we may end it at any time');
+		await expect(lifetime).toContainText('Final sale');
+		await expect(lifetime.getByRole('button', { name: 'Buy lifetime access' })).toHaveCount(2);
+
+		// Switching billing replays the cards' fade-in; check contrast once it has finished.
+		await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+		const results = await new AxeBuilder({ page }).analyze();
+		const serious = results.violations.filter((v) =>
+			['serious', 'critical'].includes(v.impact ?? '')
+		);
+		expect(serious).toEqual([]);
+	});
+
+	test('refund policy is linked from plans and the footer', async ({ page }) => {
+		await page.goto('./plans/');
+		await page.locator('.refund-summary').getByRole('link', { name: 'Refund Policy' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Refund Policy' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'When we do refund' })).toBeVisible();
+		await page.goto('./');
+		await page.getByRole('contentinfo').getByRole('link', { name: 'Refund Policy' }).click();
+		await expect(page).toHaveURL(/\/refund-policy\/?$/);
+		await expect(page.getByText('consumer law', { exact: false })).toHaveCount(0);
+	});
+
+	test('home page has the explainer video with captions', async ({ page, request }) => {
+		await page.goto('./');
+		const video = page.locator('#video video');
+		await expect(video).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'See how it works' })).toBeVisible();
+		for (const sel of ['source', 'track[kind="captions"]']) {
+			const src = await video.locator(sel).getAttribute('src');
+			expect((await request.get(new URL(src!, page.url()).href)).ok()).toBe(true);
+		}
+		await expect(page.getByText('Can I get a refund?')).toHaveCount(0);
+	});
+
 	test('checkout cancel returns to plans', async ({ page }) => {
 		await page.goto('./checkout/cancel/');
 		await expect(page.getByRole('heading', { level: 1, name: 'Checkout canceled' })).toBeVisible();
@@ -273,6 +326,29 @@ test.describe('smoke', () => {
 		await expectNoHorizontalOverflow(page);
 		await page.goto('./privacy/');
 		await expectNoHorizontalOverflow(page);
+	});
+
+	test('language menu moves to the Spanish and French addresses, translated', async ({ page }) => {
+		await page.goto('./privacy/');
+		await page.setViewportSize({ width: 1200, height: 800 });
+		await page.getByRole('button', { name: 'Language' }).click();
+		await page.getByRole('link', { name: 'Español' }).click();
+		await expect(page).toHaveURL(/\/es\/privacy\/?$/);
+		await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+		await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Privacy and trust');
+		const nav = page.getByRole('navigation', { name: 'Primary' });
+		await expect(nav.getByRole('link', { name: 'Planes' })).toHaveAttribute('href', /\/es\/plans/);
+
+		await page.goto('./fr/');
+		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+		await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(
+			'Does your Signal group speak more than one language?'
+		);
+		const results = await new AxeBuilder({ page }).analyze();
+		const serious = results.violations.filter((v) =>
+			['serious', 'critical'].includes(v.impact ?? '')
+		);
+		expect(serious).toEqual([]);
 	});
 });
 

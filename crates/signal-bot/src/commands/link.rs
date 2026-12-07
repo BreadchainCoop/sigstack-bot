@@ -57,6 +57,10 @@ impl LinkHandler {
         match sku {
             PlanSku::AllAccess3 => "All-access · 3 groups",
             PlanSku::AllAccess10 => "All-access · 10 groups",
+            PlanSku::AllAccess3Yearly => "All-access · 3 groups · yearly",
+            PlanSku::AllAccess10Yearly => "All-access · 10 groups · yearly",
+            PlanSku::Lifetime3 => "Lifetime · 3 groups",
+            PlanSku::Lifetime10 => "Lifetime · 10 groups",
             PlanSku::BundleAllAlpha => "Alpha all-access",
         }
     }

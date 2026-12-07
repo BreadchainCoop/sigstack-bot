@@ -1,34 +1,53 @@
+<script lang="ts">
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getDiagramText } from '$lib/content/diagrams';
+
+	const t = $derived(getDiagramText(getLocale()));
+</script>
+
 <figure class="diagram diagram-panel" aria-labelledby="promise-diagram-title">
-	<p id="promise-diagram-title" class="sr-only">
-		Comparison of a policy promise versus hardware-backed proof with in-chat verification.
-	</p>
+	<p id="promise-diagram-title" class="sr-only">{t.privacyPromise.srDescription}</p>
 
 	<svg viewBox="0 0 520 280" role="img" aria-hidden="true" class="canvas">
 		<rect x="40" y="24" width="440" height="220" rx="10" class="card" />
-		<text x="260" y="52" text-anchor="middle" class="label">Trust model</text>
-		<text x="260" y="70" text-anchor="middle" class="tag">policy vs hardware</text>
+		<text x="260" y="52" text-anchor="middle" class="label">{t.privacyPromise.title}</text>
+		<text x="260" y="70" text-anchor="middle" class="tag"
+			>{t.privacyPromise.policyVsHardwareTag}</text
+		>
 
 		<!-- Promise column -->
 		<rect x="60" y="96" width="180" height="120" rx="8" class="bubble" />
-		<text x="150" y="124" text-anchor="middle" class="who">Typical cloud bot</text>
-		<text x="150" y="148" text-anchor="middle" class="msg">Privacy policy</text>
-		<text x="150" y="168" text-anchor="middle" class="msg">Legal agreement</text>
-		<text x="150" y="192" text-anchor="middle" class="hint">you trust the vendor</text>
+		<text x="150" y="124" text-anchor="middle" class="who">{t.privacyPromise.typicalBotLabel}</text>
+		<text x="150" y="148" text-anchor="middle" class="msg"
+			>{t.privacyPromise.privacyPolicyLine}</text
+		>
+		<text x="150" y="168" text-anchor="middle" class="msg"
+			>{t.privacyPromise.legalAgreementLine}</text
+		>
+		<text x="150" y="192" text-anchor="middle" class="hint">{t.privacyPromise.trustVendorHint}</text
+		>
 
 		<!-- Proof column -->
 		<rect x="280" y="96" width="180" height="120" rx="8" class="bubble bubble-sealed" />
-		<text x="370" y="124" text-anchor="middle" class="who">Sigstack</text>
-		<text x="370" y="148" text-anchor="middle" class="msg">TEE isolation</text>
-		<text x="370" y="168" text-anchor="middle" class="msg">!verify challenge</text>
-		<text x="370" y="192" text-anchor="middle" class="hint">you can check the box</text>
+		<text x="370" y="124" text-anchor="middle" class="who">{t.privacyPromise.sigstackLabel}</text>
+		<text x="370" y="148" text-anchor="middle" class="msg">{t.privacyPromise.teeIsolationLine}</text
+		>
+		<text x="370" y="168" text-anchor="middle" class="msg"
+			>{t.privacyPromise.verifyChallengeLine}</text
+		>
+		<text x="370" y="192" text-anchor="middle" class="hint">{t.privacyPromise.checkBoxHint}</text>
 	</svg>
 
 	<figcaption class="footer diagram-footer">
 		<div class="caption">
 			<ul class="rules">
-				<li><strong>Promise:</strong> written terms the host could still violate in practice</li>
 				<li>
-					<strong>Proof:</strong> sealed memory plus <code>!verify</code> for the code Sigstack runs
+					<strong>{t.privacyPromise.rulePromiseLabel}</strong>
+					{t.privacyPromise.rulePromiseText}
+				</li>
+				<li>
+					<strong>{t.privacyPromise.ruleProofLabel}</strong>
+					{t.privacyPromise.ruleProofBefore}<code>!verify</code>{t.privacyPromise.ruleProofAfter}
 				</li>
 			</ul>
 		</div>

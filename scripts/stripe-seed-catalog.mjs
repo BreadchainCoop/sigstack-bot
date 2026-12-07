@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Seed Stripe **test** catalog: one Product, two monthly Prices for all-access packs.
+ * Seed Stripe **test** catalog: one Product with monthly, yearly and one-time
+ * (limited lifetime offer) Prices for the all-access packs.
  *
  * Usage:
  *   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-seed-catalog.mjs
@@ -22,23 +23,74 @@ const API = 'https://api.stripe.com/v1';
 const PRODUCT_META_KEY = 'sigstack_catalog';
 const PRODUCT_META_VALUE = 'all-access';
 
-/** @type {const} */
+/**
+ * `interval` is the Stripe recurring interval; `null` is a one-time Price (lifetime offer).
+ * `envKey` is the docker/.env variable the Price ID goes in.
+ */
 const PACKS = [
 	{
 		planSku: 'all-access-3',
 		lookupKey: 'all-access-3-monthly',
 		nickname: 'All-access · 3 groups',
 		unitAmount: 1000,
-		maxGroups: '3'
+		maxGroups: '3',
+		interval: 'month',
+		envKey: 'STRIPE_PRICE_ALL_ACCESS_3'
 	},
 	{
 		planSku: 'all-access-10',
 		lookupKey: 'all-access-10-monthly',
 		nickname: 'All-access · 10 groups',
 		unitAmount: 2500,
-		maxGroups: '10'
+		maxGroups: '10',
+		interval: 'month',
+		envKey: 'STRIPE_PRICE_ALL_ACCESS_10'
+	},
+	{
+		planSku: 'all-access-3-yearly',
+		lookupKey: 'all-access-3-yearly',
+		nickname: 'All-access · 3 groups · yearly',
+		unitAmount: 10000,
+		maxGroups: '3',
+		interval: 'year',
+		envKey: 'STRIPE_PRICE_ALL_ACCESS_3_YEARLY'
+	},
+	{
+		planSku: 'all-access-10-yearly',
+		lookupKey: 'all-access-10-yearly',
+		nickname: 'All-access · 10 groups · yearly',
+		unitAmount: 25000,
+		maxGroups: '10',
+		interval: 'year',
+		envKey: 'STRIPE_PRICE_ALL_ACCESS_10_YEARLY'
+	},
+	{
+		planSku: 'lifetime-3',
+		lookupKey: 'lifetime-3-once',
+		nickname: 'Lifetime · 3 groups (limited offer)',
+		unitAmount: 29900,
+		maxGroups: '3',
+		interval: null,
+		envKey: 'STRIPE_PRICE_LIFETIME_3'
+	},
+	{
+		planSku: 'lifetime-10',
+		lookupKey: 'lifetime-10-once',
+		nickname: 'Lifetime · 10 groups (limited offer)',
+		unitAmount: 74900,
+		maxGroups: '10',
+		interval: null,
+		envKey: 'STRIPE_PRICE_LIFETIME_10'
 	}
 ];
+
+/** @param {(typeof PACKS)[number]} pack */
+function amountLabel(pack) {
+	const dollars = `$${(pack.unitAmount / 100).toFixed(0)}`;
+	if (pack.interval === 'month') return `${dollars}/mo`;
+	if (pack.interval === 'year') return `${dollars}/yr`;
+	return `${dollars} once`;
+}
 
 const key = process.env.STRIPE_SECRET_KEY?.trim();
 if (!key) {
@@ -167,7 +219,7 @@ async function findOrCreatePrice(productId, pack) {
 			unit_amount: String(pack.unitAmount),
 			nickname: pack.nickname,
 			lookup_key: pack.lookupKey,
-			recurring: { interval: 'month' },
+			...(pack.interval ? { recurring: { interval: pack.interval } } : {}),
 			metadata: {
 				plan_sku: pack.planSku,
 				max_groups: pack.maxGroups,
@@ -185,7 +237,7 @@ function renderCatalogBody(productId, rows) {
 		'|----------|------------|--------|------------|-----------------|',
 		...rows.map(
 			(r) =>
-				`| \`${r.planSku}\` | \`${r.lookupKey}\` | $${(r.unitAmount / 100).toFixed(0)}/mo | ${r.maxGroups} | \`${r.priceId}\` |`
+				`| \`${r.planSku}\` | \`${r.lookupKey}\` | ${amountLabel(r)} | ${r.maxGroups} | \`${r.priceId}\` |`
 		)
 	].join('\n');
 
@@ -198,8 +250,7 @@ ${table}
 Env placeholders for checkout (IDs are public; secret key stays out of git):
 
 \`\`\`bash
-STRIPE_PRICE_ALL_ACCESS_3=${rows[0].priceId}
-STRIPE_PRICE_ALL_ACCESS_10=${rows[1].priceId}
+${rows.map((r) => `${r.envKey}=${r.priceId}`).join('\n')}
 \`\`\`
 `;
 }
@@ -218,17 +269,10 @@ function writeCatalogDoc(productId, rows) {
 }
 
 const product = await findOrCreateProduct();
-/** @type {{ planSku: string, lookupKey: string, unitAmount: number, maxGroups: string, priceId: string }[]} */
 const rows = [];
 for (const pack of PACKS) {
 	const price = await findOrCreatePrice(product.id, pack);
-	rows.push({
-		planSku: pack.planSku,
-		lookupKey: pack.lookupKey,
-		unitAmount: pack.unitAmount,
-		maxGroups: pack.maxGroups,
-		priceId: price.id
-	});
+	rows.push({ ...pack, priceId: price.id });
 }
 
 console.log('\n' + renderCatalogBody(product.id, rows));

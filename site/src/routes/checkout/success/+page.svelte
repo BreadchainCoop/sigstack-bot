@@ -9,7 +9,7 @@
 	import LinkInSignal from '$lib/components/LinkInSignal.svelte';
 	import { env } from '$env/dynamic/public';
 
-	// Dodo Payments checkout returns here as (Dodo appends payment_id / subscription_id and status):
+	// Creem checkout returns here as (Creem appends checkout_id, order_id, customer_id, subscription_id, product_id and signature):
 	//   …/checkout/success/?code=<link_token>&plan=<plan_sku>
 	// Query params are client-only (static prerender cannot vary by searchParams).
 	const content = $derived(getContent(getLocale()));

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	SUPPORTED_LANGUAGES,
-	languageCountForFeature,
-	languagesForFeature
-} from './languages';
+import { SUPPORTED_LANGUAGES, languageCountForFeature, languagesForFeature } from './languages';
 
 describe('languages catalog', () => {
 	it('lists 32 Language Threads languages including Basque and Swahili', () => {

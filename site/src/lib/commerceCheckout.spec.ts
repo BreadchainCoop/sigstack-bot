@@ -34,7 +34,7 @@ describe('createCheckoutSession', () => {
 			ok: true,
 			status: 200,
 			json: async () => ({
-				url: 'https://test.checkout.dodopayments.com/session/cks_test_1',
+				url: 'https://checkout.creem.io/ch_test_1',
 				plan_sku: 'all-access-3',
 				link_token: 'tok-abc'
 			})
@@ -44,7 +44,7 @@ describe('createCheckoutSession', () => {
 
 		expect(result).toEqual({
 			ok: true,
-			url: 'https://test.checkout.dodopayments.com/session/cks_test_1',
+			url: 'https://checkout.creem.io/ch_test_1',
 			plan_sku: 'all-access-3',
 			link_token: 'tok-abc'
 		});

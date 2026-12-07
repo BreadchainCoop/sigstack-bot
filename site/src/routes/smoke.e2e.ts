@@ -126,7 +126,9 @@ test.describe('smoke', () => {
 		await expect(page.getByText('All-access · 10 groups')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Subscribe' })).toHaveCount(2);
 		await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible();
-		await expect(page.locator('.footnote')).toContainText('Paid Subscribe opens checkout from Dodo Payments');
+		await expect(page.locator('.footnote')).toContainText(
+			'Paid Subscribe opens checkout from Creem'
+		);
 		// CI/Pages builds without commerce URL show configure error (no network call).
 		await page.getByRole('button', { name: 'Subscribe' }).first().click();
 		await expect(page.getByRole('alert')).toContainText('PUBLIC_COMMERCE_API_BASE_URL');
@@ -148,7 +150,7 @@ test.describe('smoke', () => {
 	test('checkout success without code shows receipt fallback', async ({ page }) => {
 		await page.goto('./checkout/success/');
 		await expect(page.getByRole('heading', { level: 1, name: 'You are subscribed' })).toBeVisible();
-		await expect(page.getByText('Dodo Payments receipt email', { exact: false })).toBeVisible();
+		await expect(page.getByText('Creem receipt email', { exact: false })).toBeVisible();
 		await expect(page.getByText('!link', { exact: false })).toBeVisible();
 		await expect(page.locator('.cmd-row')).toHaveCount(0);
 	});

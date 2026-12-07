@@ -360,7 +360,7 @@ export const es: SiteContent = {
 				]
 			},
 			footnote:
-				'El acceso alfa es gratis con un código. Al suscribirte se abre el pago de Dodo Payments; después del pago, manda !link en un mensaje directo de Signal, invita a Sigstack y luego manda !enable-sigstack. Primeros pasos explica todo el proceso.'
+				'El acceso alfa es gratis con un código. Al suscribirte se abre el pago de Creem; después del pago, manda !link en un mensaje directo de Signal, invita a Sigstack y luego manda !enable-sigstack. Primeros pasos explica todo el proceso.'
 		},
 		checkoutSuccess: {
 			title: 'Ya tienes tu suscripción',
@@ -376,7 +376,7 @@ export const es: SiteContent = {
 			signalLinkMissing:
 				'El enlace de Signal todavía no está configurado. Pregúntale a quien organiza tu grupo cómo escribirle a Sigstack por mensaje directo.',
 			missingCode:
-				'No encontramos un código de vinculación en la dirección de esta página. Busca `!link <code>` en el correo de recibo de Dodo Payments y luego manda ese comando en un mensaje directo con Sigstack.',
+				'No encontramos un código de vinculación en la dirección de esta página. Busca `!link <code>` en el correo de recibo de Creem y luego manda ese comando en un mensaje directo con Sigstack.',
 			portalCta: 'Administrar facturación',
 			portalComingSoon: 'Administrar facturación (próximamente)',
 			getStartedCta: 'Todos los pasos de configuración'
@@ -623,7 +623,7 @@ export const es: SiteContent = {
 			},
 			{
 				title: 'Pagos, renovaciones y reembolsos',
-				body: 'Los planes de pago se venden a través de Dodo Payments, que actúa como comerciante registrado (merchant of record): procesa tu pago, gestiona los impuestos sobre las ventas y el IVA, y emite tu recibo. Los planes mensuales y anuales se renuevan automáticamente hasta que los canceles. El plan vitalicio es una oferta limitada que se paga una sola vez; “vitalicio” significa mientras Sigstack siga operando. Los reembolsos se rigen por la Política de reembolsos.'
+				body: 'Los planes de pago se venden a través de Creem, que actúa como comerciante registrado (merchant of record): procesa tu pago, gestiona los impuestos sobre las ventas y el IVA, y emite tu recibo. Los planes mensuales y anuales se renuevan automáticamente hasta que los canceles. El plan vitalicio es una oferta limitada que se paga una sola vez; “vitalicio” significa mientras Sigstack siga operando. Los reembolsos se rigen por la Política de reembolsos.'
 			},
 			{
 				title: 'Contacto',

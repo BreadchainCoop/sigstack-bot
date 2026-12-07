@@ -25,8 +25,24 @@ describe('getContent', () => {
 		expect(policy).not.toMatch(/Phala|NEAR|Whisper/);
 	});
 
-	it('falls back to English for es and fr stubs', () => {
-		expect(getContent('es').pages.features.title).toBe(getContent('en').pages.features.title);
-		expect(getContent('fr').pages.plans.title).toBe(getContent('en').pages.plans.title);
+	it('has full Spanish and French translations with the same shape as English', () => {
+		const shape = (v: unknown): unknown =>
+			Array.isArray(v)
+				? v.map(shape)
+				: v && typeof v === 'object'
+					? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)]))
+					: typeof v;
+		const en = getContent('en');
+		for (const locale of ['es', 'fr']) {
+			const c = getContent(locale);
+			expect(shape(c)).toEqual(shape(en));
+			expect(c.pages.home.title).not.toBe(en.pages.home.title);
+			expect(c.pages.features.sections.map((s) => s.id)).toEqual(
+				en.pages.features.sections.map((s) => s.id)
+			);
+			expect(JSON.stringify(c.legalPrivacy)).toContain('contact@bread.coop');
+			expect(JSON.stringify(c)).not.toMatch(/Phala|NEAR|Whisper/);
+		}
+		expect(getContent('de')).toBe(en);
 	});
 });

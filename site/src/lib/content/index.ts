@@ -1,13 +1,15 @@
 import type { SiteContent } from './types';
 import { en } from './en';
+import { es } from './es';
+import { fr } from './fr';
 
-/** FR/ES stubs fall back to English until copy is localized. */
+/** Page copy for a locale; anything unknown falls back to English. */
 export function getContent(locale: string): SiteContent {
 	switch (locale) {
-		case 'en':
 		case 'es':
+			return es;
 		case 'fr':
-			return en;
+			return fr;
 		default:
 			return en;
 	}

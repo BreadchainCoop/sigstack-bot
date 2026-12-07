@@ -31,7 +31,9 @@ export default defineConfig({
 				strict: true
 			}),
 			paths: {
-				base
+				base,
+				// Absolute links, so the /es/ and /fr/ prefixes can be added to them.
+				relative: false
 			},
 			prerender: {
 				handleMissingId: 'warn',

@@ -25,5 +25,6 @@
 	"table_where": "Où",
 	"table_effect": "Effet",
 	"updated_on": "Mis à jour : {date}",
-	"nav_alpha": "Alpha"
+	"nav_alpha": "Alpha",
+	"command_list": "liste des commandes"
 }

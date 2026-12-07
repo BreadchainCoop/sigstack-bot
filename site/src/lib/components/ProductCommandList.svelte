@@ -1,8 +1,10 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
+
 	let {
 		id,
 		menu,
-		label = 'command list'
+		label = m.command_list()
 	}: {
 		id: string;
 		menu: string;

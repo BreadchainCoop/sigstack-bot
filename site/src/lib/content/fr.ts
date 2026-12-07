@@ -461,7 +461,7 @@ export const fr: SiteContent = {
 			{
 				title: 'Qui nous sommes',
 				body: [
-					'Sigstack est un bot Signal de traduction de groupe et de transcription vocale, exploité par Bread Cooperative (« nous »). Cette politique explique quelles informations Sigstack et ce site traitent, pourquoi, et quels choix s’offrent à vous.',
+					'Sigstack est un bot Signal de traduction de groupe et de transcription vocale, exploité par Bread Cooperative DAO LLC, une DAO LLC à but non lucratif enregistrée dans la République des Îles Marshall (n° d’enregistrement 10204-25) (« nous »). Cette politique explique quelles informations Sigstack et ce site traitent, pourquoi, et quels choix s’offrent à vous.',
 					'Pour toute question sur cette politique ou sur vos informations, écrivez à contact@bread.coop.'
 				]
 			},

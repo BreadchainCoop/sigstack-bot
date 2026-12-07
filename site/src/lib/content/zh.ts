@@ -438,7 +438,7 @@ export const zh: SiteContent = {
 			{
 				title: '我们是谁',
 				body: [
-					'Sigstack 是一个用于群组翻译和语音转写的 Signal 机器人，由 Bread Cooperative（以下称「我们」）运营。本政策说明 Sigstack 和本网站会处理哪些信息、为什么处理，以及你有哪些选择。',
+					'Sigstack 是一个用于群组翻译和语音转写的 Signal 机器人，由 Bread Cooperative DAO LLC（一家在马绍尔群岛共和国注册的非营利 DAO LLC，注册号 10204-25）（以下称「我们」）运营。本政策说明 Sigstack 和本网站会处理哪些信息、为什么处理，以及你有哪些选择。',
 					'如果你对本政策或你的信息有任何疑问，请发送邮件至 contact@bread.coop。'
 				]
 			},

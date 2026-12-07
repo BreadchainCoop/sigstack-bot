@@ -446,7 +446,7 @@ export const en: SiteContent = {
 			{
 				title: 'Who we are',
 				body: [
-					'Sigstack is a Signal bot for group translation and voice transcription, run by Bread Cooperative (“we”, “us”). This policy explains what information Sigstack and this website handle, why, and what choices you have.',
+					'Sigstack is a Signal bot for group translation and voice transcription, run by Bread Cooperative DAO LLC, a non-profit DAO LLC registered in the Republic of the Marshall Islands (reg. no. 10204-25) (“we”, “us”). This policy explains what information Sigstack and this website handle, why, and what choices you have.',
 					'If you have a question about this policy or your information, email contact@bread.coop.'
 				]
 			},
@@ -577,8 +577,12 @@ export const en: SiteContent = {
 	},
 	legalTerms: {
 		title: 'Terms of Service',
-		updated: 'August 2026',
+		updated: 'December 2026',
 		sections: [
+			{
+				title: 'Who we are',
+				body: 'Sigstack is operated by Bread Cooperative DAO LLC, a non-profit DAO LLC registered in the Republic of the Marshall Islands (reg. no. 10204-25). Contact: contact@bread.coop.'
+			},
 			{
 				title: 'Service',
 				body: 'Sigstack is provided as a Signal automation for translation and transcription. Availability depends on the operator’s deployment.'
@@ -593,7 +597,7 @@ export const en: SiteContent = {
 			},
 			{
 				title: 'Changes',
-				body: 'These terms are a public stub pending commercial launch. Operators may update them when subscriptions ship.'
+				body: 'We may update these terms when the service changes. The date at the top shows when they were last revised.'
 			},
 			{
 				title: 'Payments, renewals and refunds',

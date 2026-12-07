@@ -90,7 +90,8 @@ function productBody(pack) {
 		price: pack.price,
 		currency: 'USD',
 		billing_type: once ? 'onetime' : 'recurring',
-		billing_period: pack.period,
+		// Creem rejects billing_period on one-time products.
+		...(once ? {} : { billing_period: pack.period }),
 		tax_mode: 'exclusive',
 		tax_category: 'saas',
 		external_id: pack.planSku,

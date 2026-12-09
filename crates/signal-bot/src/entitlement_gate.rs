@@ -75,7 +75,11 @@ fn owner_key(message: &BotMessage) -> String {
 /// Returns `Ok(())` when allowed, or `Err(GateDeny)` with user-facing copy.
 pub fn check_access(store: &EntitlementsStore, message: &BotMessage) -> Result<(), GateDeny> {
     let text = message.text.as_str();
-    if starts_with_word(text, "!link") {
+    // Linking, checking your plan and freeing a slot work with or without access.
+    if starts_with_word(text, "!link")
+        || starts_with_word(text, "!status")
+        || starts_with_word(text, "!disable-sigstack")
+    {
         return Ok(());
     }
 
@@ -299,6 +303,13 @@ mod tests {
         store.enable_sigstack("uuid-ada", "g1".into()).unwrap();
         assert!(check_access(&store, &group("!help", "uuid-bob", "g1")).is_ok());
         assert!(check_access(&store, &group("!help", "uuid-ada", "g1")).is_ok());
+    }
+
+    #[test]
+    fn status_and_disable_work_without_access() {
+        let store = EntitlementsStore::new_in_memory();
+        assert!(check_access(&store, &group("!status", "bob", "g1")).is_ok());
+        assert!(check_access(&store, &group("!disable-sigstack", "bob", "g1")).is_ok());
     }
 
     #[test]

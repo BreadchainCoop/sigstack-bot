@@ -199,6 +199,7 @@ pub async fn build_handlers(
     )));
     handlers.push(Box::new(LinkHandler::new(
         entitlements.clone(),
+        signal.clone(),
         bot_username,
     )));
     handlers.push(Box::new(CommandsHandler::new(group_prefs.clone())));

@@ -801,6 +801,70 @@ impl EntitlementsStore {
         Ok(record)
     }
 
+    /// Groups this owner's granting plans sponsor, in a stable order: each
+    /// plan's groups in the order they were enabled. `!status` numbers them
+    /// and `!disable-sigstack <n>` refers to those numbers.
+    pub fn sponsored_groups(&self, owner_key: &str, now: DateTime<Utc>) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for record in self.get_individual(owner_key) {
+            if record.is_granting_at(now) && record.plan_sku.is_group_claimable() {
+                for gid in Self::record_sponsored_groups(&record) {
+                    if !out.contains(&gid) {
+                        out.push(gid);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The plan `!enable-sigstack` would use for this owner: its SKU and the
+    /// groups it already covers. `None` when the owner has no such plan.
+    pub fn enable_slots(
+        &self,
+        owner_key: &str,
+        now: DateTime<Utc>,
+    ) -> Option<(PlanSku, Vec<String>)> {
+        self.get_individual(owner_key)
+            .into_iter()
+            .find(|r| r.plan_sku.is_group_claimable() && r.is_granting_at(now))
+            .map(|r| (r.plan_sku, Self::record_sponsored_groups(&r)))
+    }
+
+    /// Turn Sigstack off in `group_id` for plans this owner holds, freeing the
+    /// slot. Returns whether any of the owner's plans covered the group. Other
+    /// members' sponsorship of the same group is left alone.
+    pub fn disable_sigstack(self: &Arc<Self>, owner_key: &str, group_id: &str) -> bool {
+        let now = Utc::now();
+        let mut changed: Vec<EntitlementRecord> = Vec::new();
+        {
+            let mut individuals = self.individuals.write().unwrap();
+            let Some(list) = individuals.get_mut(owner_key) else {
+                return false;
+            };
+            for record in list.iter_mut() {
+                let before = record.enabled_group_ids.len();
+                record.enabled_group_ids.retain(|g| g != group_id);
+                let mut touched = record.enabled_group_ids.len() != before;
+                if record.claimed_group_id.as_deref() == Some(group_id) {
+                    record.claimed_group_id = None;
+                    touched = true;
+                }
+                if touched {
+                    record.updated_at = now;
+                    changed.push(record.clone());
+                }
+            }
+        }
+        for record in &changed {
+            self.reindex_record_groups(&record.id, Some(record));
+        }
+        if !changed.is_empty() {
+            self.schedule_persist();
+        }
+        !changed.is_empty()
+    }
+
     /// True when the owner has any active granting individual entitlement.
     pub fn has_active_individual(&self, owner_key: &str, now: DateTime<Utc>) -> bool {
         self.get_individual(owner_key)
@@ -1848,5 +1912,33 @@ mod tests {
         let store = EntitlementsStore::new_in_memory();
         assert!(!store.reload_if_stale().await.unwrap());
         store.reload().await.unwrap();
+    }
+
+    #[test]
+    fn disable_sigstack_clears_enabled_and_legacy_claims() {
+        let store = EntitlementsStore::new_in_memory();
+        assert!(!store.disable_sigstack("nobody", "g1"));
+
+        store.redeem_reusable_alpha("ada".into()).unwrap();
+        store.enable_sigstack("ada", "g1".into()).unwrap();
+        store.enable_sigstack("ada", "g2".into()).unwrap();
+        let mut record = store.get_individual("ada").remove(0);
+        record.claimed_group_id = Some("g-legacy".into());
+        store.upsert(record).unwrap();
+        assert_eq!(
+            store.sponsored_groups("ada", Utc::now()),
+            vec!["g1", "g2", "g-legacy"]
+        );
+
+        assert!(store.disable_sigstack("ada", "g-legacy"));
+        assert!(store.disable_sigstack("ada", "g1"));
+        assert!(!store.disable_sigstack("ada", "g1"));
+        assert_eq!(store.sponsored_groups("ada", Utc::now()), vec!["g2"]);
+        assert!(store.get_group("g1").is_empty());
+        assert!(store.get_group("g-legacy").is_empty());
+        let (sku, used) = store.enable_slots("ada", Utc::now()).unwrap();
+        assert_eq!(sku, PlanSku::BundleAllAlpha);
+        assert_eq!(used, vec!["g2"]);
+        assert!(store.enable_slots("nobody", Utc::now()).is_none());
     }
 }

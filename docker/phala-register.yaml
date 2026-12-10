@@ -1,0 +1,128 @@
+# Phala Cloud TEE: REGISTRATION / MAINTENANCE variant of docker/phala.yaml.
+#
+# Identical to docker/phala.yaml plus the signal-registration-proxy on :8081.
+# Use it only for the length of an ops job (register or re-link phone B, set the
+# profile or username), then upgrade back to docker/phala.yaml so the proxy is
+# not left on the internet. Both are in-place upgrades of the SAME CVM, so the
+# volumes (Signal identity, prefs, entitlements, proxy registry) are kept:
+#
+#   COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh
+#   # ... do the job against https://<app-id>-8081.<gateway>/ ...
+#   ./scripts/deploy_phala.sh            # back to docker/phala.yaml
+# (the script pins the production OS image and keeps logs private)
+#
+# Keep every service except the proxy in step with docker/phala.yaml.
+# Do not re-register phone A. Do not rename volumes below.
+# See docs/one-cvm-architecture.md#registration-proxy-on-demand
+
+services:
+  signal-api:
+    # 0.102 (signal-cli 0.14.10; security fixes). Keep in step with docker/phala.yaml.
+    image: bbernhard/signal-cli-rest-api@sha256:6b35b3527459aec9c459398de33f4f229239b3f17b0989d4bceb5191ad71fca9
+    environment:
+      - MODE=normal
+      - LOG_LEVEL=info
+    volumes:
+      - signal-config-translation:/home/.local/share/signal-cli
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  signal-bot:
+    image: ${SIGNAL_BOT_IMAGE}
+    environment:
+      - SIGNAL__SERVICE_URL=http://signal-api:8080
+      - SIGNAL__PHONE_NUMBER=${SIGNAL_PHONE}
+      - NEAR_AI__API_KEY=${NEAR_AI_API_KEY}
+      - NEAR_AI__BASE_URL=${NEAR_AI_BASE_URL:-https://cloud-api.near.ai/v1}
+      - NEAR_AI__MODEL=${NEAR_AI_MODEL:-deepseek-ai/DeepSeek-V4-Flash}
+      - NEAR_AI__TIMEOUT=${NEAR_AI_TIMEOUT:-120s}
+      - WHISPER__ENABLED=true
+      - WHISPER__SERVICE_URL=${NEAR_AI_BASE_URL:-https://cloud-api.near.ai/v1}
+      - WHISPER__MODEL=${WHISPER_MODEL:-openai/whisper-large-v3}
+      - WHISPER__TIMEOUT=${WHISPER_TIMEOUT:-120s}
+      - TRANSLATE_ALL__ENABLED=${TRANSLATE_ALL_ENABLED:-true}
+      - TRANSLATE_ALL__MAX_MESSAGES_PER_MINUTE=${TRANSLATE_ALL_MAX_MESSAGES_PER_MINUTE:-30}
+      - BOT__LOG_LEVEL=${LOG_LEVEL:-info}
+      - BOT__SIGNAL_USERNAME=${BOT_SIGNAL_USERNAME:-sigstack}
+      - BOT__GITHUB_REPO=${BOT_GITHUB_REPO:-https://github.com/BreadchainCoop/sigstack-bot}
+      - DSTACK__SOCKET_PATH=/var/run/dstack.sock
+      - GROUP_PREFERENCES__PERSIST=true
+      - GROUP_PREFERENCES__STORAGE_PATH=/data/group_prefs.enc
+      - GROUP_PREFERENCES__LEGACY_COMPOSE_HASH=${GROUP_PREFERENCES_LEGACY_COMPOSE_HASH:-}
+      - ENTITLEMENTS__PERSIST=true
+      - ENTITLEMENTS__STORAGE_PATH=/data/entitlements.enc
+      # Keep false until commerce E2E checklist is green; then set ENTITLEMENTS_ENFORCE=true in .phala.env.
+      - ENTITLEMENTS__ENFORCE=${ENTITLEMENTS_ENFORCE:-false}
+      - ENTITLEMENTS__LEGACY_COMPOSE_HASH=${ENTITLEMENTS_LEGACY_COMPOSE_HASH:-}
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock:ro
+      - group-prefs-translation:/data
+    depends_on:
+      - signal-api
+    restart: unless-stopped
+
+  signal-registration-proxy:
+    image: ${SIGNAL_PROXY_IMAGE}
+    environment:
+      - SIGNAL__API_URL=http://signal-api:8080
+      - REGISTRY__PATH=/data/registry.enc
+      - SERVER__LISTEN_ADDR=0.0.0.0
+      - SERVER__PORT=8081
+      - DSTACK__SOCKET_PATH=/var/run/dstack.sock
+      - RATE_LIMIT__GLOBAL_PER_MINUTE=${RATE_LIMIT_GLOBAL_PER_MINUTE:-60}
+      - RATE_LIMIT__PER_NUMBER_PER_HOUR=${RATE_LIMIT_PER_NUMBER_PER_HOUR:-10}
+      - LOG__LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock:ro
+      - registry-data:/data
+    ports:
+      - "8081:8081"
+    depends_on:
+      - signal-api
+    restart: unless-stopped
+
+  signal-commerce:
+    image: ${SIGNAL_COMMERCE_IMAGE}
+    environment:
+      - SERVER__LISTEN_ADDR=0.0.0.0
+      - SERVER__PORT=8082
+      - DSTACK__SOCKET_PATH=/var/run/dstack.sock
+      - ENTITLEMENTS__PERSIST=true
+      - ENTITLEMENTS__STORAGE_PATH=/data/entitlements.enc
+      - ENTITLEMENTS__LEGACY_COMPOSE_HASH=${ENTITLEMENTS_LEGACY_COMPOSE_HASH:-}
+      - STRIPE__SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE__WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - STRIPE__PRICE_ALL_ACCESS_3=${STRIPE_PRICE_ALL_ACCESS_3}
+      - STRIPE__PRICE_ALL_ACCESS_10=${STRIPE_PRICE_ALL_ACCESS_10}
+      - SITE__PUBLIC_BASE_URL=${SITE_PUBLIC_BASE_URL:-https://breadchaincoop.github.io/sigstack-bot/sigstack}
+      - SITE__CORS_ORIGIN=${SITE_CORS_ORIGIN:-https://breadchaincoop.github.io}
+      - LOG__LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock:ro
+      # Same volume as signal-bot — entitlements.enc (do not add a separate volume).
+      - group-prefs-translation:/data
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      - signal-bot
+    restart: unless-stopped
+
+volumes:
+  # Keep these names: renaming creates empty volumes and drops Signal identity + prefs.
+  signal-config-translation:
+    driver: local
+  registry-data:
+    driver: local
+  group-prefs-translation:
+    driver: local

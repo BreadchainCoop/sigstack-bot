@@ -76,7 +76,8 @@ More thorough local setup (Signal captcha registration, verify SMS/voice codes, 
 ```bash
 # In-place upgrade of the surviving CVM (phone B stays; do not create a replacement)
 phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
-  -c docker/phala.yaml -e docker/.phala.env --wait
+  -c docker/phala.yaml -e docker/.phala.env \
+  --image dstack-0.5.15 --no-public-logs --wait
 ```
 
 **Do not replace this CVM or wipe its volumes** for a routine upgrade. Disk holds the **registered Signal phone** and **encrypted user prefs**. TEE RAM is cleared on reboot; Phala reattaches named volumes on in-place upgrade. Details: [docs/one-cvm-architecture.md — CVM storage](docs/one-cvm-architecture.md#cvm-storage-keep-intact).

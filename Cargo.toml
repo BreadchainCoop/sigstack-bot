@@ -15,7 +15,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.100"
 license = "Apache-2.0"
 repository = "https://github.com/BreadchainCoop/sigstack-bot"
 
@@ -23,10 +23,16 @@ repository = "https://github.com/BreadchainCoop/sigstack-bot"
 # Async runtime
 tokio = { version = "1.35", features = ["full"] }
 
-# HTTP client
-reqwest = { version = "0.11", default-features = false, features = [
-    "json", "rustls-tls", "stream"
+# HTTP client. `rustls` = rustls 0.23 on the aws-lc-rs provider, which supports the
+# hybrid post-quantum key exchange X25519MLKEM768 (ring does not).
+reqwest = { version = "0.13", default-features = false, features = [
+    "json", "rustls", "stream"
 ] }
+# Not used directly: named so Cargo feature unification turns on
+# `prefer-post-quantum` for the rustls that reqwest uses, so every outbound TLS
+# handshake (NEAR AI, Stripe) offers X25519MLKEM768 first. Guards against
+# harvest-now-decrypt-later on message text and audio sent to NEAR AI.
+rustls = { version = "0.23", default-features = false, features = ["prefer-post-quantum"] }
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }

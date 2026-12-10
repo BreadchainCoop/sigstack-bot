@@ -21,6 +21,9 @@ const KEY_DERIVATION_PATH: &str = "signal-registration-proxy/registry";
 /// Nonce size for AES-GCM (96 bits = 12 bytes).
 const NONCE_SIZE: usize = 12;
 
+/// `.appinfo-bak` files older than this are deleted once the registry loads with GetKey.
+const BACKUP_RETENTION: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 60 * 60);
+
 /// Legacy AppInfo key: SHA256(compose_hash || app_id || path).
 fn appinfo_key(compose_hash: &str, app_id: &str) -> [u8; 32] {
     let mut hasher = Sha256::new();
@@ -123,9 +126,22 @@ impl EncryptedStore {
             }
         };
 
-        let app_info = self.dstack.get_app_info().await.map_err(|e| {
-            ProxyError::Encryption(format!("Failed to get AppInfo for key derivation: {}", e))
-        })?;
+        let app_info = match self.dstack.get_app_info().await {
+            Ok(info) => info,
+            Err(e) if !candidates.is_empty() => {
+                warn!(
+                    "dstack AppInfo unavailable; trying only the GetKey key: {}",
+                    e
+                );
+                return Ok((tee_key, candidates));
+            }
+            Err(e) => {
+                return Err(ProxyError::Encryption(format!(
+                    "Failed to get AppInfo for key derivation: {}",
+                    e
+                )))
+            }
+        };
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
         let app_id = app_info.app_id.as_deref().unwrap_or("unknown");
         candidates.push(("AppInfo compose_hash", appinfo_key(compose_hash, app_id)));
@@ -190,7 +206,9 @@ impl EncryptedStore {
         match tee_key {
             Some(tee_key) => {
                 *self.cached_key.write().unwrap() = Some(tee_key);
-                if used != tee_key {
+                if used == tee_key {
+                    self.prune_old_backup().await;
+                } else {
                     // The registry is loaded either way; a failed migration retries next boot.
                     match self.migrate(&registry, &data).await {
                         Ok(()) => info!("Re-encrypted the registry with the GetKey key"),
@@ -234,20 +252,39 @@ impl EncryptedStore {
         Ok((registry, data, used, tee_key))
     }
 
-    /// Keep the old ciphertext once as `.appinfo-bak` (written atomically), then save with
-    /// the GetKey key.
-    async fn migrate(&self, registry: &Registry, old: &[u8]) -> Result<(), ProxyError> {
+    fn backup_path(&self) -> PathBuf {
         let mut bak = self.storage_path.as_os_str().to_owned();
         bak.push(".appinfo-bak");
-        let bak = PathBuf::from(bak);
-        if !bak.exists() {
-            let mut tmp = bak.as_os_str().to_owned();
-            tmp.push(".tmp");
-            let tmp = PathBuf::from(tmp);
-            fs::write(&tmp, old).await?;
-            fs::rename(&tmp, &bak).await?;
-        }
+        PathBuf::from(bak)
+    }
+
+    /// Keep the old ciphertext as `.appinfo-bak` (atomically; overwritten on every migration,
+    /// so it holds the newest pre-GetKey data), then save with the GetKey key.
+    async fn migrate(&self, registry: &Registry, old: &[u8]) -> Result<(), ProxyError> {
+        let bak = self.backup_path();
+        let mut tmp = bak.as_os_str().to_owned();
+        tmp.push(".tmp");
+        let tmp = PathBuf::from(tmp);
+        fs::write(&tmp, old).await?;
+        fs::rename(&tmp, &bak).await?;
         self.save(registry).await
+    }
+
+    /// Delete `.appinfo-bak` once it is older than [`BACKUP_RETENTION`]: it is encrypted with
+    /// the public-derived AppInfo key.
+    async fn prune_old_backup(&self) {
+        let bak = self.backup_path();
+        let old_enough = std::fs::metadata(&bak)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > BACKUP_RETENTION);
+        if old_enough {
+            match fs::remove_file(&bak).await {
+                Ok(()) => info!("Deleted the expired pre-GetKey backup {:?}", bak),
+                Err(e) => warn!("Could not delete {:?}: {}", bak, e),
+            }
+        }
     }
 
     /// Check if a registry file exists.
@@ -668,5 +705,26 @@ mod tests {
         assert!(!path.exists());
         store.save(&one_record()).await.unwrap();
         assert_eq!(store.load().await.unwrap().count(), 1);
+    }
+
+    #[tokio::test]
+    async fn info_failure_keeps_the_getkey_candidate() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("registry.enc");
+        let up = agent(GetKeyBehavior::Derive([4; 32])).await;
+        EncryptedStore::new(up.client(), path.clone())
+            .save(&one_record())
+            .await
+            .unwrap();
+
+        let no_info = MockGuestAgent::start(MockGuestAgentConfig {
+            info_fails: true,
+            get_key: GetKeyBehavior::Derive([4; 32]),
+            ..Default::default()
+        })
+        .await;
+        let store = EncryptedStore::new(no_info.client(), path.clone());
+        assert_eq!(store.load().await.unwrap().count(), 1);
+        store.save(&one_record()).await.unwrap();
     }
 }

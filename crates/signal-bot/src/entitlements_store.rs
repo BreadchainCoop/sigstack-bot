@@ -9,7 +9,9 @@
 //! via `!enable-sigstack`; alpha is uncapped. Stripe catalog SKUs must match the site
 //! offer ids in `site/src/lib/content/en.ts` (plus `bundle-all-alpha`).
 
-use crate::group_preferences_store::{backup_before_reencrypt, LOAD_RETRY_DELAYS};
+use crate::group_preferences_store::{
+    backup_before_reencrypt, prune_old_backup, LOAD_RETRY_DELAYS,
+};
 use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm, Key, Nonce,
@@ -28,7 +30,7 @@ use std::sync::{Arc, RwLock};
 use std::time::SystemTime;
 use tokio::fs;
 use tokio::sync::Mutex;
-use tracing::{debug, info, warn};
+use tracing::{debug, error, info, warn};
 
 /// How often the bot refreshes entitlements from disk when a peer (commerce) may have written.
 pub const ENTITLEMENTS_RELOAD_INTERVAL: std::time::Duration = std::time::Duration::from_secs(15);
@@ -359,6 +361,8 @@ pub struct EntitlementsStore {
     /// process that cannot decrypt (GetKey down, rollback, peer re-encrypted) never replaces
     /// the real data.
     persist_blocked: AtomicBool,
+    /// Set with `persist_blocked` when the cause may pass (GetKey did not answer).
+    load_retryable: AtomicBool,
     /// File mtime observed at last successful load or persist (cross-process staleness).
     loaded_mtime: RwLock<Option<SystemTime>>,
     /// When true, [`Self::schedule_persist`] is a no-op (caller will persist under disk lock).
@@ -378,6 +382,7 @@ impl EntitlementsStore {
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
             persist_blocked: AtomicBool::new(false),
+            load_retryable: AtomicBool::new(false),
             loaded_mtime: RwLock::new(None),
             defer_persist: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
@@ -400,6 +405,7 @@ impl EntitlementsStore {
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
             persist_blocked: AtomicBool::new(false),
+            load_retryable: AtomicBool::new(false),
             loaded_mtime: RwLock::new(None),
             defer_persist: AtomicBool::new(false),
             legacy_compose_hashes,
@@ -413,20 +419,20 @@ impl EntitlementsStore {
                         info!("Loaded {count} entitlement records");
                         break;
                     }
-                    // The file exists but did not decrypt: the guest agent may still be starting.
-                    Err(e) if store.persist_blocked.load(Ordering::SeqCst) => match delays.next() {
+                    // GetKey did not answer: the guest agent may still be starting.
+                    Err(e) if store.load_retryable.load(Ordering::SeqCst) => match delays.next() {
                         Some(delay) => {
                             warn!("Could not load entitlements, retrying in {delay:?}: {e}");
                             tokio::time::sleep(*delay).await;
                         }
                         None => {
                             // Later reloads (reload_if_stale, with_disk_lock) retry and unblock.
-                            warn!("Could not load entitlements; saves stay blocked: {e}");
+                            error!("Could not load entitlements: {e}");
                             break;
                         }
                     },
                     Err(e) => {
-                        warn!("Could not load entitlements (starting fresh): {e}");
+                        error!("Could not load entitlements: {e}");
                         break;
                     }
                 }
@@ -450,6 +456,7 @@ impl EntitlementsStore {
             cached_key: RwLock::new(Some(key)),
             persist_lock: Mutex::new(()),
             persist_blocked: AtomicBool::new(false),
+            load_retryable: AtomicBool::new(false),
             loaded_mtime: RwLock::new(None),
             defer_persist: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
@@ -562,7 +569,7 @@ impl EntitlementsStore {
         let store = Arc::clone(self);
         tokio::spawn(async move {
             if let Err(e) = store.persist().await {
-                warn!("Failed to persist entitlements: {e}");
+                error!("Failed to persist entitlements: {e}");
             }
         });
     }
@@ -1075,10 +1082,14 @@ impl EntitlementsStore {
             }
         };
 
-        let app_info = dstack
-            .get_app_info()
-            .await
-            .map_err(|e| format!("Failed to get AppInfo for key derivation: {e}"))?;
+        let app_info = match dstack.get_app_info().await {
+            Ok(info) => info,
+            Err(e) if !candidates.is_empty() => {
+                warn!("dstack AppInfo unavailable; trying only the GetKey key: {e}");
+                return Ok((tee_key, candidates));
+            }
+            Err(e) => return Err(format!("Failed to get AppInfo for key derivation: {e}")),
+        };
         let app_id = app_info.app_id.as_deref().unwrap_or("unknown");
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
 
@@ -1185,6 +1196,7 @@ impl EntitlementsStore {
             Ok(data) => data,
             Err(e) => {
                 self.persist_blocked.store(true, Ordering::SeqCst);
+                self.load_retryable.store(false, Ordering::SeqCst);
                 return Err(format!("read entitlements: {e}"));
             }
         };
@@ -1214,7 +1226,9 @@ impl EntitlementsStore {
         match tee_key {
             Some(tee_key) => {
                 *self.cached_key.write().unwrap() = Some(tee_key);
-                if used_key != tee_key {
+                if used_key == tee_key {
+                    prune_old_backup(path).await;
+                } else {
                     // The data is loaded either way; a failed migration is retried next load.
                     let migrated = match backup_before_reencrypt(path, &data).await {
                         Ok(()) => self.persist_unlocked().await,
@@ -1243,7 +1257,17 @@ impl EntitlementsStore {
             }
         }
 
-        let (tee_key, candidates) = self.decrypt_keys().await?;
+        let (tee_key, candidates) = match self.decrypt_keys().await {
+            Ok(keys) => keys,
+            Err(e) => {
+                self.load_retryable.store(true, Ordering::SeqCst);
+                return Err(e);
+            }
+        };
+        // Worth retrying only while GetKey does not answer: with its key in hand, a file
+        // that still does not decrypt will not decrypt later either.
+        self.load_retryable
+            .store(tee_key.is_none(), Ordering::SeqCst);
         let mut last_err = "no candidate keys".to_string();
         for (label, key) in candidates {
             match decrypt_entitlements_blob(data, &key) {

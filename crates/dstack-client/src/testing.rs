@@ -27,6 +27,8 @@ pub enum GetKeyBehavior {
 pub struct MockGuestAgentConfig {
     pub app_id: String,
     pub compose_hash: String,
+    /// Answer `/Info` with HTTP 500.
+    pub info_fails: bool,
     pub get_key: GetKeyBehavior,
 }
 
@@ -35,6 +37,7 @@ impl Default for MockGuestAgentConfig {
         Self {
             app_id: "app-1".into(),
             compose_hash: "hash-1".into(),
+            info_fails: false,
             get_key: GetKeyBehavior::Derive([0x11; 32]),
         }
     }
@@ -147,6 +150,12 @@ async fn handle(
     };
 
     let out = match path.as_str() {
+        "/Info" if config.info_fails => {
+            return Ok(Response::builder()
+                .status(StatusCode::INTERNAL_SERVER_ERROR)
+                .body(Body::from("info down"))
+                .unwrap());
+        }
         "/Info" => format!(
             r#"{{"app_id":"{}","compose_hash":"{}","instance_id":"inst-1"}}"#,
             config.app_id, config.compose_hash

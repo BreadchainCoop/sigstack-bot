@@ -10,6 +10,8 @@ use dstack_client::DstackClient;
 use rand::RngCore;
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::RwLock;
 use tokio::fs;
 use tracing::{debug, info, warn};
 
@@ -19,12 +21,44 @@ const KEY_DERIVATION_PATH: &str = "signal-registration-proxy/registry";
 /// Nonce size for AES-GCM (96 bits = 12 bytes).
 const NONCE_SIZE: usize = 12;
 
+/// Legacy AppInfo key: SHA256(compose_hash || app_id || path).
+fn appinfo_key(compose_hash: &str, app_id: &str) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(compose_hash.as_bytes());
+    hasher.update(app_id.as_bytes());
+    hasher.update(KEY_DERIVATION_PATH.as_bytes());
+    hasher.finalize().into()
+}
+
+fn encrypt_blob(plaintext: &[u8], key: &[u8; 32]) -> Result<Vec<u8>, ProxyError> {
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let mut nonce_bytes = [0u8; NONCE_SIZE];
+    rand::thread_rng().fill_bytes(&mut nonce_bytes);
+    let ciphertext = cipher.encrypt(Nonce::from_slice(&nonce_bytes), plaintext)?;
+    let mut data = nonce_bytes.to_vec();
+    data.extend(ciphertext);
+    Ok(data)
+}
+
+fn decrypt_blob(data: &[u8], key: &[u8; 32]) -> Option<Vec<u8>> {
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    cipher
+        .decrypt(Nonce::from_slice(&data[..NONCE_SIZE]), &data[NONCE_SIZE..])
+        .ok()
+}
+
 /// TEE-encrypted persistent store for the registry.
 pub struct EncryptedStore {
     dstack: DstackClient,
     storage_path: PathBuf,
-    /// Cached key derived from AppInfo (used when DeriveKey not available)
-    cached_key: Option<[u8; 32]>,
+    /// Save key: the dstack `GetKey` key once obtained (or a fixed test key). Never the
+    /// public AppInfo key, so a failed GetKey call is retried on the next save.
+    cached_key: RwLock<Option<[u8; 32]>>,
+    /// True for [`Self::with_key`]: use only the fixed key, never dstack.
+    fixed_key: bool,
+    /// Set when the file exists but could not be read, decrypted or parsed at load. Blocks
+    /// saves, so a boot that cannot read it never replaces the real registry with an empty one.
+    save_blocked: AtomicBool,
 }
 
 impl EncryptedStore {
@@ -33,7 +67,9 @@ impl EncryptedStore {
         Self {
             dstack,
             storage_path,
-            cached_key: None,
+            cached_key: RwLock::new(None),
+            fixed_key: false,
+            save_blocked: AtomicBool::new(false),
         }
     }
 
@@ -42,95 +78,73 @@ impl EncryptedStore {
         Self {
             dstack,
             storage_path,
-            cached_key: Some(key),
+            cached_key: RwLock::new(Some(key)),
+            fixed_key: true,
+            save_blocked: AtomicBool::new(false),
         }
     }
 
-    /// Derive a 32-byte encryption key from TEE root of trust.
-    ///
-    /// The key is deterministic for the same TEE deployment (same compose hash),
-    /// which means:
-    /// - Same deployment can always decrypt its data
-    /// - Different deployment (modified compose) cannot decrypt old data
-    ///
-    /// Tries DeriveKey endpoint first; falls back to deriving from AppInfo
-    /// (compose_hash + app_id) if DeriveKey is not available.
-    async fn derive_key(&self) -> Result<[u8; 32], ProxyError> {
-        // Use cached key if available
-        if let Some(key) = self.cached_key {
-            debug!("Using cached encryption key");
+    /// Key for saving: dstack `GetKey` (bound to this app's KMS root key; stable across
+    /// restarts and compose upgrades). Never falls back to the public AppInfo key.
+    async fn save_key(&self) -> Result<[u8; 32], ProxyError> {
+        if let Some(key) = *self.cached_key.read().unwrap() {
             return Ok(key);
         }
+        let key = self
+            .dstack
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .map_err(|e| {
+                ProxyError::Encryption(format!("not saving the registry without the TEE key: {e}"))
+            })?;
+        *self.cached_key.write().unwrap() = Some(key);
+        Ok(key)
+    }
 
-        // Try the DeriveKey endpoint first
-        match self.dstack.derive_key(KEY_DERIVATION_PATH, None).await {
-            Ok(key_bytes) => {
-                if key_bytes.len() < 32 {
-                    return Err(ProxyError::Encryption(format!(
-                        "Derived key too short: {} bytes (need 32)",
-                        key_bytes.len()
-                    )));
-                }
-                let mut key = [0u8; 32];
-                key.copy_from_slice(&key_bytes[..32]);
-                info!("Using DeriveKey endpoint for encryption key");
-                return Ok(key);
-            }
-            Err(e) => {
-                warn!(
-                    "DeriveKey endpoint not available, falling back to AppInfo-derived key: {}",
-                    e
-                );
-            }
+    /// The GetKey key (if dstack answers) plus labelled decrypt candidates. The legacy
+    /// AppInfo key, SHA256(compose_hash || app_id || path), only reads old files.
+    async fn decrypt_keys(
+        &self,
+    ) -> Result<(Option<[u8; 32]>, Vec<(&'static str, [u8; 32])>), ProxyError> {
+        if self.fixed_key {
+            let key = self.cached_key.read().unwrap().expect("fixed key");
+            return Ok((Some(key), vec![("fixed key", key)]));
         }
 
-        // Fall back to deriving key from AppInfo (compose_hash + app_id)
+        let mut candidates = Vec::new();
+        let tee_key = match self.dstack.get_encryption_key(KEY_DERIVATION_PATH).await {
+            Ok(key) => {
+                candidates.push(("GetKey", key));
+                Some(key)
+            }
+            Err(e) => {
+                warn!("dstack GetKey unavailable for the registry: {}", e);
+                None
+            }
+        };
+
         let app_info = self.dstack.get_app_info().await.map_err(|e| {
             ProxyError::Encryption(format!("Failed to get AppInfo for key derivation: {}", e))
         })?;
-
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
         let app_id = app_info.app_id.as_deref().unwrap_or("unknown");
+        candidates.push(("AppInfo compose_hash", appinfo_key(compose_hash, app_id)));
 
-        // Derive key: SHA256(compose_hash || app_id || key_derivation_path)
-        let mut hasher = Sha256::new();
-        hasher.update(compose_hash.as_bytes());
-        hasher.update(app_id.as_bytes());
-        hasher.update(KEY_DERIVATION_PATH.as_bytes());
-        let hash = hasher.finalize();
-
-        let mut key = [0u8; 32];
-        key.copy_from_slice(&hash);
-
-        info!(
-            "Using AppInfo-derived encryption key (compose_hash: {}, app_id: {})",
-            compose_hash, app_id
-        );
-
-        Ok(key)
+        Ok((tee_key, candidates))
     }
 
     /// Save the registry to encrypted persistent storage.
     ///
     /// File format: [12 bytes nonce][ciphertext with auth tag]
     pub async fn save(&self, registry: &Registry) -> Result<(), ProxyError> {
-        let key = self.derive_key().await?;
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
-
-        // Generate random nonce
-        let mut nonce_bytes = [0u8; NONCE_SIZE];
-        rand::thread_rng().fill_bytes(&mut nonce_bytes);
-        let nonce = Nonce::from_slice(&nonce_bytes);
-
-        // Serialize the registry
-        let plaintext = serde_json::to_vec(registry)?;
-
-        // Encrypt with authenticated encryption
-        let ciphertext = cipher.encrypt(nonce, plaintext.as_ref())?;
-
-        // Combine nonce + ciphertext
-        let mut data = nonce_bytes.to_vec();
-        data.extend(ciphertext);
+        if self.save_blocked.load(Ordering::SeqCst) {
+            return Err(ProxyError::Encryption(format!(
+                "not overwriting {:?}: it could not be read at load",
+                self.storage_path
+            )));
+        }
+        let key = self.save_key().await?;
+        let data = encrypt_blob(&serde_json::to_vec(registry)?, &key)?;
 
         // Ensure parent directory exists
         if let Some(parent) = self.storage_path.parent() {
@@ -152,7 +166,8 @@ impl EncryptedStore {
 
     /// Load the registry from encrypted persistent storage.
     ///
-    /// Returns an empty registry if the file doesn't exist.
+    /// Returns an empty registry if the file doesn't exist. A file in the old AppInfo key is
+    /// re-encrypted with the GetKey key (the old file is kept once as `.appinfo-bak`).
     pub async fn load(&self) -> Result<Registry, ProxyError> {
         // Check if file exists
         if !self.storage_path.exists() {
@@ -163,34 +178,76 @@ impl EncryptedStore {
             return Ok(Registry::new());
         }
 
-        let key = self.derive_key().await?;
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
-
-        let data = fs::read(&self.storage_path).await?;
-
-        if data.len() < NONCE_SIZE {
+        if std::fs::metadata(&self.storage_path).map(|m| m.len() < NONCE_SIZE as u64)? {
             warn!("Registry file too short, starting with empty registry");
             return Ok(Registry::new());
         }
 
-        let nonce = Nonce::from_slice(&data[..NONCE_SIZE]);
-        let ciphertext = &data[NONCE_SIZE..];
+        let result = self.read_existing().await;
+        self.save_blocked.store(result.is_err(), Ordering::SeqCst);
+        let (registry, data, used, tee_key) = result?;
 
-        let plaintext = cipher.decrypt(nonce, ciphertext).map_err(|_| {
-            ProxyError::Encryption(
-                "Failed to decrypt registry. This may happen if the TEE deployment changed."
-                    .to_string(),
-            )
-        })?;
-
-        let registry: Registry = serde_json::from_slice(&plaintext)?;
-
-        info!(
-            "Loaded encrypted registry with {} records from {:?}",
-            registry.count(),
-            self.storage_path
-        );
+        match tee_key {
+            Some(tee_key) => {
+                *self.cached_key.write().unwrap() = Some(tee_key);
+                if used != tee_key {
+                    // The registry is loaded either way; a failed migration retries next boot.
+                    match self.migrate(&registry, &data).await {
+                        Ok(()) => info!("Re-encrypted the registry with the GetKey key"),
+                        Err(e) => warn!("Could not re-encrypt the registry: {}", e),
+                    }
+                }
+            }
+            None => {
+                warn!("Loaded the registry with the AppInfo key; saves fail until GetKey works")
+            }
+        }
         Ok(registry)
+    }
+
+    /// Read, decrypt and parse an existing file.
+    async fn read_existing(
+        &self,
+    ) -> Result<(Registry, Vec<u8>, [u8; 32], Option<[u8; 32]>), ProxyError> {
+        let data = fs::read(&self.storage_path).await?;
+        if data.len() < NONCE_SIZE {
+            return Err(ProxyError::Encryption("registry file too short".into()));
+        }
+
+        let (tee_key, candidates) = self.decrypt_keys().await?;
+        let Some((label, used, plaintext)) = candidates
+            .into_iter()
+            .find_map(|(label, key)| decrypt_blob(&data, &key).map(|p| (label, key, p)))
+        else {
+            return Err(ProxyError::Encryption(format!(
+                "Failed to decrypt registry with any known key; saves to {:?} are blocked",
+                self.storage_path
+            )));
+        };
+        let registry: Registry = serde_json::from_slice(&plaintext)?;
+        info!(
+            "Loaded encrypted registry with {} records from {:?} ({})",
+            registry.count(),
+            self.storage_path,
+            label
+        );
+        Ok((registry, data, used, tee_key))
+    }
+
+    /// Keep the old ciphertext once as `.appinfo-bak` (written atomically), then save with
+    /// the GetKey key.
+    async fn migrate(&self, registry: &Registry, old: &[u8]) -> Result<(), ProxyError> {
+        let mut bak = self.storage_path.as_os_str().to_owned();
+        bak.push(".appinfo-bak");
+        let bak = PathBuf::from(bak);
+        if !bak.exists() {
+            let mut tmp = bak.as_os_str().to_owned();
+            tmp.push(".tmp");
+            let tmp = PathBuf::from(tmp);
+            fs::write(&tmp, old).await?;
+            fs::rename(&tmp, &bak).await?;
+        }
+        self.save(registry).await
     }
 
     /// Check if a registry file exists.
@@ -476,5 +533,140 @@ mod tests {
         )
         .await;
         assert!(matches!(store, Store::Memory(_)));
+    }
+
+    use dstack_client::testing::{GetKeyBehavior, MockGuestAgent, MockGuestAgentConfig};
+
+    async fn agent(get_key: GetKeyBehavior) -> MockGuestAgent {
+        MockGuestAgent::start(MockGuestAgentConfig {
+            get_key,
+            ..Default::default()
+        })
+        .await
+    }
+
+    fn one_record() -> Registry {
+        let mut registry = Registry::new();
+        registry.insert(
+            "+14155551234".into(),
+            PhoneNumberRecord::new_pending("+14155551234".into(), Some("secret"), None, None),
+        );
+        registry
+    }
+
+    #[tokio::test]
+    async fn legacy_appinfo_registry_migrates_to_getkey() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("registry.enc");
+        let old = encrypt_blob(
+            &serde_json::to_vec(&one_record()).unwrap(),
+            &appinfo_key("hash-1", "app-1"),
+        )
+        .unwrap();
+        std::fs::write(&path, &old).unwrap();
+
+        let up = agent(GetKeyBehavior::Derive([4; 32])).await;
+        let loaded = EncryptedStore::new(up.client(), path.clone())
+            .load()
+            .await
+            .unwrap();
+        assert_eq!(loaded.count(), 1);
+
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        assert!(decrypt_blob(&std::fs::read(&path).unwrap(), &tee_key).is_some());
+        let bak = PathBuf::from(format!("{}.appinfo-bak", path.display()));
+        assert_eq!(std::fs::read(&bak).unwrap(), old);
+
+        // Survives a compose change now: the mock's compose hash does not feed GetKey.
+        let changed = MockGuestAgent::start(MockGuestAgentConfig {
+            compose_hash: "hash-2".into(),
+            get_key: GetKeyBehavior::Derive([4; 32]),
+            ..Default::default()
+        })
+        .await;
+        let again = EncryptedStore::new(changed.client(), path.clone());
+        assert_eq!(again.load().await.unwrap().count(), 1);
+    }
+
+    #[tokio::test]
+    async fn getkey_registry_is_not_overwritten_when_getkey_is_down() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("registry.enc");
+        let up = agent(GetKeyBehavior::Derive([4; 32])).await;
+        EncryptedStore::new(up.client(), path.clone())
+            .save(&one_record())
+            .await
+            .unwrap();
+        let blob = std::fs::read(&path).unwrap();
+
+        let down = agent(GetKeyBehavior::Missing).await;
+        let store = EncryptedStore::new(down.client(), path.clone());
+        assert!(store.load().await.is_err());
+        assert!(store.save(&Registry::new()).await.is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), blob);
+    }
+
+    #[tokio::test]
+    async fn unparseable_registry_blocks_saves() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("registry.enc");
+        let up = agent(GetKeyBehavior::Derive([4; 32])).await;
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        let blob = encrypt_blob(br#"{"not":"a registry"}"#, &tee_key).unwrap();
+        std::fs::write(&path, &blob).unwrap();
+
+        let store = EncryptedStore::new(up.client(), path.clone());
+        assert!(store.load().await.is_err());
+        assert!(store.save(&Registry::new()).await.is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), blob);
+    }
+
+    #[tokio::test]
+    async fn failed_migration_still_returns_the_registry() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("registry.enc");
+        let old = encrypt_blob(
+            &serde_json::to_vec(&one_record()).unwrap(),
+            &appinfo_key("hash-1", "app-1"),
+        )
+        .unwrap();
+        std::fs::write(&path, &old).unwrap();
+        // A directory where the save's temp file goes makes the re-encrypt fail.
+        std::fs::create_dir(path.with_extension("tmp")).unwrap();
+
+        let up = agent(GetKeyBehavior::Derive([4; 32])).await;
+        let store = EncryptedStore::new(up.client(), path.clone());
+        assert_eq!(store.load().await.unwrap().count(), 1);
+        assert_eq!(std::fs::read(&path).unwrap(), old);
+
+        // Not blocked: once the obstacle is gone, a save writes with the GetKey key.
+        std::fs::remove_dir(path.with_extension("tmp")).unwrap();
+        store.save(&one_record()).await.unwrap();
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        assert!(decrypt_blob(&std::fs::read(&path).unwrap(), &tee_key).is_some());
+    }
+
+    #[tokio::test]
+    async fn save_without_getkey_fails_instead_of_using_appinfo_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("registry.enc");
+        let flaky = agent(GetKeyBehavior::FailFirst(1, [4; 32])).await;
+        let store = EncryptedStore::new(flaky.client(), path.clone());
+        assert!(store.save(&one_record()).await.is_err());
+        assert!(!path.exists());
+        store.save(&one_record()).await.unwrap();
+        assert_eq!(store.load().await.unwrap().count(), 1);
     }
 }

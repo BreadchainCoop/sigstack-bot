@@ -4,6 +4,9 @@ mod client;
 mod error;
 mod types;
 
+#[cfg(any(test, feature = "test-util"))]
+pub mod testing;
+
 pub use client::DstackClient;
 pub use error::DstackError;
 pub use types::*;
@@ -35,9 +38,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_derive_key_when_socket_not_exists() {
+    async fn test_get_key_when_socket_not_exists() {
         let client = DstackClient::new("/nonexistent/socket/path");
-        let result = client.derive_key("/test/path", None).await;
+        let result = client.get_key("/test/path", None).await;
         assert!(result.is_err());
         assert!(matches!(result, Err(DstackError::SocketNotFound(_))));
     }
@@ -88,35 +91,33 @@ mod tests {
     }
 
     #[test]
-    fn test_derive_key_request_serialization() {
-        let request = DeriveKeyRequest {
-            path: "/test/path".into(),
-            subject: Some("test-subject".into()),
+    fn get_key_request_serialization() {
+        let request = GetKeyRequest {
+            path: "signal-bot/prefs".into(),
+            purpose: Some("encryption".into()),
         };
+        let json: serde_json::Value = serde_json::to_value(&request).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({"path": "signal-bot/prefs", "purpose": "encryption"})
+        );
 
-        let json = serde_json::to_string(&request).unwrap();
-        assert!(json.contains("\"path\":\"/test/path\""));
-        assert!(json.contains("\"subject\":\"test-subject\""));
+        let request = GetKeyRequest {
+            path: "p".into(),
+            purpose: None,
+        };
+        assert_eq!(serde_json::to_string(&request).unwrap(), r#"{"path":"p"}"#);
     }
 
     #[test]
-    fn test_derive_key_request_without_subject() {
-        let request = DeriveKeyRequest {
-            path: "/test/path".into(),
-            subject: None,
-        };
-
-        let json = serde_json::to_string(&request).unwrap();
-        assert!(json.contains("\"path\":\"/test/path\""));
-        assert!(!json.contains("subject"));
-    }
-
-    #[test]
-    fn test_derive_key_response_deserialization() {
-        let json = r#"{"key": "deadbeef"}"#;
-
-        let response: DeriveKeyResponse = serde_json::from_str(json).unwrap();
+    fn get_key_response_deserialization() {
+        let response: GetKeyResponse =
+            serde_json::from_str(r#"{"key":"deadbeef","signature_chain":["aa","bb"]}"#).unwrap();
         assert_eq!(response.key, "deadbeef");
+        assert_eq!(response.signature_chain, vec!["aa", "bb"]);
+
+        let response: GetKeyResponse = serde_json::from_str(r#"{"key":"00"}"#).unwrap();
+        assert!(response.signature_chain.is_empty());
     }
 
     #[test]
@@ -127,66 +128,20 @@ mod tests {
         assert_eq!(cert.cert, "Y2VydGlmaWNhdGU=");
     }
 
-    /// Spawn a temporary Unix-socket HTTP server that answers dstack guest-agent routes.
-    async fn start_mock_guest_agent() -> (tempfile::TempDir, String, tokio::task::JoinHandle<()>) {
-        use hyper::service::{make_service_fn, service_fn};
-        use hyper::{Body, Request, Response, Server, StatusCode};
-        use hyperlocal::UnixServerExt;
-        use std::convert::Infallible;
+    use testing::{mock_get_key, GetKeyBehavior, MockGuestAgent, MockGuestAgentConfig};
 
-        let dir = tempfile::tempdir().unwrap();
-        let sock = dir.path().join("dstack.sock");
-        let sock_str = sock.to_string_lossy().to_string();
-
-        async fn handle(req: Request<Body>) -> Result<Response<Body>, Infallible> {
-            let path = req.uri().path().to_string();
-            let body = match path.as_str() {
-                "/Info" => {
-                    r#"{"app_id":"app-1","compose_hash":"hash-1","instance_id":"inst-1"}"#.into()
-                }
-                p if p.starts_with("/GetQuote") => {
-                    r#"{"quote":"cXVvdGU=","report_data":"aabb"}"#.into()
-                }
-                "/DeriveKey" => {
-                    r#"{"key":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"}"#
-                        .into()
-                }
-                "/GetRaTlsCert" => {
-                    use base64::{engine::general_purpose::STANDARD, Engine};
-                    let cert = STANDARD.encode(b"certificate-bytes");
-                    format!(r#"{{"cert":"{cert}"}}"#)
-                }
-                _ => {
-                    return Ok(Response::builder()
-                        .status(StatusCode::NOT_FOUND)
-                        .body(Body::from("missing"))
-                        .unwrap());
-                }
-            };
-            Ok(Response::new(Body::from(body)))
-        }
-
-        let make_svc = make_service_fn(|_conn| async { Ok::<_, Infallible>(service_fn(handle)) });
-        let server = Server::bind_unix(&sock).unwrap().serve(make_svc);
-        let handle = tokio::spawn(async move {
-            let _ = server.await;
-        });
-
-        // Wait briefly for the socket file to appear.
-        for _ in 0..50 {
-            if sock.exists() {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-        }
-
-        (dir, sock_str, handle)
+    async fn mock_with(get_key: GetKeyBehavior) -> MockGuestAgent {
+        MockGuestAgent::start(MockGuestAgentConfig {
+            get_key,
+            ..Default::default()
+        })
+        .await
     }
 
     #[tokio::test]
     async fn happy_path_info_quote_key_and_cert() {
-        let (_dir, sock, handle) = start_mock_guest_agent().await;
-        let client = DstackClient::new(&sock);
+        let agent = MockGuestAgent::start(MockGuestAgentConfig::default()).await;
+        let client = agent.client();
 
         assert!(client.is_in_tee().await);
 
@@ -197,81 +152,74 @@ mod tests {
         let quote = client.get_quote(b"challenge-bytes").await.unwrap();
         assert_eq!(quote.quote, "cXVvdGU=");
 
-        let key = client.derive_key("/prefs", Some("subj")).await.unwrap();
-        assert_eq!(key.len(), 32);
-
         let cert = client.get_ra_tls_cert().await.unwrap();
         assert_eq!(cert, b"certificate-bytes");
-
-        handle.abort();
     }
 
     #[tokio::test]
-    async fn http_error_from_guest_agent() {
-        use hyper::service::{make_service_fn, service_fn};
-        use hyper::{Body, Request, Response, Server, StatusCode};
-        use hyperlocal::UnixServerExt;
-        use std::convert::Infallible;
+    async fn get_key_posts_path_and_returns_32_bytes() {
+        let agent = mock_with(GetKeyBehavior::Derive([7; 32])).await;
+        let client = agent.client();
 
-        let dir = tempfile::tempdir().unwrap();
-        let sock = dir.path().join("err.sock");
-        let sock_str = sock.to_string_lossy().to_string();
+        let key = client
+            .get_key("signal-bot/prefs", Some("enc"))
+            .await
+            .unwrap();
+        assert_eq!(key, mock_get_key(&[7; 32], "signal-bot/prefs"));
 
-        async fn handle(_req: Request<Body>) -> Result<Response<Body>, Infallible> {
-            Ok(Response::builder()
-                .status(StatusCode::INTERNAL_SERVER_ERROR)
-                .body(Body::from("guest boom"))
-                .unwrap())
-        }
-
-        let make_svc = make_service_fn(|_conn| async { Ok::<_, Infallible>(service_fn(handle)) });
-        let server = Server::bind_unix(&sock).unwrap().serve(make_svc);
-        let handle = tokio::spawn(async move {
-            let _ = server.await;
-        });
-        for _ in 0..50 {
-            if sock.exists() {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-        }
-
-        let client = DstackClient::new(sock_str);
-        let err = client.get_app_info().await.unwrap_err();
-        assert!(matches!(err, DstackError::QuoteGeneration(_)));
-        handle.abort();
+        let (path, body) = agent.requests().pop().unwrap();
+        assert_eq!(path, "/GetKey");
+        let body: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            body,
+            serde_json::json!({"path": "signal-bot/prefs", "purpose": "enc"})
+        );
     }
 
     #[tokio::test]
-    async fn derive_key_rejects_invalid_hex() {
-        use hyper::service::{make_service_fn, service_fn};
-        use hyper::{Body, Request, Response, Server};
-        use hyperlocal::UnixServerExt;
-        use std::convert::Infallible;
+    async fn get_key_accepts_0x_prefix() {
+        let raw = format!(r#"{{"key":"0x{}"}}"#, "ab".repeat(32));
+        let agent = mock_with(GetKeyBehavior::Raw(raw)).await;
+        assert_eq!(agent.client().get_key("p", None).await.unwrap(), [0xab; 32]);
+    }
 
-        let dir = tempfile::tempdir().unwrap();
-        let sock = dir.path().join("badhex.sock");
-        let sock_str = sock.to_string_lossy().to_string();
-
-        async fn handle(_req: Request<Body>) -> Result<Response<Body>, Infallible> {
-            Ok(Response::new(Body::from(r#"{"key":"not-hex"}"#)))
-        }
-
-        let make_svc = make_service_fn(|_conn| async { Ok::<_, Infallible>(service_fn(handle)) });
-        let server = Server::bind_unix(&sock).unwrap().serve(make_svc);
-        let handle = tokio::spawn(async move {
-            let _ = server.await;
-        });
-        for _ in 0..50 {
-            if sock.exists() {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-        }
-
-        let client = DstackClient::new(sock_str);
-        let err = client.derive_key("/x", None).await.unwrap_err();
+    #[tokio::test]
+    async fn get_key_rejects_invalid_hex_and_wrong_length() {
+        let agent = mock_with(GetKeyBehavior::Raw(r#"{"key":"not-hex"}"#.into())).await;
+        let err = agent.client().get_key("p", None).await.unwrap_err();
         assert!(matches!(err, DstackError::KeyDerivation(_)));
-        handle.abort();
+
+        let agent = mock_with(GetKeyBehavior::Raw(r#"{"key":"deadbeef"}"#.into())).await;
+        let err = agent.client().get_key("p", None).await.unwrap_err();
+        assert!(matches!(err, DstackError::KeyDerivation(m) if m.contains("4 bytes")));
+    }
+
+    #[tokio::test]
+    async fn get_key_missing_method_is_an_error() {
+        let agent = mock_with(GetKeyBehavior::Missing).await;
+        let err = agent.client().get_key("p", None).await.unwrap_err();
+        assert!(err.to_string().contains("Service not found"));
+        assert!(agent.client().get_encryption_key("p").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn encryption_key_is_domain_separated_and_per_path() {
+        let agent = mock_with(GetKeyBehavior::Derive([9; 32])).await;
+        let client = agent.client();
+
+        let enc = client.get_encryption_key("a").await.unwrap();
+        assert_eq!(enc, client.get_encryption_key("a").await.unwrap());
+        assert_ne!(enc, client.get_key("a", None).await.unwrap());
+        assert_ne!(enc, client.get_encryption_key("b").await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn error_status_carries_code_and_body() {
+        let agent = mock_with(GetKeyBehavior::Missing).await;
+        assert!(agent.socket_path().ends_with("dstack.sock"));
+        let err = agent.client().get_key("p", None).await.unwrap_err();
+        assert!(
+            matches!(err, DstackError::QuoteGeneration(m) if m.contains("404") && m.contains("GetKey"))
+        );
     }
 }

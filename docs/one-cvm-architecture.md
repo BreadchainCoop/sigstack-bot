@@ -75,14 +75,14 @@ Prod does not run the registration proxy. Its admin API (register, verify, profi
 
 Both files deploy to the same CVM and declare the same volumes, so the Signal identity, prefs and entitlements survive the switch. Keep every non-proxy service in the two files identical.
 
-**The proxy registry does not survive a switch.** dstack `DeriveKey` is not available on prod, so the proxy encrypts `registry.enc` with a fallback key built from the compose hash. Any compose change (including this switch) changes the key, and the proxy starts with an empty registry. Profile and username jobs need a `Verified` record for the number. Re-create it from the already-registered Signal account, without re-registering:
+**Proxy registry.** The proxy encrypts `registry.enc` with dstack `GetKey`, which does not depend on the compose, so the registry survives switches. Images before the GetKey fix used a key built from the compose hash, so a registry written by them is empty after any compose change. Profile and username jobs need a `Verified` record for the number. If it is missing, re-create it from the already-registered Signal account, without re-registering:
 
 ```bash
 curl -sS -X POST "https://<app-id>-8081.<gateway>/v1/accounts/<phone>/adopt" \
   -H 'Content-Type: application/json' -d '{"ownership_secret":"<secret>"}'
 ```
 
-Check with `GET /v1/accounts`. This stays necessary until the stores move to dstack `GetKey`.
+Check with `GET /v1/accounts`.
 
 [`scripts/deploy_phala.sh`](../scripts/deploy_phala.sh) defaults to that `--cvm-id`. Do not `phala deploy -n` against the live CVM.
 
@@ -113,7 +113,17 @@ Do **not** rename `signal-config-translation` / `group-prefs-translation` / `reg
 | New CVM / `phala cvms delete` / volume rename | Empty | Yes | Yes |
 | Prefs decrypt fail (key mismatch) | File present, unreadable | Yes (bot starts empty) | No (Signal volume is separate) |
 
-Prefs are encrypted with dstack `DeriveKey` (path `signal-bot/group-preferences`), bound to the CVM **app id**, so a compose/image change should still decrypt. Entitlements use the same pattern at path `signal-bot/entitlements` (`/data/entitlements.enc`). If DeriveKey is unavailable the AppInfo fallback is **app-id-only** (stable across compose bumps). Blobs encrypted with the old `compose_hash` mix still decrypt when `GROUP_PREFERENCES_LEGACY_COMPOSE_HASH` / `ENTITLEMENTS_LEGACY_COMPOSE_HASH` is set; the bot then re-saves with the stable key. After upgrade, logs should show `Loaded group preferences for N groups` and `Loaded N entitlement records`, not `starting fresh` or `TEE deployment may have changed`. Confirm Signal accounts still listed on `signal-api`.
+Prefs are encrypted with a key from dstack `GetKey` (path `signal-bot/group-preferences`). dstack derives it from this app's KMS root key, so only code in this app's TEE can get it, and it does not change with restarts or compose/image upgrades. Entitlements use the same pattern at path `signal-bot/entitlements` (`/data/entitlements.enc`); the bot and commerce derive the same key.
+
+Older images used the dstack `DeriveKey` call, which does not exist on dstack 0.5, so they fell back to an **AppInfo key** built from the public app id (earlier still, mixed with the compose hash). The current code still decrypts those files. On the first load it keeps the old file once as `<file>.appinfo-bak` and re-encrypts with the GetKey key. Blobs from the old `compose_hash` mix decrypt when the current compose hash matches or `GROUP_PREFERENCES_LEGACY_COMPOSE_HASH` / `ENTITLEMENTS_LEGACY_COMPOSE_HASH` names it.
+
+Writes only ever use the GetKey key. If GetKey is unavailable, saves fail (`not saving … without the TEE key`) rather than fall back to the public AppInfo key, and the next save asks GetKey again.
+
+If a file exists but no key decrypts it (GetKey down, or a rollback to an image without GetKey), the store retries the load for about a minute at boot (the guest agent can be slow after a reboot). After that it logs `writes to … are blocked` and refuses to save, so the data on disk is never replaced by an empty store. Entitlements unblock on their own at the next successful reload; for prefs, fix the cause and restart.
+
+The `.appinfo-bak` copies are encrypted with the old public-derived key, like the files they replace. Delete them once rollback past the GetKey fix is no longer needed. **Rolling back** to an image older than the GetKey fix needs `<file>.appinfo-bak` copied over the main file first; that image cannot read GetKey-encrypted files.
+
+After upgrade, logs should show `Loaded group preferences for N groups` and `Loaded N entitlement records`, not `starting fresh` or `blocked`. Confirm Signal accounts still listed on `signal-api`.
 
 #### Entitlement plan composition
 

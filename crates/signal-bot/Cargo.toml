@@ -43,6 +43,7 @@ rand = "0.8"
 fs2 = "0.4"
 
 [dev-dependencies]
+dstack-client = { path = "../dstack-client", features = ["test-util"] }
 tokio-test.workspace = true
 mockall.workspace = true
 wiremock.workspace = true

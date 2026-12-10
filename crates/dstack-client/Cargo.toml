@@ -15,6 +15,13 @@ hyper.workspace = true
 hyperlocal.workspace = true
 hex.workspace = true
 base64.workspace = true
+sha2.workspace = true
+# Only for the `test-util` mock guest agent.
+tempfile = { version = "3", optional = true }
+
+[features]
+# `dstack_client::testing::MockGuestAgent` for other crates' tests.
+test-util = ["dep:tempfile"]
 
 [dev-dependencies]
 tokio-test.workspace = true

@@ -17,7 +17,7 @@ use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 use tokio::fs;
 use tokio::sync::Mutex;
-use tracing::{debug, info, warn};
+use tracing::{debug, error, info, warn};
 
 const DATA_VERSION: u32 = 1;
 const KEY_DERIVATION_PATH: &str = "signal-bot/group-preferences";
@@ -73,30 +73,40 @@ fn encrypt_prefs_blob(
     Ok(data)
 }
 
-/// Copy the pre-migration ciphertext to `<file>.appinfo-bak` once, before the first
-/// re-encrypt. Rollback to an image without `GetKey` needs it: that image cannot read the
-/// re-encrypted file.
-/// Pauses between load attempts at boot when the file exists but does not decrypt yet (for
-/// example the guest agent is still starting after a reboot). About a minute in total.
+/// Pauses between load attempts at boot while dstack `GetKey` does not answer yet (the guest
+/// agent can be slow after a reboot). Short, so a bad file never stalls startup for long; the
+/// prefs store keeps retrying in the background after that.
 #[cfg(not(test))]
 pub(crate) const LOAD_RETRY_DELAYS: &[Duration] = &[
     Duration::from_secs(1),
     Duration::from_secs(2),
     Duration::from_secs(4),
-    Duration::from_secs(8),
-    Duration::from_secs(15),
-    Duration::from_secs(30),
 ];
 #[cfg(test)]
 pub(crate) const LOAD_RETRY_DELAYS: &[Duration] = &[Duration::from_millis(1); 2];
 
-pub(crate) async fn backup_before_reencrypt(path: &Path, data: &[u8]) -> Result<(), String> {
+/// How often a blocked prefs store retries its load in the background.
+#[cfg(not(test))]
+const BACKGROUND_RETRY: Duration = Duration::from_secs(60);
+#[cfg(test)]
+const BACKGROUND_RETRY: Duration = Duration::from_millis(20);
+
+/// `.appinfo-bak` files older than this are deleted once the main file loads with the GetKey
+/// key: by then nobody rolls back past the GetKey fix, and the backup is only weakly encrypted.
+pub(crate) const BACKUP_RETENTION: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+pub(crate) fn backup_path(path: &Path) -> PathBuf {
     let mut bak = path.as_os_str().to_owned();
     bak.push(".appinfo-bak");
-    let bak = PathBuf::from(bak);
-    if bak.exists() {
-        return Ok(());
-    }
+    PathBuf::from(bak)
+}
+
+/// Copy the pre-migration ciphertext to `<file>.appinfo-bak` (atomically) before
+/// re-encrypting. Rolling back to an image without `GetKey` needs it: that image cannot read
+/// the re-encrypted file. Overwritten on every migration, so it always holds the newest
+/// AppInfo-encrypted data.
+pub(crate) async fn backup_before_reencrypt(path: &Path, data: &[u8]) -> Result<(), String> {
+    let bak = backup_path(path);
     let mut tmp = bak.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
@@ -108,6 +118,22 @@ pub(crate) async fn backup_before_reencrypt(path: &Path, data: &[u8]) -> Result<
         .map_err(|e| format!("rename backup to {bak:?}: {e}"))?;
     info!("Kept the old encrypted file as {bak:?} before re-encrypting");
     Ok(())
+}
+
+/// Delete `<file>.appinfo-bak` once it is older than [`BACKUP_RETENTION`].
+pub(crate) async fn prune_old_backup(path: &Path) {
+    let bak = backup_path(path);
+    let old_enough = std::fs::metadata(&bak)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_some_and(|age| age > BACKUP_RETENTION);
+    if old_enough {
+        match fs::remove_file(&bak).await {
+            Ok(()) => info!("Deleted the expired pre-GetKey backup {bak:?}"),
+            Err(e) => warn!("Could not delete {bak:?}: {e}"),
+        }
+    }
 }
 
 fn push_unique_key(out: &mut Vec<(String, [u8; 32])>, label: String, key: [u8; 32]) {
@@ -309,6 +335,8 @@ pub struct GroupPreferencesStore {
     /// that cannot decrypt (GetKey down, rollback) never replaces the real data with an
     /// empty store.
     persist_blocked: AtomicBool,
+    /// Set with `persist_blocked` when the cause may pass (GetKey did not answer).
+    load_retryable: AtomicBool,
     /// Previous dstack compose hashes (AppInfo fallback used to mix these into the key).
     legacy_compose_hashes: Vec<String>,
 }
@@ -326,6 +354,7 @@ impl GroupPreferencesStore {
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
             persist_blocked: AtomicBool::new(false),
+            load_retryable: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
         })
     }
@@ -348,6 +377,7 @@ impl GroupPreferencesStore {
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
             persist_blocked: AtomicBool::new(false),
+            load_retryable: AtomicBool::new(false),
             legacy_compose_hashes,
         });
 
@@ -359,26 +389,48 @@ impl GroupPreferencesStore {
                         info!("Loaded group preferences for {count} groups");
                         break;
                     }
-                    // The file exists but did not decrypt: the guest agent may still be starting.
-                    Err(e) if store.persist_blocked.load(Ordering::SeqCst) => match delays.next() {
+                    // GetKey did not answer: the guest agent may still be starting.
+                    Err(e) if store.load_retryable.load(Ordering::SeqCst) => match delays.next() {
                         Some(delay) => {
                             warn!("Could not load group preferences, retrying in {delay:?}: {e}");
                             tokio::time::sleep(*delay).await;
                         }
                         None => {
-                            warn!("Could not load group preferences; saves stay blocked: {e}");
+                            error!("Could not load group preferences: {e}");
                             break;
                         }
                     },
                     Err(e) => {
-                        warn!("Could not load group preferences (starting fresh): {e}");
+                        error!("Could not load group preferences: {e}");
                         break;
                     }
                 }
             }
+            if store.persist_blocked.load(Ordering::SeqCst) {
+                Self::retry_load_in_background(Arc::clone(&store));
+            }
         }
 
         store
+    }
+
+    /// Keep retrying a blocked load until it succeeds, which unblocks saves. The file on disk
+    /// wins: changes made while blocked were never saved anyway.
+    fn retry_load_in_background(store: Arc<Self>) {
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(BACKGROUND_RETRY).await;
+                match store.load().await {
+                    Ok(count) => {
+                        info!(
+                            "Loaded group preferences for {count} groups on retry; saves unblocked"
+                        );
+                        break;
+                    }
+                    Err(e) => debug!("Group preferences still not loadable: {e}"),
+                }
+            }
+        });
     }
 
     #[cfg(test)]
@@ -398,6 +450,7 @@ impl GroupPreferencesStore {
             cached_key: RwLock::new(Some(key)),
             persist_lock: Mutex::new(()),
             persist_blocked: AtomicBool::new(false),
+            load_retryable: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
         });
         let _ = store.load().await;
@@ -907,7 +960,7 @@ impl GroupPreferencesStore {
         let store = Arc::clone(self);
         tokio::spawn(async move {
             if let Err(e) = store.persist().await {
-                warn!("Failed to persist group preferences: {e}");
+                error!("Failed to persist group preferences: {e}");
             }
         });
     }
@@ -950,10 +1003,14 @@ impl GroupPreferencesStore {
             }
         };
 
-        let app_info = dstack
-            .get_app_info()
-            .await
-            .map_err(|e| format!("Failed to get AppInfo for key derivation: {e}"))?;
+        let app_info = match dstack.get_app_info().await {
+            Ok(info) => info,
+            Err(e) if !candidates.is_empty() => {
+                warn!("dstack AppInfo unavailable; trying only the GetKey key: {e}");
+                return Ok((tee_key, candidates));
+            }
+            Err(e) => return Err(format!("Failed to get AppInfo for key derivation: {e}")),
+        };
         let app_id = app_info.app_id.as_deref().unwrap_or("unknown");
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
 
@@ -1039,6 +1096,7 @@ impl GroupPreferencesStore {
             Ok(data) => data,
             Err(e) => {
                 self.persist_blocked.store(true, Ordering::SeqCst);
+                self.load_retryable.store(false, Ordering::SeqCst);
                 return Err(format!("read group preferences: {e}"));
             }
         };
@@ -1065,7 +1123,9 @@ impl GroupPreferencesStore {
         match tee_key {
             Some(tee_key) => {
                 *self.cached_key.write().unwrap() = Some(tee_key);
-                if used_key != tee_key {
+                if used_key == tee_key {
+                    prune_old_backup(path).await;
+                } else {
                     // The data is loaded either way; a failed migration is retried next boot.
                     let migrated = match backup_before_reencrypt(path, &data).await {
                         Ok(()) => self.persist().await,
@@ -1094,7 +1154,17 @@ impl GroupPreferencesStore {
             }
         }
 
-        let (tee_key, candidates) = self.decrypt_keys().await?;
+        let (tee_key, candidates) = match self.decrypt_keys().await {
+            Ok(keys) => keys,
+            Err(e) => {
+                self.load_retryable.store(true, Ordering::SeqCst);
+                return Err(e);
+            }
+        };
+        // Worth retrying only while GetKey does not answer: with its key in hand, a file
+        // that still does not decrypt will not decrypt later either.
+        self.load_retryable
+            .store(tee_key.is_none(), Ordering::SeqCst);
         let mut last_err = "no candidate keys".to_string();
         for (label, key) in candidates {
             match decrypt_prefs_blob(data, &key) {
@@ -1675,9 +1745,9 @@ mod tests {
         assert!(store.is_transcribe_enabled("group.one"));
         store.persist_now().await.unwrap();
 
-        // Down for longer than the budget: stays blocked, file untouched.
+        // Down for good: stays blocked, file untouched.
         let blob = std::fs::read(&path).unwrap();
-        let down_long = agent(GetKeyBehavior::FailFirst(10, [3; 32])).await;
+        let down_long = agent(GetKeyBehavior::Missing).await;
         let store = open_with(&down_long, &path).await;
         assert!(!store.is_transcribe_enabled("group.one"));
         assert!(store.persist_now().await.is_err());
@@ -1714,5 +1784,113 @@ mod tests {
             .unwrap();
         assert!(decrypt_prefs_blob(&std::fs::read(&path).unwrap(), &tee_key).is_ok());
         assert!(!bak_path(&path).exists());
+    }
+
+    fn get_key_calls(agent: &MockGuestAgent) -> usize {
+        agent
+            .requests()
+            .iter()
+            .filter(|(p, _)| p == "/GetKey")
+            .count()
+    }
+
+    #[tokio::test]
+    async fn undecryptable_file_does_not_stall_boot_when_getkey_answers() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        // Encrypted with a key nobody can derive here.
+        std::fs::write(&path, one_group_blob(&[0xEE; 32])).unwrap();
+
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let store = open_with(&up, &path).await;
+        assert_eq!(get_key_calls(&up), 1, "no boot retries");
+        assert!(store.persist_now().await.is_err());
+    }
+
+    #[tokio::test]
+    async fn background_retry_unblocks_saves_once_getkey_answers() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let tee_key = agent(GetKeyBehavior::Derive([3; 32]))
+            .await
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        std::fs::write(&path, one_group_blob(&tee_key)).unwrap();
+
+        // Fails through the boot retries (3 calls), then answers on a background retry.
+        let slow = agent(GetKeyBehavior::FailFirst(5, [3; 32])).await;
+        let store = open_with(&slow, &path).await;
+        assert!(!store.is_transcribe_enabled("group.one"));
+        for _ in 0..100 {
+            if store.is_transcribe_enabled("group.one") {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(store.is_transcribe_enabled("group.one"));
+        store.persist_now().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn info_failure_keeps_the_getkey_candidate() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        std::fs::write(&path, one_group_blob(&tee_key)).unwrap();
+
+        let no_info = MockGuestAgent::start(MockGuestAgentConfig {
+            info_fails: true,
+            get_key: GetKeyBehavior::Derive([3; 32]),
+            ..Default::default()
+        })
+        .await;
+        let store = open_with(&no_info, &path).await;
+        assert!(store.is_transcribe_enabled("group.one"));
+        store.persist_now().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn remigration_refreshes_the_backup() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let stable = appinfo_fallback_key("app-1", None);
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+
+        std::fs::write(&path, one_group_blob(&stable)).unwrap();
+        open_with(&up, &path).await;
+
+        // Rollback: an old image writes newer data with the AppInfo key. Re-upgrade.
+        let v2 = one_group_blob(&stable);
+        std::fs::write(&path, &v2).unwrap();
+        open_with(&up, &path).await;
+        assert_eq!(std::fs::read(bak_path(&path)).unwrap(), v2);
+    }
+
+    #[tokio::test]
+    async fn expired_backup_is_deleted_and_fresh_one_kept() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+        std::fs::write(&path, one_group_blob(&appinfo_fallback_key("app-1", None))).unwrap();
+        open_with(&up, &path).await; // migrates, writes a fresh backup
+        open_with(&up, &path).await;
+        assert!(bak_path(&path).exists(), "fresh backup kept");
+
+        let old = std::time::SystemTime::now() - BACKUP_RETENTION - Duration::from_secs(60);
+        std::fs::File::options()
+            .write(true)
+            .open(bak_path(&path))
+            .unwrap()
+            .set_modified(old)
+            .unwrap();
+        open_with(&up, &path).await;
+        assert!(!bak_path(&path).exists(), "expired backup deleted");
     }
 }

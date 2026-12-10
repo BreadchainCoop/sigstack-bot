@@ -9,7 +9,7 @@
 //! via `!enable-sigstack`; alpha is uncapped. Stripe catalog SKUs must match the site
 //! offer ids in `site/src/lib/content/en.ts` (plus `bundle-all-alpha`).
 
-use crate::group_preferences_store::backup_before_reencrypt;
+use crate::group_preferences_store::{backup_before_reencrypt, LOAD_RETRY_DELAYS};
 use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm, Key, Nonce,
@@ -406,9 +406,30 @@ impl EntitlementsStore {
         });
 
         if persist {
-            match store.load().await {
-                Ok(count) => info!("Loaded {count} entitlement records"),
-                Err(e) => warn!("Could not load entitlements (starting fresh): {e}"),
+            let mut delays = LOAD_RETRY_DELAYS.iter();
+            loop {
+                match store.load().await {
+                    Ok(count) => {
+                        info!("Loaded {count} entitlement records");
+                        break;
+                    }
+                    // The file exists but did not decrypt: the guest agent may still be starting.
+                    Err(e) if store.persist_blocked.load(Ordering::SeqCst) => match delays.next() {
+                        Some(delay) => {
+                            warn!("Could not load entitlements, retrying in {delay:?}: {e}");
+                            tokio::time::sleep(*delay).await;
+                        }
+                        None => {
+                            // Later reloads (reload_if_stale, with_disk_lock) retry and unblock.
+                            warn!("Could not load entitlements; saves stay blocked: {e}");
+                            break;
+                        }
+                    },
+                    Err(e) => {
+                        warn!("Could not load entitlements (starting fresh): {e}");
+                        break;
+                    }
+                }
             }
         }
 
@@ -1016,35 +1037,43 @@ impl EntitlementsStore {
         compose_effective_grants(&individual, &group, now)
     }
 
-    async fn derive_key(&self) -> Result<[u8; 32], String> {
+    /// Key for writing: only the dstack `GetKey` key, never the public AppInfo key. Only a
+    /// GetKey result is cached, so a failed call is retried on the next save.
+    async fn persist_key(&self) -> Result<[u8; 32], String> {
         if let Some(key) = *self.cached_key.read().unwrap() {
             return Ok(key);
         }
-        let (preferred, _) = self.encryption_keys().await?;
-        *self.cached_key.write().unwrap() = Some(preferred);
-        Ok(preferred)
+        let dstack = self
+            .dstack
+            .as_ref()
+            .ok_or_else(|| "persistence not configured".to_string())?;
+        let key = dstack
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .map_err(|e| format!("not saving entitlements without the TEE key: {e}"))?;
+        *self.cached_key.write().unwrap() = Some(key);
+        Ok(key)
     }
 
-    async fn encryption_keys(&self) -> Result<([u8; 32], Vec<(String, [u8; 32])>), String> {
+    /// The GetKey key (if dstack answers) plus decrypt candidates: GetKey first, then the
+    /// AppInfo keys old files were written with (legacy compose-hash mixes last).
+    async fn decrypt_keys(&self) -> Result<(Option<[u8; 32]>, Vec<(String, [u8; 32])>), String> {
         let dstack = self
             .dstack
             .as_ref()
             .ok_or_else(|| "persistence not configured".to_string())?;
 
         let mut candidates = Vec::new();
-        let mut tee_key = None;
-        match dstack.get_encryption_key(KEY_DERIVATION_PATH).await {
+        let tee_key = match dstack.get_encryption_key(KEY_DERIVATION_PATH).await {
             Ok(key) => {
-                tee_key = Some(key);
                 push_unique_key(&mut candidates, "GetKey".into(), key);
+                Some(key)
             }
             Err(e) => {
-                warn!(
-                    "dstack GetKey unavailable for entitlements; using the AppInfo key, \
-                     which is derived from the public app_id: {e}"
-                );
+                warn!("dstack GetKey unavailable for entitlements: {e}");
+                None
             }
-        }
+        };
 
         let app_info = dstack
             .get_app_info()
@@ -1053,8 +1082,11 @@ impl EntitlementsStore {
         let app_id = app_info.app_id.as_deref().unwrap_or("unknown");
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
 
-        let stable = appinfo_fallback_key(app_id, None);
-        push_unique_key(&mut candidates, "AppInfo app_id".into(), stable);
+        push_unique_key(
+            &mut candidates,
+            "AppInfo app_id".into(),
+            appinfo_fallback_key(app_id, None),
+        );
         push_unique_key(
             &mut candidates,
             format!("AppInfo compose_hash {compose_hash}"),
@@ -1068,8 +1100,7 @@ impl EntitlementsStore {
             );
         }
 
-        let preferred = tee_key.unwrap_or(stable);
-        Ok((preferred, candidates))
+        Ok((tee_key, candidates))
     }
 
     fn snapshot(&self) -> EntitlementsSnapshot {
@@ -1104,7 +1135,7 @@ impl EntitlementsStore {
             ));
         }
 
-        let key = self.derive_key().await?;
+        let key = self.persist_key().await?;
         let data = encrypt_entitlements_blob(&self.snapshot(), &key)?;
 
         if let Some(parent) = path.parent() {
@@ -1158,7 +1189,7 @@ impl EntitlementsStore {
             }
         };
 
-        let (snapshot, used_key, preferred_key) = match self.decrypt_with_candidates(&data).await {
+        let (snapshot, used_key, tee_key) = match self.decrypt_with_candidates(&data).await {
             Ok(decrypted) => decrypted,
             Err(e) => {
                 self.persist_blocked.store(true, Ordering::SeqCst);
@@ -1178,13 +1209,26 @@ impl EntitlementsStore {
         *self.individuals.write().unwrap() = snapshot.individuals;
         *self.groups.write().unwrap() = snapshot.groups;
         *self.pending_by_token.write().unwrap() = snapshot.pending_by_token;
-        *self.cached_key.write().unwrap() = Some(preferred_key);
         self.remember_mtime(path);
         self.persist_blocked.store(false, Ordering::SeqCst);
-        if used_key != preferred_key {
-            backup_before_reencrypt(path, &data).await?;
-            info!("Re-encrypting entitlements with the preferred persist key");
-            self.persist_unlocked().await?;
+        match tee_key {
+            Some(tee_key) => {
+                *self.cached_key.write().unwrap() = Some(tee_key);
+                if used_key != tee_key {
+                    // The data is loaded either way; a failed migration is retried next load.
+                    let migrated = match backup_before_reencrypt(path, &data).await {
+                        Ok(()) => self.persist_unlocked().await,
+                        Err(e) => Err(e),
+                    };
+                    match migrated {
+                        Ok(()) => info!("Re-encrypted entitlements with the GetKey key"),
+                        Err(e) => warn!("Could not re-encrypt entitlements: {e}"),
+                    }
+                }
+            }
+            None => warn!(
+                "Loaded entitlements with an AppInfo key; saves fail until dstack GetKey works"
+            ),
         }
         Ok(count)
     }
@@ -1192,20 +1236,20 @@ impl EntitlementsStore {
     async fn decrypt_with_candidates(
         &self,
         data: &[u8],
-    ) -> Result<(EntitlementsSnapshot, [u8; 32], [u8; 32]), String> {
+    ) -> Result<(EntitlementsSnapshot, [u8; 32], Option<[u8; 32]>), String> {
         if let Some(key) = *self.cached_key.read().unwrap() {
             if let Ok(snapshot) = decrypt_entitlements_blob(data, &key) {
-                return Ok((snapshot, key, key));
+                return Ok((snapshot, key, Some(key)));
             }
         }
 
-        let (preferred, candidates) = self.encryption_keys().await?;
+        let (tee_key, candidates) = self.decrypt_keys().await?;
         let mut last_err = "no candidate keys".to_string();
         for (label, key) in candidates {
             match decrypt_entitlements_blob(data, &key) {
                 Ok(snapshot) => {
                     info!("Decrypted entitlements with {label}");
-                    return Ok((snapshot, key, preferred));
+                    return Ok((snapshot, key, tee_key));
                 }
                 Err(e) => last_err = e,
             }

@@ -6,6 +6,7 @@ use hyper::{Body, Request, Response, Server, StatusCode};
 use hyperlocal::UnixServerExt;
 use sha2::{Digest, Sha256};
 use std::convert::Infallible;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// How the mock answers `POST /GetKey`.
@@ -17,6 +18,8 @@ pub enum GetKeyBehavior {
     Raw(String),
     /// Answer like an agent without the method (`Service not found`).
     Missing,
+    /// Fail the first `n` calls with HTTP 503, then behave like [`Self::Derive`].
+    FailFirst(usize, [u8; 32]),
 }
 
 /// Mock guest agent settings.
@@ -63,12 +66,19 @@ impl MockGuestAgent {
 
         let config = Arc::new(config);
         let log = Arc::clone(&requests);
+        let get_key_calls = Arc::new(AtomicUsize::new(0));
         let make_svc = make_service_fn(move |_conn| {
             let config = Arc::clone(&config);
             let log = Arc::clone(&log);
+            let calls = Arc::clone(&get_key_calls);
             async move {
                 Ok::<_, Infallible>(service_fn(move |req| {
-                    handle(Arc::clone(&config), Arc::clone(&log), req)
+                    handle(
+                        Arc::clone(&config),
+                        Arc::clone(&log),
+                        Arc::clone(&calls),
+                        req,
+                    )
                 }))
             }
         });
@@ -117,6 +127,7 @@ impl Drop for MockGuestAgent {
 async fn handle(
     config: Arc<MockGuestAgentConfig>,
     log: Arc<Mutex<Vec<(String, String)>>>,
+    get_key_calls: Arc<AtomicUsize>,
     req: Request<Body>,
 ) -> Result<Response<Body>, Infallible> {
     let path = req.uri().path().to_string();
@@ -145,8 +156,9 @@ async fn handle(
             use base64::{engine::general_purpose::STANDARD, Engine};
             format!(r#"{{"cert":"{}"}}"#, STANDARD.encode(b"certificate-bytes"))
         }
-        "/GetKey" => match &config.get_key {
-            GetKeyBehavior::Derive(root) => {
+        "/GetKey" => {
+            let call = get_key_calls.fetch_add(1, Ordering::SeqCst);
+            let derived = |root: &[u8; 32]| {
                 let key_path = serde_json::from_str::<serde_json::Value>(&body)
                     .ok()
                     .and_then(|v| v.get("path").and_then(|p| p.as_str()).map(String::from))
@@ -155,10 +167,20 @@ async fn handle(
                     r#"{{"key":"{}","signature_chain":["aa","bb"]}}"#,
                     hex::encode(mock_get_key(root, &key_path))
                 )
+            };
+            match &config.get_key {
+                GetKeyBehavior::Derive(root) => derived(root),
+                GetKeyBehavior::FailFirst(n, root) if call >= *n => derived(root),
+                GetKeyBehavior::FailFirst(..) => {
+                    return Ok(Response::builder()
+                        .status(StatusCode::SERVICE_UNAVAILABLE)
+                        .body(Body::from("starting"))
+                        .unwrap());
+                }
+                GetKeyBehavior::Raw(raw) => raw.clone(),
+                GetKeyBehavior::Missing => return Ok(not_found("GetKey")),
             }
-            GetKeyBehavior::Raw(raw) => raw.clone(),
-            GetKeyBehavior::Missing => return Ok(not_found("GetKey")),
-        },
+        }
         other => return Ok(not_found(other.trim_start_matches('/'))),
     };
     Ok(Response::new(Body::from(out)))

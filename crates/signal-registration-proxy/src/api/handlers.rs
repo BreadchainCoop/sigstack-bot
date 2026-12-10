@@ -240,39 +240,6 @@ pub async fn unregister(
     }))
 }
 
-/// Debug endpoint: List accounts registered in Signal CLI (not our registry).
-pub async fn debug_signal_accounts(
-    State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>, ProxyError> {
-    let accounts = state.signal_client.list_accounts().await?;
-    Ok(Json(serde_json::json!({
-        "signal_cli_accounts": accounts,
-        "note": "These are accounts Signal CLI knows about, not our proxy registry"
-    })))
-}
-
-/// Debug endpoint: Force unregister a number from Signal CLI (bypasses registry check).
-pub async fn debug_force_unregister(
-    State(state): State<AppState>,
-    Path(number): Path<String>,
-) -> Result<Json<serde_json::Value>, ProxyError> {
-    let number = normalize_phone_number(&number).map_err(ProxyError::InvalidPhoneNumber)?;
-    warn!(phone_number = %number, "Force unregister requested (debug endpoint)");
-
-    state.signal_client.unregister(&number).await?;
-
-    // Also remove from our registry if present
-    let mut registry = state.registry.write().await;
-    registry.remove(&number);
-    state.store.save(&registry).await?;
-
-    Ok(Json(serde_json::json!({
-        "status": "unregistered",
-        "phone_number": number,
-        "message": "Force unregistered from Signal CLI"
-    })))
-}
-
 /// Update profile for a registered phone number.
 pub async fn update_profile(
     State(state): State<AppState>,

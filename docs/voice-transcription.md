@@ -51,7 +51,7 @@ cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml --env-file docker/.env up -d
 ```
 
-Register the number against this stack’s `signal-api` or proxy `:8081`. Health:
+Register the number against this stack’s `signal-api` or proxy `:8081` (prod: `docker/phala-register.yaml` only). Health:
 
 ```bash
 docker compose -f docker/compose.yaml exec signal-api curl -sf http://localhost:8080/v1/health

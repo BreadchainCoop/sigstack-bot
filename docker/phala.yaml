@@ -11,14 +11,19 @@
 # Later upgrades MUST use `--cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353` (or the live app id)
 # so volumes stay (Signal phone session + group prefs). Do not rename volumes below.
 # See docs/one-cvm-architecture.md#cvm-storage-keep-intact
-#   phala deploy --cvm-id YOUR_CVM -c docker/phala.yaml -e docker/.phala.env --wait
+#   ./scripts/deploy_phala.sh
+# (= phala deploy --cvm-id … -c docker/phala.yaml -e docker/.phala.env
+#    --image dstack-0.5.15 --no-public-logs --wait; never a dstack-dev-* image)
 #
-# Registration proxy :8081 (phone B). Commerce :8082 (Stripe checkout + webhooks).
-# Do not re-register phone A.
+# Commerce :8082 (Stripe checkout + webhooks). No registration proxy here: its
+# admin routes must not stay on the internet. For registration / profile jobs,
+# upgrade in place to docker/phala-register.yaml, do the job, then upgrade back
+# to this file. Do not re-register phone A.
 
 services:
   signal-api:
-    image: bbernhard/signal-cli-rest-api@sha256:2399d449123cdad56c4d859277e3b9127e1a00c4d2ab4601c239882609286cf8
+    # 0.102 (signal-cli 0.14.10; security fixes). Matches live prod since 2026-12-10.
+    image: bbernhard/signal-cli-rest-api@sha256:6b35b3527459aec9c459398de33f4f229239b3f17b0989d4bceb5191ad71fca9
     environment:
       - MODE=normal
       - LOG_LEVEL=info
@@ -66,26 +71,6 @@ services:
       - signal-api
     restart: unless-stopped
 
-  signal-registration-proxy:
-    image: ${SIGNAL_PROXY_IMAGE}
-    environment:
-      - SIGNAL__API_URL=http://signal-api:8080
-      - REGISTRY__PATH=/data/registry.enc
-      - SERVER__LISTEN_ADDR=0.0.0.0
-      - SERVER__PORT=8081
-      - DSTACK__SOCKET_PATH=/var/run/dstack.sock
-      - RATE_LIMIT__GLOBAL_PER_MINUTE=${RATE_LIMIT_GLOBAL_PER_MINUTE:-60}
-      - RATE_LIMIT__PER_NUMBER_PER_HOUR=${RATE_LIMIT_PER_NUMBER_PER_HOUR:-10}
-      - LOG__LEVEL=${LOG_LEVEL:-info}
-    volumes:
-      - /var/run/dstack.sock:/var/run/dstack.sock:ro
-      - registry-data:/data
-    ports:
-      - "8081:8081"
-    depends_on:
-      - signal-api
-    restart: unless-stopped
-
   signal-commerce:
     image: ${SIGNAL_COMMERCE_IMAGE}
     environment:
@@ -122,6 +107,8 @@ volumes:
   # Keep these names: renaming creates empty volumes and drops Signal identity + prefs.
   signal-config-translation:
     driver: local
+  # Used only by docker/phala-register.yaml (registration proxy). Keep it declared
+  # here so the proxy's registry survives switching between the two files.
   registry-data:
     driver: local
   group-prefs-translation:

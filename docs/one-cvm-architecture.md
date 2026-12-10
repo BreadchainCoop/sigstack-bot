@@ -41,13 +41,14 @@ cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml --env-file docker/.env up -d
 ```
 
-Register the number against this stack’s `signal-api` (or the registration proxy on host port `8081`).
+Register the number against this stack’s `signal-api` (or the registration proxy on host port `8081`; local compose only, see [Registration proxy on demand](#registration-proxy-on-demand) for prod).
 
 ## Phala (prod)
 
 | Compose | CVM | Contents |
 |---------|-----|----------|
-| [`docker/phala.yaml`](../docker/phala.yaml) | 4 GB (`tdx.medium`) | `signal-api` + `signal-bot` + proxy `:8081` + commerce `:8082`. **No Whisper sidecar.** |
+| [`docker/phala.yaml`](../docker/phala.yaml) | 4 GB (`tdx.medium`) | `signal-api` + `signal-bot` + commerce `:8082`. **No Whisper sidecar, no registration proxy.** Day-to-day prod. |
+| [`docker/phala-register.yaml`](../docker/phala-register.yaml) | same CVM | `phala.yaml` + registration proxy `:8081`. Ops jobs only; switch back when done. |
 
 Live CVM: `sigstack-translation` **`0e82fa77-8b15-4dbd-89c4-9045ab911353`** (app `9adac7636fe255182f699940ffd1924960415507`). The former transcription CVM `eba19afc-0c26-4409-b026-f757928d2ef8` was deleted (idle Whisper bill). The retired second number is not re-registered; groups that still list it can remove that contact.
 
@@ -55,8 +56,24 @@ Upgrade **in place** only:
 
 ```bash
 phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
-  -c docker/phala.yaml -e docker/.phala.env --wait
+  -c docker/phala.yaml -e docker/.phala.env \
+  --image dstack-0.5.15 --no-public-logs --wait
 ```
+
+Always pass both flags (`scripts/deploy_phala.sh` does):
+
+- `--image dstack-0.5.15`: without it `phala deploy` picks the newest release. Never use a `dstack-dev-*` image in prod: dev images run sshd, which means root inside the TEE, so anyone holding an authorized key can read plaintext. Prod moved off `dstack-dev-0.5.15` on 2026-12-10.
+- `--no-public-logs`: `phala deploy` defaults to public logs, and the bot currently logs Signal group names and ids. Private logs are hidden from the owner's `phala logs` too, so debugging needs a temporary redeploy with logs on.
+
+### Registration proxy on demand
+
+Prod does not run the registration proxy. Its admin API (register, verify, profile, username) would otherwise sit on the public Phala gateway all the time. For an ops job (register or re-link phone B, set the Signal profile or username):
+
+1. Upgrade in place to the maintenance compose: `COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh` (same `--image` / `--no-public-logs` flags as above). Set `SIGNAL_PROXY_IMAGE` (digest-pinned) in `docker/.phala.env` first.
+2. Do the job against `https://<app-id>-8081.<gateway>/` (same API as local `:8081`).
+3. Upgrade in place back to `docker/phala.yaml`, then check that `:8081` no longer answers.
+
+Both files deploy to the same CVM and declare the same volumes, so the Signal identity, prefs, entitlements and proxy registry survive the switch. Keep every non-proxy service in the two files identical.
 
 [`scripts/deploy_phala.sh`](../scripts/deploy_phala.sh) defaults to that `--cvm-id`. Do not `phala deploy -n` against the live CVM.
 

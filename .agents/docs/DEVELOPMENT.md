@@ -89,7 +89,8 @@ docker buildx build --platform linux/amd64 -t YOUR/signal-registration-proxy:lat
 docker buildx build --platform linux/amd64 -t YOUR/signal-commerce:latest -f docker/Dockerfile.commerce --push .
 
 phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
-  -c docker/phala.yaml -e docker/.phala.env --wait
+  -c docker/phala.yaml -e docker/.phala.env \
+  --image dstack-0.5.15 --no-public-logs --wait
 ```
 
 Do **not** `phala deploy -n` against the live CVM. Env template: `docker/.phala.env.example`.

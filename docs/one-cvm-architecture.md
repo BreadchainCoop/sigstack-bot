@@ -70,10 +70,19 @@ Always pass both flags (`scripts/deploy_phala.sh` does):
 Prod does not run the registration proxy. Its admin API (register, verify, profile, username) would otherwise sit on the public Phala gateway all the time. For an ops job (register or re-link phone B, set the Signal profile or username):
 
 1. Upgrade in place to the maintenance compose: `COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh` (same `--image` / `--no-public-logs` flags as above). Set `SIGNAL_PROXY_IMAGE` (digest-pinned) in `docker/.phala.env` first.
-2. Do the job against `https://<app-id>-8081.<gateway>/` (same API as local `:8081`).
-3. Upgrade in place back to `docker/phala.yaml`, then check that `:8081` no longer answers.
+2. Do the job against `https://<app-id>-8081.<gateway>/` (same API as local `:8081`). Registration: `scripts/register_phala_phone.sh`.
+3. Upgrade in place back to `docker/phala.yaml`. `deploy_phala.sh` then checks that `:8081` no longer answers and fails if it does.
 
-Both files deploy to the same CVM and declare the same volumes, so the Signal identity, prefs, entitlements and proxy registry survive the switch. Keep every non-proxy service in the two files identical.
+Both files deploy to the same CVM and declare the same volumes, so the Signal identity, prefs and entitlements survive the switch. Keep every non-proxy service in the two files identical.
+
+**The proxy registry does not survive a switch.** dstack `DeriveKey` is not available on prod, so the proxy encrypts `registry.enc` with a fallback key built from the compose hash. Any compose change (including this switch) changes the key, and the proxy starts with an empty registry. Profile and username jobs need a `Verified` record for the number. Re-create it from the already-registered Signal account, without re-registering:
+
+```bash
+curl -sS -X POST "https://<app-id>-8081.<gateway>/v1/accounts/<phone>/adopt" \
+  -H 'Content-Type: application/json' -d '{"ownership_secret":"<secret>"}'
+```
+
+Check with `GET /v1/accounts`. This stays necessary until the stores move to dstack `GetKey`.
 
 [`scripts/deploy_phala.sh`](../scripts/deploy_phala.sh) defaults to that `--cvm-id`. Do not `phala deploy -n` against the live CVM.
 

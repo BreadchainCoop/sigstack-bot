@@ -63,7 +63,8 @@ In-place upgrade of the **surviving** CVM (do not re-register a second number):
 
 ```bash
 phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
-  -c docker/phala.yaml -e docker/.phala.env --wait
+  -c docker/phala.yaml -e docker/.phala.env \
+  --image dstack-0.5.15 --no-public-logs --wait
 ```
 
 Env template: [`docker/.phala.env.example`](../docker/.phala.env.example). SKU stays **tdx.medium** (2 vCPU / 4 GB) — remote GPU is the STT speed lever, not a larger TDX. Attestation: `!verify <challenge>` inside Signal.

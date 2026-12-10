@@ -73,6 +73,26 @@ else
     --wait
 fi
 
+# Removing the proxy service from the compose only stops its container if the
+# upgrade removes orphans. Fail loudly if its admin API still answers.
+if [[ "$FIRST_CREATE" != "1" ]] && ! grep -q 'signal-registration-proxy' "$COMPOSE"; then
+  APP_ID="${APP_ID:-9adac7636fe255182f699940ffd1924960415507}"
+  GATEWAY="${GATEWAY:-dstack-pha-prod9.phala.network}"
+  PROXY_URL="https://${APP_ID}-8081.${GATEWAY}/health"
+  echo "Checking that the registration proxy is gone ($PROXY_URL)..."
+  closed=0
+  for _ in 1 2 3 4 5 6; do
+    if ! curl -sf --max-time 10 -o /dev/null "$PROXY_URL"; then closed=1; break; fi
+    sleep 10
+  done
+  if [[ "$closed" != "1" ]]; then
+    echo "Error: the registration proxy still answers on :8081 after deploying $COMPOSE."
+    echo "Its admin API is public. Stop it now (the upgrade did not remove the orphaned container)."
+    exit 1
+  fi
+  echo "OK: :8081 does not answer."
+fi
+
 echo ""
 echo "Done. Check status with: phala cvms list"
 echo "The registered number stays on this CVM. Registration proxy :8081 only with"

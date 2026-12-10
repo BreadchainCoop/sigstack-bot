@@ -52,9 +52,10 @@ async fn main() {
             r
         }
         Err(e) => {
-            error!("Failed to load registry: {}", e);
-            info!("Starting with empty registry");
-            signal_registration_proxy::Registry::new()
+            // Serving an empty registry would accept registrations that can never be saved
+            // (saves stay blocked). Exit; the container restart policy retries.
+            error!("Failed to load registry, exiting: {}", e);
+            std::process::exit(1);
         }
     };
 

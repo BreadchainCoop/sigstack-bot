@@ -46,6 +46,7 @@ rand = "0.8"
 urlencoding = "2.1"
 
 [dev-dependencies]
+dstack-client = { path = "../dstack-client", features = ["test-util"] }
 tokio-test.workspace = true
 wiremock.workspace = true
 tempfile = "3.14"

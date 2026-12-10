@@ -11,7 +11,8 @@ use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 use tokio::fs;
@@ -22,7 +23,9 @@ const DATA_VERSION: u32 = 1;
 const KEY_DERIVATION_PATH: &str = "signal-bot/group-preferences";
 const NONCE_SIZE: usize = 12;
 
-/// AppInfo fallback when dstack `DeriveKey` is missing.
+/// AppInfo key: the pre-GetKey persist key, now used to decrypt old files (and to write only
+/// when dstack `GetKey` is unavailable). It is derived from public values (app_id), so it is
+/// not a secret.
 ///
 /// `compose_hash = Some` is the legacy mix (broke on every compose/image bump).
 /// `None` is app-id-only and stays valid across in-place upgrades.
@@ -68,6 +71,23 @@ fn encrypt_prefs_blob(
     let mut data = nonce_bytes.to_vec();
     data.extend(ciphertext);
     Ok(data)
+}
+
+/// Copy the pre-migration ciphertext to `<file>.appinfo-bak` once, before the first
+/// re-encrypt. Rollback to an image without `GetKey` needs it: that image cannot read the
+/// re-encrypted file.
+pub(crate) async fn backup_before_reencrypt(path: &Path, data: &[u8]) -> Result<(), String> {
+    let mut bak = path.as_os_str().to_owned();
+    bak.push(".appinfo-bak");
+    let bak = PathBuf::from(bak);
+    if bak.exists() {
+        return Ok(());
+    }
+    fs::write(&bak, data)
+        .await
+        .map_err(|e| format!("write backup {bak:?}: {e}"))?;
+    info!("Kept the old encrypted file as {bak:?} before re-encrypting");
+    Ok(())
 }
 
 fn push_unique_key(out: &mut Vec<(String, [u8; 32])>, label: String, key: [u8; 32]) {
@@ -265,6 +285,10 @@ pub struct GroupPreferencesStore {
     storage_path: Option<PathBuf>,
     cached_key: RwLock<Option<[u8; 32]>>,
     persist_lock: Mutex<()>,
+    /// Set when the file exists but could not be read or decrypted. Blocks writes, so a boot
+    /// that cannot decrypt (GetKey down, rollback) never replaces the real data with an
+    /// empty store.
+    persist_blocked: AtomicBool,
     /// Previous dstack compose hashes (AppInfo fallback used to mix these into the key).
     legacy_compose_hashes: Vec<String>,
 }
@@ -281,6 +305,7 @@ impl GroupPreferencesStore {
             storage_path: None,
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
+            persist_blocked: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
         })
     }
@@ -302,6 +327,7 @@ impl GroupPreferencesStore {
             storage_path: if persist { Some(storage_path) } else { None },
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
+            persist_blocked: AtomicBool::new(false),
             legacy_compose_hashes,
         });
 
@@ -331,6 +357,7 @@ impl GroupPreferencesStore {
             storage_path: Some(storage_path),
             cached_key: RwLock::new(Some(key)),
             persist_lock: Mutex::new(()),
+            persist_blocked: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
         });
         let _ = store.load().await;
@@ -862,23 +889,17 @@ impl GroupPreferencesStore {
             .ok_or_else(|| "persistence not configured".to_string())?;
 
         let mut candidates = Vec::new();
-        let mut derive_key = None;
-        match dstack.derive_key(KEY_DERIVATION_PATH, None).await {
-            Ok(key_bytes) => {
-                if key_bytes.len() < 32 {
-                    return Err(format!(
-                        "Derived key too short: {} bytes (need 32)",
-                        key_bytes.len()
-                    ));
-                }
-                let mut key = [0u8; 32];
-                key.copy_from_slice(&key_bytes[..32]);
-                info!("Using DeriveKey endpoint for group preferences encryption");
-                derive_key = Some(key);
-                push_unique_key(&mut candidates, "DeriveKey".into(), key);
+        let mut tee_key = None;
+        match dstack.get_encryption_key(KEY_DERIVATION_PATH).await {
+            Ok(key) => {
+                tee_key = Some(key);
+                push_unique_key(&mut candidates, "GetKey".into(), key);
             }
             Err(e) => {
-                warn!("DeriveKey not available for group preferences, using AppInfo fallback: {e}");
+                warn!(
+                    "dstack GetKey unavailable for group preferences; using the AppInfo key, \
+                     which is derived from the public app_id: {e}"
+                );
             }
         }
 
@@ -890,9 +911,6 @@ impl GroupPreferencesStore {
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
 
         let stable = appinfo_fallback_key(app_id, None);
-        info!(
-            "Using AppInfo-derived key for group preferences (app_id: {app_id}, no compose_hash)"
-        );
         push_unique_key(&mut candidates, "AppInfo app_id".into(), stable);
         push_unique_key(
             &mut candidates,
@@ -907,7 +925,7 @@ impl GroupPreferencesStore {
             );
         }
 
-        let preferred = derive_key.unwrap_or(stable);
+        let preferred = tee_key.unwrap_or(stable);
         Ok((preferred, candidates))
     }
 
@@ -925,6 +943,13 @@ impl GroupPreferencesStore {
             .storage_path
             .as_ref()
             .ok_or_else(|| "persistence not configured".to_string())?;
+
+        if self.persist_blocked.load(Ordering::SeqCst) {
+            return Err(format!(
+                "not overwriting {path:?}: it could not be decrypted at load (restart once \
+                 dstack GetKey works)"
+            ));
+        }
 
         let key = self.derive_key().await?;
         let data = encrypt_prefs_blob(&self.snapshot(), &key)?;
@@ -961,11 +986,21 @@ impl GroupPreferencesStore {
             return Ok(0);
         }
 
-        let data = fs::read(path)
-            .await
-            .map_err(|e| format!("read group preferences: {e}"))?;
+        let data = match fs::read(path).await {
+            Ok(data) => data,
+            Err(e) => {
+                self.persist_blocked.store(true, Ordering::SeqCst);
+                return Err(format!("read group preferences: {e}"));
+            }
+        };
 
-        let (snapshot, used_key, preferred_key) = self.decrypt_with_candidates(&data).await?;
+        let (snapshot, used_key, preferred_key) = match self.decrypt_with_candidates(&data).await {
+            Ok(decrypted) => decrypted,
+            Err(e) => {
+                self.persist_blocked.store(true, Ordering::SeqCst);
+                return Err(format!("{e}; writes to {path:?} are blocked"));
+            }
+        };
 
         if snapshot.version != DATA_VERSION {
             warn!(
@@ -978,8 +1013,10 @@ impl GroupPreferencesStore {
         *self.groups.write().unwrap() = snapshot.groups;
         self.rebuild_sidecar_index();
         *self.cached_key.write().unwrap() = Some(preferred_key);
+        self.persist_blocked.store(false, Ordering::SeqCst);
         if used_key != preferred_key {
-            info!("Re-encrypting group preferences with the stable persist key");
+            backup_before_reencrypt(path, &data).await?;
+            info!("Re-encrypting group preferences with the preferred persist key");
             self.persist().await?;
         }
         Ok(count)
@@ -990,8 +1027,9 @@ impl GroupPreferencesStore {
         data: &[u8],
     ) -> Result<(GroupPreferencesSnapshot, [u8; 32], [u8; 32]), String> {
         if let Some(key) = *self.cached_key.read().unwrap() {
-            let snapshot = decrypt_prefs_blob(data, &key)?;
-            return Ok((snapshot, key, key));
+            if let Ok(snapshot) = decrypt_prefs_blob(data, &key) {
+                return Ok((snapshot, key, key));
+            }
         }
 
         let (preferred, candidates) = self.encryption_keys().await?;
@@ -1391,5 +1429,173 @@ mod tests {
         push_unique_key(&mut keys, "b".into(), key);
         assert_eq!(keys.len(), 1);
         assert_eq!(keys[0].0, "a");
+    }
+
+    // --- GetKey migration (mock dstack guest agent) ---
+
+    use dstack_client::testing::{GetKeyBehavior, MockGuestAgent, MockGuestAgentConfig};
+
+    async fn agent(get_key: GetKeyBehavior) -> MockGuestAgent {
+        MockGuestAgent::start(MockGuestAgentConfig {
+            get_key,
+            ..Default::default()
+        })
+        .await
+    }
+
+    fn one_group_blob(key: &[u8; 32]) -> Vec<u8> {
+        let mut groups = HashMap::new();
+        groups.insert(
+            "group.one".into(),
+            GroupPreference {
+                transcribe_enabled: true,
+                ..Default::default()
+            },
+        );
+        let snapshot = GroupPreferencesSnapshot {
+            version: DATA_VERSION,
+            groups,
+        };
+        encrypt_prefs_blob(&snapshot, key).unwrap()
+    }
+
+    async fn open_with(agent: &MockGuestAgent, path: &Path) -> Arc<GroupPreferencesStore> {
+        GroupPreferencesStore::open(
+            Arc::new(agent.client()),
+            path.to_path_buf(),
+            true,
+            30,
+            Vec::new(),
+        )
+        .await
+    }
+
+    fn bak_path(path: &Path) -> PathBuf {
+        PathBuf::from(format!("{}.appinfo-bak", path.display()))
+    }
+
+    #[tokio::test]
+    async fn migrates_appinfo_file_to_getkey_and_keeps_backup() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let old = one_group_blob(&appinfo_fallback_key("app-1", None));
+        std::fs::write(&path, &old).unwrap();
+
+        let agent = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let store = open_with(&agent, &path).await;
+        assert!(store.is_transcribe_enabled("group.one"));
+
+        let tee_key = agent
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        let on_disk = std::fs::read(&path).unwrap();
+        assert!(decrypt_prefs_blob(&on_disk, &tee_key).is_ok());
+        assert!(decrypt_prefs_blob(&on_disk, &appinfo_fallback_key("app-1", None)).is_err());
+        assert_eq!(std::fs::read(bak_path(&path)).unwrap(), old);
+
+        // Next boot reads the GetKey file directly and leaves the backup alone.
+        let again = open_with(&agent, &path).await;
+        assert!(again.is_transcribe_enabled("group.one"));
+        assert_eq!(std::fs::read(&path).unwrap(), on_disk);
+        assert_eq!(std::fs::read(bak_path(&path)).unwrap(), old);
+    }
+
+    #[tokio::test]
+    async fn legacy_compose_hash_file_migrates_to_getkey() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        // Encrypted under the current compose hash ("hash-1" in the mock).
+        std::fs::write(
+            &path,
+            one_group_blob(&appinfo_fallback_key("app-1", Some("hash-1"))),
+        )
+        .unwrap();
+
+        let agent = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let store = open_with(&agent, &path).await;
+        assert!(store.is_transcribe_enabled("group.one"));
+        let tee_key = agent
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        assert!(decrypt_prefs_blob(&std::fs::read(&path).unwrap(), &tee_key).is_ok());
+    }
+
+    #[tokio::test]
+    async fn getkey_file_is_never_overwritten_when_getkey_is_down() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        let blob = one_group_blob(&tee_key);
+        std::fs::write(&path, &blob).unwrap();
+
+        let down = agent(GetKeyBehavior::Missing).await;
+        let store = open_with(&down, &path).await;
+        assert!(!store.is_transcribe_enabled("group.one"));
+
+        let err = store.persist_now().await.unwrap_err();
+        assert!(err.contains("not overwriting"), "{err}");
+        store.set_transcribe_enabled("group.two", true);
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert_eq!(std::fs::read(&path).unwrap(), blob);
+
+        // A later boot with GetKey back sees the original data.
+        let store = open_with(&up, &path).await;
+        assert!(store.is_transcribe_enabled("group.one"));
+    }
+
+    #[tokio::test]
+    async fn without_getkey_appinfo_file_still_loads_and_saves() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let stable = appinfo_fallback_key("app-1", None);
+        std::fs::write(&path, one_group_blob(&stable)).unwrap();
+
+        let down = agent(GetKeyBehavior::Missing).await;
+        let store = open_with(&down, &path).await;
+        assert!(store.is_transcribe_enabled("group.one"));
+        store.persist_now().await.unwrap();
+        assert!(decrypt_prefs_blob(&std::fs::read(&path).unwrap(), &stable).is_ok());
+        assert!(!bak_path(&path).exists());
+    }
+
+    #[tokio::test]
+    async fn unreadable_file_blocks_writes() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        std::fs::write(&path, b"garbage that is longer than a nonce").unwrap();
+
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let store = open_with(&up, &path).await;
+        assert!(store.load_now().await.is_err());
+        assert!(store.persist_now().await.is_err());
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            b"garbage that is longer than a nonce"
+        );
+    }
+
+    #[tokio::test]
+    async fn fresh_install_writes_with_getkey() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("group_prefs.enc");
+        let up = agent(GetKeyBehavior::Derive([3; 32])).await;
+        let store = open_with(&up, &path).await;
+        store.persist_now().await.unwrap();
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        assert!(decrypt_prefs_blob(&std::fs::read(&path).unwrap(), &tee_key).is_ok());
+        assert!(!bak_path(&path).exists());
     }
 }

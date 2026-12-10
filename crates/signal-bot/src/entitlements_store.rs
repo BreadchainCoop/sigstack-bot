@@ -9,6 +9,7 @@
 //! via `!enable-sigstack`; alpha is uncapped. Stripe catalog SKUs must match the site
 //! offer ids in `site/src/lib/content/en.ts` (plus `bundle-all-alpha`).
 
+use crate::group_preferences_store::backup_before_reencrypt;
 use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm, Key, Nonce,
@@ -228,6 +229,8 @@ struct EntitlementsSnapshot {
     pending_by_token: HashMap<String, EntitlementRecord>,
 }
 
+/// AppInfo key: the pre-GetKey persist key, now for decrypting old files (and writing only
+/// when dstack `GetKey` is unavailable). Derived from the public app_id, so not a secret.
 fn appinfo_fallback_key(app_id: &str, compose_hash: Option<&str>) -> [u8; 32] {
     let mut hasher = Sha256::new();
     if let Some(compose_hash) = compose_hash {
@@ -352,6 +355,10 @@ pub struct EntitlementsStore {
     storage_path: Option<PathBuf>,
     cached_key: RwLock<Option<[u8; 32]>>,
     persist_lock: Mutex<()>,
+    /// Set when the file exists but could not be read or decrypted. Blocks writes, so a
+    /// process that cannot decrypt (GetKey down, rollback, peer re-encrypted) never replaces
+    /// the real data.
+    persist_blocked: AtomicBool,
     /// File mtime observed at last successful load or persist (cross-process staleness).
     loaded_mtime: RwLock<Option<SystemTime>>,
     /// When true, [`Self::schedule_persist`] is a no-op (caller will persist under disk lock).
@@ -370,6 +377,7 @@ impl EntitlementsStore {
             storage_path: None,
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
+            persist_blocked: AtomicBool::new(false),
             loaded_mtime: RwLock::new(None),
             defer_persist: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
@@ -391,6 +399,7 @@ impl EntitlementsStore {
             storage_path: if persist { Some(storage_path) } else { None },
             cached_key: RwLock::new(None),
             persist_lock: Mutex::new(()),
+            persist_blocked: AtomicBool::new(false),
             loaded_mtime: RwLock::new(None),
             defer_persist: AtomicBool::new(false),
             legacy_compose_hashes,
@@ -419,6 +428,7 @@ impl EntitlementsStore {
             storage_path: Some(storage_path),
             cached_key: RwLock::new(Some(key)),
             persist_lock: Mutex::new(()),
+            persist_blocked: AtomicBool::new(false),
             loaded_mtime: RwLock::new(None),
             defer_persist: AtomicBool::new(false),
             legacy_compose_hashes: Vec::new(),
@@ -1022,23 +1032,17 @@ impl EntitlementsStore {
             .ok_or_else(|| "persistence not configured".to_string())?;
 
         let mut candidates = Vec::new();
-        let mut derive_key = None;
-        match dstack.derive_key(KEY_DERIVATION_PATH, None).await {
-            Ok(key_bytes) => {
-                if key_bytes.len() < 32 {
-                    return Err(format!(
-                        "Derived key too short: {} bytes (need 32)",
-                        key_bytes.len()
-                    ));
-                }
-                let mut key = [0u8; 32];
-                key.copy_from_slice(&key_bytes[..32]);
-                info!("Using DeriveKey endpoint for entitlements encryption");
-                derive_key = Some(key);
-                push_unique_key(&mut candidates, "DeriveKey".into(), key);
+        let mut tee_key = None;
+        match dstack.get_encryption_key(KEY_DERIVATION_PATH).await {
+            Ok(key) => {
+                tee_key = Some(key);
+                push_unique_key(&mut candidates, "GetKey".into(), key);
             }
             Err(e) => {
-                warn!("DeriveKey not available for entitlements, using AppInfo fallback: {e}");
+                warn!(
+                    "dstack GetKey unavailable for entitlements; using the AppInfo key, \
+                     which is derived from the public app_id: {e}"
+                );
             }
         }
 
@@ -1050,7 +1054,6 @@ impl EntitlementsStore {
         let compose_hash = app_info.compose_hash.as_deref().unwrap_or("unknown");
 
         let stable = appinfo_fallback_key(app_id, None);
-        info!("Using AppInfo-derived key for entitlements (app_id: {app_id}, no compose_hash)");
         push_unique_key(&mut candidates, "AppInfo app_id".into(), stable);
         push_unique_key(
             &mut candidates,
@@ -1065,7 +1068,7 @@ impl EntitlementsStore {
             );
         }
 
-        let preferred = derive_key.unwrap_or(stable);
+        let preferred = tee_key.unwrap_or(stable);
         Ok((preferred, candidates))
     }
 
@@ -1093,6 +1096,13 @@ impl EntitlementsStore {
             .storage_path
             .as_ref()
             .ok_or_else(|| "persistence not configured".to_string())?;
+
+        if self.persist_blocked.load(Ordering::SeqCst) {
+            return Err(format!(
+                "not overwriting {path:?}: it could not be decrypted at load (restart once \
+                 dstack GetKey works)"
+            ));
+        }
 
         let key = self.derive_key().await?;
         let data = encrypt_entitlements_blob(&self.snapshot(), &key)?;
@@ -1140,11 +1150,21 @@ impl EntitlementsStore {
             return Ok(0);
         }
 
-        let data = fs::read(path)
-            .await
-            .map_err(|e| format!("read entitlements: {e}"))?;
+        let data = match fs::read(path).await {
+            Ok(data) => data,
+            Err(e) => {
+                self.persist_blocked.store(true, Ordering::SeqCst);
+                return Err(format!("read entitlements: {e}"));
+            }
+        };
 
-        let (snapshot, used_key, preferred_key) = self.decrypt_with_candidates(&data).await?;
+        let (snapshot, used_key, preferred_key) = match self.decrypt_with_candidates(&data).await {
+            Ok(decrypted) => decrypted,
+            Err(e) => {
+                self.persist_blocked.store(true, Ordering::SeqCst);
+                return Err(format!("{e}; writes to {path:?} are blocked"));
+            }
+        };
 
         if snapshot.version != DATA_VERSION {
             warn!(
@@ -1160,8 +1180,10 @@ impl EntitlementsStore {
         *self.pending_by_token.write().unwrap() = snapshot.pending_by_token;
         *self.cached_key.write().unwrap() = Some(preferred_key);
         self.remember_mtime(path);
+        self.persist_blocked.store(false, Ordering::SeqCst);
         if used_key != preferred_key {
-            info!("Re-encrypting entitlements with the stable persist key");
+            backup_before_reencrypt(path, &data).await?;
+            info!("Re-encrypting entitlements with the preferred persist key");
             self.persist_unlocked().await?;
         }
         Ok(count)
@@ -1172,8 +1194,9 @@ impl EntitlementsStore {
         data: &[u8],
     ) -> Result<(EntitlementsSnapshot, [u8; 32], [u8; 32]), String> {
         if let Some(key) = *self.cached_key.read().unwrap() {
-            let snapshot = decrypt_entitlements_blob(data, &key)?;
-            return Ok((snapshot, key, key));
+            if let Ok(snapshot) = decrypt_entitlements_blob(data, &key) {
+                return Ok((snapshot, key, key));
+            }
         }
 
         let (preferred, candidates) = self.encryption_keys().await?;
@@ -1848,5 +1871,98 @@ mod tests {
         let store = EntitlementsStore::new_in_memory();
         assert!(!store.reload_if_stale().await.unwrap());
         store.reload().await.unwrap();
+    }
+
+    // --- GetKey migration (mock dstack guest agent) ---
+
+    use dstack_client::testing::{GetKeyBehavior, MockGuestAgent, MockGuestAgentConfig};
+
+    async fn agent(get_key: GetKeyBehavior) -> MockGuestAgent {
+        MockGuestAgent::start(MockGuestAgentConfig {
+            get_key,
+            ..Default::default()
+        })
+        .await
+    }
+
+    fn one_record_blob(key: &[u8; 32]) -> Vec<u8> {
+        let mut individuals = HashMap::new();
+        individuals.insert(
+            "uuid-1".to_string(),
+            vec![sample_record(
+                "uuid-1",
+                PlanSku::AllAccess3,
+                EntitlementSource::Stripe,
+            )],
+        );
+        let snapshot = EntitlementsSnapshot {
+            version: DATA_VERSION,
+            individuals,
+            groups: HashMap::new(),
+            pending_by_token: HashMap::new(),
+        };
+        encrypt_entitlements_blob(&snapshot, key).unwrap()
+    }
+
+    async fn open_with(agent: &MockGuestAgent, path: &Path) -> Arc<EntitlementsStore> {
+        EntitlementsStore::open(
+            Arc::new(agent.client()),
+            path.to_path_buf(),
+            true,
+            Vec::new(),
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn migrates_appinfo_file_to_getkey_and_keeps_backup() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("entitlements.enc");
+        let old = one_record_blob(&appinfo_fallback_key("app-1", None));
+        std::fs::write(&path, &old).unwrap();
+
+        let up = agent(GetKeyBehavior::Derive([5; 32])).await;
+        let store = open_with(&up, &path).await;
+        assert_eq!(store.get_individual("uuid-1").len(), 1);
+
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        let on_disk = std::fs::read(&path).unwrap();
+        assert!(decrypt_entitlements_blob(&on_disk, &tee_key).is_ok());
+        let bak = PathBuf::from(format!("{}.appinfo-bak", path.display()));
+        assert_eq!(std::fs::read(&bak).unwrap(), old);
+
+        // A second process (commerce) opening after the migration reads the same data.
+        let peer = open_with(&up, &path).await;
+        assert_eq!(peer.get_individual("uuid-1").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn getkey_file_is_never_overwritten_when_getkey_is_down() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("entitlements.enc");
+        let up = agent(GetKeyBehavior::Derive([5; 32])).await;
+        let tee_key = up
+            .client()
+            .get_encryption_key(KEY_DERIVATION_PATH)
+            .await
+            .unwrap();
+        let blob = one_record_blob(&tee_key);
+        std::fs::write(&path, &blob).unwrap();
+
+        let down = agent(GetKeyBehavior::Missing).await;
+        let store = open_with(&down, &path).await;
+        assert!(store.get_individual("uuid-1").is_empty());
+        assert!(store
+            .persist_now()
+            .await
+            .unwrap_err()
+            .contains("not overwriting"));
+        // Commerce's read-modify-write path refuses too.
+        assert!(store.with_disk_lock(|_| ()).await.is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), blob);
     }
 }

@@ -69,7 +69,7 @@ Always pass both flags (`scripts/deploy_phala.sh` does):
 
 Prod does not run the registration proxy. Its admin API (register, verify, profile, username) would otherwise sit on the public Phala gateway all the time. For an ops job (register or re-link phone B, set the Signal profile or username):
 
-1. Upgrade in place to the maintenance compose: `COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh` (same `--image` / `--no-public-logs` flags as above). Set `SIGNAL_PROXY_IMAGE` (digest-pinned) in `docker/.phala.env` first.
+1. Upgrade in place to the maintenance compose: `COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh` (same `--image` / `--no-public-logs` flags as above). Its proxy image digest is pinned in that file.
 2. Do the job against `https://<app-id>-8081.<gateway>/` (same API as local `:8081`). Registration: `scripts/register_phala_phone.sh`.
 3. Upgrade in place back to `docker/phala.yaml`. `deploy_phala.sh` then checks that `:8081` no longer answers and fails if it does.
 
@@ -86,7 +86,7 @@ Check with `GET /v1/accounts`. This stays necessary until the stores move to dst
 
 [`scripts/deploy_phala.sh`](../scripts/deploy_phala.sh) defaults to that `--cvm-id`. Do not `phala deploy -n` against the live CVM.
 
-Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Before the first commerce-bearing upgrade, set `SIGNAL_COMMERCE_IMAGE` (digest-pinned linux/amd64), Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network` (confirm after deploy if the app id changes).
+Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Its image digest is pinned in `docker/phala.yaml`. Before the first commerce-bearing upgrade, set Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network` (confirm after deploy if the app id changes).
 
 ### Signal username → site Message button
 

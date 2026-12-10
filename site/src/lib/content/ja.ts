@@ -591,11 +591,11 @@ export const ja: SiteContent = {
 		title: '利用規約',
 		updated: '2026年12月',
 		sections: [
-		{
+			{
 				title: '私たちについて',
 				body: 'Sigstack は、Bread Cooperative DAO LLC（マーシャル諸島共和国で登録された非営利の DAO LLC、登録番号 10204-25）が運営しています。お問い合わせ：contact@bread.coop'
-		},
-		{
+			},
+			{
 				title: 'サービス',
 				body: 'Sigstack は、翻訳と文字起こしのための Signal の自動化ツールとして提供されます。利用できるかどうかは、運営者のデプロイ状況によります。'
 			},
@@ -609,7 +609,7 @@ export const ja: SiteContent = {
 			},
 			{
 				title: '変更',
-				body: 'この規約は、商用サービス開始までの暫定的な公開版です。サブスクリプションの提供開始時に、運営者が規約を更新する場合があります。'
+				body: 'サービスの変更に応じて、この規約を更新する場合があります。冒頭の日付は、最終改訂日を示しています。'
 			},
 			{
 				title: '支払い、更新、返金',

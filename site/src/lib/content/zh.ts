@@ -571,11 +571,11 @@ export const zh: SiteContent = {
 		title: '服务条款',
 		updated: '2026 年 12 月',
 		sections: [
-		{
+			{
 				title: '我们是谁',
 				body: 'Sigstack 由 Bread Cooperative DAO LLC（一家在马绍尔群岛共和国注册的非营利 DAO LLC，注册号 10204-25）运营。联系邮箱：contact@bread.coop。'
-		},
-		{
+			},
+			{
 				title: '服务',
 				body: 'Sigstack 是一项用于翻译和转写的 Signal 自动化服务。其可用性取决于运营者的部署情况。'
 			},
@@ -589,7 +589,7 @@ export const zh: SiteContent = {
 			},
 			{
 				title: '变更',
-				body: '本条款是正式商业发布前的公开临时版本。订阅功能上线后，运营者可能会更新本条款。'
+				body: '服务发生变化时，我们可能会更新本条款。顶部的日期为本条款最近一次修订的时间。'
 			},
 			{
 				title: '付款、续费和退款',

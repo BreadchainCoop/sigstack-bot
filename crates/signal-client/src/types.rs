@@ -9,7 +9,12 @@ use serde::{Deserialize, Serialize};
 #[serde(untagged)]
 pub enum AccountEntry {
     Number(String),
-    Object { number: Option<String> },
+    Object {
+        /// Required key, null allowed: an object without `number` (a future format
+        /// change) fails to parse loudly instead of silently yielding no accounts.
+        #[serde(deserialize_with = "Option::deserialize")]
+        number: Option<String>,
+    },
 }
 
 impl AccountEntry {

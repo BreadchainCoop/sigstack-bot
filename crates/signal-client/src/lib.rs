@@ -88,6 +88,20 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_list_accounts_unknown_object_format_is_an_error() {
+        let mock_server = MockServer::start().await;
+        let accounts = serde_json::json!([{"phone_number": "+15555555555"}]);
+        Mock::given(method("GET"))
+            .and(path("/v1/accounts"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&accounts))
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        assert!(client.list_accounts().await.is_err());
+    }
+
+    #[tokio::test]
     async fn test_receive_messages() {
         let mock_server = MockServer::start().await;
 

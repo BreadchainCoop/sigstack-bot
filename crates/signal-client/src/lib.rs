@@ -70,6 +70,38 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_list_accounts_object_format() {
+        let mock_server = MockServer::start().await;
+        // signal-cli-rest-api 0.102: objects, `number` null for numberless accounts.
+        let accounts = serde_json::json!([
+            {"number": "+15555555555", "aci": "11111111-1111-4111-8111-111111111111"},
+            {"number": null, "aci": "22222222-2222-4222-8222-222222222222"}
+        ]);
+        Mock::given(method("GET"))
+            .and(path("/v1/accounts"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&accounts))
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        assert_eq!(client.list_accounts().await.unwrap(), vec!["+15555555555"]);
+    }
+
+    #[tokio::test]
+    async fn test_list_accounts_unknown_object_format_is_an_error() {
+        let mock_server = MockServer::start().await;
+        let accounts = serde_json::json!([{"phone_number": "+15555555555"}]);
+        Mock::given(method("GET"))
+            .and(path("/v1/accounts"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&accounts))
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        assert!(client.list_accounts().await.is_err());
+    }
+
+    #[tokio::test]
     async fn test_receive_messages() {
         let mock_server = MockServer::start().await;
 

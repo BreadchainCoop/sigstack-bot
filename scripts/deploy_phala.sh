@@ -29,6 +29,18 @@ DISK_SIZE="${DISK_SIZE:-40G}"
 # Surviving prod CVM.
 CVM_ID="${CVM_ID:-0e82fa77-8b15-4dbd-89c4-9045ab911353}"
 FIRST_CREATE="${FIRST_CREATE:-0}"
+# Pin the PRODUCTION OS image. `phala deploy` without --image picks the newest
+# release, and dev images (dstack-dev-*) run sshd, which gives root inside the TEE.
+OS_IMAGE="${OS_IMAGE:-dstack-0.5.15}"
+# `phala deploy` defaults to public logs. Keep them private until the bot stops
+# logging group names/ids. Set PUBLIC_LOGS=1 to publish them. Private logs are
+# also hidden from the owner's `phala logs`.
+if [[ "${PUBLIC_LOGS:-0}" == "1" ]]; then LOGS_FLAG="--public-logs"; else LOGS_FLAG="--no-public-logs"; fi
+
+if [[ "$OS_IMAGE" == dstack-dev-* ]]; then
+  echo "Error: OS_IMAGE=$OS_IMAGE is a dev image (SSH into the TEE). Use a production dstack-* image."
+  exit 1
+fi
 
 if [[ ! -f "$COMPOSE" ]]; then
   echo "Error: missing $COMPOSE"
@@ -47,19 +59,44 @@ if [[ "$FIRST_CREATE" == "1" ]]; then
     -e "$ENV_FILE" \
     -t "$INSTANCE_TYPE" \
     --disk-size "$DISK_SIZE" \
+    --image "$OS_IMAGE" \
+    "$LOGS_FLAG" \
     --wait
 else
-  echo "In-place upgrade of CVM $CVM_ID ($COMPOSE)..."
+  echo "In-place upgrade of CVM $CVM_ID ($COMPOSE, $OS_IMAGE, $LOGS_FLAG)..."
   phala deploy \
     --cvm-id "$CVM_ID" \
     -c "$COMPOSE" \
     -e "$ENV_FILE" \
+    --image "$OS_IMAGE" \
+    "$LOGS_FLAG" \
     --wait
+fi
+
+# Removing the proxy service from the compose only stops its container if the
+# upgrade removes orphans. Fail loudly if its admin API still answers.
+if [[ "$FIRST_CREATE" != "1" ]] && ! grep -q 'signal-registration-proxy' "$COMPOSE"; then
+  APP_ID="${APP_ID:-9adac7636fe255182f699940ffd1924960415507}"
+  GATEWAY="${GATEWAY:-dstack-pha-prod9.phala.network}"
+  PROXY_URL="https://${APP_ID}-8081.${GATEWAY}/health"
+  echo "Checking that the registration proxy is gone ($PROXY_URL)..."
+  closed=0
+  for _ in 1 2 3 4 5 6; do
+    if ! curl -sf --max-time 10 -o /dev/null "$PROXY_URL"; then closed=1; break; fi
+    sleep 10
+  done
+  if [[ "$closed" != "1" ]]; then
+    echo "Error: the registration proxy still answers on :8081 after deploying $COMPOSE."
+    echo "Its admin API is public. Stop it now (the upgrade did not remove the orphaned container)."
+    exit 1
+  fi
+  echo "OK: :8081 does not answer."
 fi
 
 echo ""
 echo "Done. Check status with: phala cvms list"
-echo "The registered number stays on this CVM (proxy :8081)."
+echo "The registered number stays on this CVM. Registration proxy :8081 only with"
+echo "  COMPOSE=docker/phala-register.yaml (switch back when the job is done)."
 echo ""
 echo "Site Message button: after first register / username ensure (or re-register),"
 echo "  phala logs --cvm-id $CVM_ID"

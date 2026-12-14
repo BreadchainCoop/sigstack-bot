@@ -2,9 +2,13 @@
 name = "near-ai-client"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 reqwest = { workspace = true, features = ["multipart"] }
+# Post-quantum TLS preference; see the root Cargo.toml. signal-bot and
+# signal-commerce both pull this crate in, so both get it.
+rustls.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

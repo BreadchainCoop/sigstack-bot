@@ -1,7 +1,15 @@
 #!/bin/bash
-# Register SIGNAL_PHONE from docker/.phala.env via the live CVM proxy :8081.
+# Register SIGNAL_PHONE from docker/.phala.env via the CVM registration proxy :8081.
 #
-# Skip if /v1/debug/signal-accounts already lists that number.
+# Prod (docker/phala.yaml) does not run the proxy. First upgrade in place to the
+# maintenance compose, and switch back when done:
+#   COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh
+#   ... this script ...
+#   ./scripts/deploy_phala.sh
+# See docs/one-cvm-architecture.md#registration-proxy-on-demand
+#
+# Skip if the number is already registered (GET $TR_PROXY/v1/accounts, or
+# adopt an existing Signal CLI account with POST /v1/accounts/<number>/adopt).
 # Do not point this at local docker/.env — that is a different number.
 #
 # Usage:
@@ -44,6 +52,13 @@ else
 fi
 echo "Proxy: $TR_PROXY"
 
+if ! curl -sSf --max-time 15 "$TR_PROXY/health" > /dev/null; then
+  echo "Error: no registration proxy at $TR_PROXY." >&2
+  echo "Prod does not run it. Deploy the maintenance compose first:" >&2
+  echo "  COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh" >&2
+  exit 1
+fi
+
 if [[ "$MODE" == "--verify" ]]; then
   if [[ -z "${SMS_TR:-}" ]]; then
     echo "Error: set SMS_TR" >&2
@@ -65,5 +80,6 @@ else
   echo
 fi
 
-echo "Accounts (CVM :8081):"
-curl -sS "$TR_PROXY/v1/debug/signal-accounts"; echo
+echo "Proxy registry (CVM :8081):"
+curl -sS "$TR_PROXY/v1/accounts"; echo
+echo "When done, switch prod back (closes :8081): ./scripts/deploy_phala.sh"

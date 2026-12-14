@@ -78,15 +78,6 @@ pub fn create_router_with_rate_limit(state: AppState, rate_limit: RateLimitState
         .route("/v1/bots", get(handlers::list_bots))
         .route("/v1/bots/:number", get(handlers::get_bot_config))
         .route("/v1/bots/:number", put(handlers::update_bot_config))
-        // Debug endpoints
-        .route(
-            "/v1/debug/signal-accounts",
-            get(handlers::debug_signal_accounts),
-        )
-        .route(
-            "/v1/debug/force-unregister/:number",
-            post(handlers::debug_force_unregister),
-        )
         .layer(axum_middleware::from_fn_with_state(
             rate_limit.clone(),
             rate_limit_middleware,

@@ -29,19 +29,24 @@ pub struct Quote {
     pub report_data: Option<String>,
 }
 
-/// Key derivation request.
+/// `GetKey` request (dstack guest agent 0.5 `DstackGuest` API).
 #[derive(Debug, Clone, Serialize)]
-pub struct DeriveKeyRequest {
+pub struct GetKeyRequest {
+    /// Derivation path: the only input besides the app root key.
     pub path: String,
+    /// Goes into the signature chain only; does not change the key.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub subject: Option<String>,
+    pub purpose: Option<String>,
 }
 
-/// Key derivation response.
+/// `GetKey` response.
 #[derive(Debug, Clone, Deserialize)]
-pub struct DeriveKeyResponse {
-    /// Hex-encoded derived key
+pub struct GetKeyResponse {
+    /// Hex-encoded 32-byte derived secret (secp256k1 private scalar by default).
     pub key: String,
+    /// App root key and KMS signatures proving the key came from a genuine TEE.
+    #[serde(default)]
+    pub signature_chain: Vec<String>,
 }
 
 /// RA-TLS certificate response.

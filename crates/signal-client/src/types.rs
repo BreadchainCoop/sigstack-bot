@@ -2,6 +2,31 @@
 
 use serde::{Deserialize, Serialize};
 
+/// One `GET /v1/accounts` entry. signal-cli-rest-api returned bare numbers
+/// (`["+1…"]`) and now returns objects (`[{"number": "+1…", "aci": "…"}]`, with
+/// `number` null for numberless accounts). Accept both.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum AccountEntry {
+    Number(String),
+    Object {
+        /// Required key, null allowed: an object without `number` (a future format
+        /// change) fails to parse loudly instead of silently yielding no accounts.
+        #[serde(deserialize_with = "Option::deserialize")]
+        number: Option<String>,
+    },
+}
+
+impl AccountEntry {
+    /// The phone number, if the account has one.
+    pub fn into_number(self) -> Option<String> {
+        match self {
+            Self::Number(n) | Self::Object { number: Some(n) } => Some(n),
+            Self::Object { number: None } => None,
+        }
+    }
+}
+
 /// Identity row from `GET /v1/identities/{number}`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct IdentityEntry {

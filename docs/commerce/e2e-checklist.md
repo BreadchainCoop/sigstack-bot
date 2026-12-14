@@ -22,7 +22,7 @@ Architecture: [`docs/plans/2026-09-22-stripe-cvm-commerce-sidecar.md`](../plans/
 
 ## L1 — Local compose (API + store)
 
-Prereq: Stripe test keys + Price IDs in `docker/.env`. Outside TEE, set `ENTITLEMENTS_PERSIST=false` so commerce uses the in-memory store (persist=true needs dstack DeriveKey and fails with permission errors on the socket).
+Prereq: Stripe test keys + Price IDs in `docker/.env`. Outside TEE, set `ENTITLEMENTS_PERSIST=false` so commerce uses the in-memory store (persist=true needs the dstack guest agent socket and fails with permission errors on it).
 
 ```bash
 ENTITLEMENTS_PERSIST=false docker compose -f docker/compose.yaml --env-file docker/.env up -d --build signal-commerce

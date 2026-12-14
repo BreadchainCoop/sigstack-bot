@@ -7,6 +7,31 @@ use std::time::Duration;
 use tracing::{debug, instrument, warn};
 use urlencoding::encode;
 
+/// One `GET /v1/accounts` entry. signal-cli-rest-api returned bare numbers
+/// (`["+1…"]`) and now returns objects (`[{"number": "+1…", "aci": "…"}]`, with
+/// `number` null for numberless accounts). Accept both.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum AccountEntry {
+    Number(String),
+    Object {
+        /// Required key, null allowed: an object without `number` (a future format
+        /// change) fails to parse loudly instead of silently yielding no accounts.
+        #[serde(deserialize_with = "Option::deserialize")]
+        number: Option<String>,
+    },
+}
+
+impl AccountEntry {
+    /// The phone number, if the account has one.
+    pub fn into_number(self) -> Option<String> {
+        match self {
+            Self::Number(n) | Self::Object { number: Some(n) } => Some(n),
+            Self::Object { number: None } => None,
+        }
+    }
+}
+
 /// Signal CLI REST API client focused on registration operations.
 #[derive(Clone)]
 pub struct SignalRegistrationClient {
@@ -193,11 +218,14 @@ impl SignalRegistrationClient {
             )));
         }
 
-        let accounts: Vec<String> = response.json().await.map_err(|e| {
+        let entries: Vec<AccountEntry> = response.json().await.map_err(|e| {
             ProxyError::SignalApi(format!("Failed to parse accounts response: {}", e))
         })?;
 
-        Ok(accounts)
+        Ok(entries
+            .into_iter()
+            .filter_map(AccountEntry::into_number)
+            .collect())
     }
 
     /// Update profile for a phone number.
@@ -527,6 +555,24 @@ mod tests {
         assert_eq!(account.username.as_deref(), Some("bot.01"));
         let list = client.list_accounts().await.unwrap();
         assert_eq!(list.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn list_accounts_object_format() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/v1/accounts"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+                {"number": PHONE, "aci": "11111111-1111-4111-8111-111111111111"},
+                {"number": null, "aci": "22222222-2222-4222-8222-222222222222"}
+            ])))
+            .mount(&server)
+            .await;
+        let client = client_on(&server).await;
+        assert_eq!(
+            client.list_accounts().await.unwrap(),
+            vec![PHONE.to_string()]
+        );
     }
 
     #[tokio::test]

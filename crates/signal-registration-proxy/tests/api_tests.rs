@@ -578,52 +578,6 @@ async fn profile_username_and_bot_config() {
 }
 
 #[tokio::test]
-async fn debug_endpoints() {
-    let (state, mock) = state_with_mock().await;
-    insert_pending(&state, Some(SECRET)).await;
-    Mock::given(method("GET"))
-        .and(path("/v1/accounts"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!([PHONE])))
-        .mount(&mock)
-        .await;
-    Mock::given(method("POST"))
-        .and(path(format!("/v1/unregister/{PHONE_ENC}")))
-        .respond_with(ResponseTemplate::new(200))
-        .mount(&mock)
-        .await;
-
-    let router = app(state);
-
-    let response = router
-        .clone()
-        .oneshot(
-            Request::builder()
-                .uri("/v1/debug/signal-accounts")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let json = json_body(response).await;
-    assert_eq!(json["signal_cli_accounts"][0], PHONE);
-
-    let response = router
-        .oneshot(
-            Request::builder()
-                .method("POST")
-                .uri(format!("/v1/debug/force-unregister/{PHONE}"))
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let json = json_body(response).await;
-    assert_eq!(json["status"], "unregistered");
-}
-
-#[tokio::test]
 async fn verify_rejects_wrong_ownership() {
     let (state, _mock) = state_with_mock().await;
     insert_pending(&state, Some(SECRET)).await;

@@ -2,6 +2,7 @@
 name = "signal-commerce"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "CVM Stripe checkout + webhook sidecar for Sigstack entitlements"
@@ -22,7 +23,8 @@ tracing-subscriber.workspace = true
 anyhow.workspace = true
 config.workspace = true
 dotenvy.workspace = true
-reqwest.workspace = true
+# `form`: Stripe Checkout Session create posts form-encoded params (opt-in since reqwest 0.13).
+reqwest = { workspace = true, features = ["form"] }
 chrono.workspace = true
 hex.workspace = true
 sha2.workspace = true

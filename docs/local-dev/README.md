@@ -126,12 +126,6 @@ docker compose -f docker/compose.yaml --env-file docker/.env \
 
 Expect a JSON array, e.g. `["+1YYYYYYYYYY"]`. Empty `[]` means not registered yet.
 
-Or via the registration proxy:
-
-```bash
-curl -sS http://localhost:8081/v1/debug/signal-accounts
-```
-
 If not listed, generate a [captcha token](#captcha-token). Preferred register path: proxy on **localhost:8081**.
 
 ```bash
@@ -148,7 +142,7 @@ curl -sS -X POST "http://localhost:8081/v1/register/+1YYYYYYYYYY/verify/123456" 
   -d '{}'
 ```
 
-Confirm again with `/v1/accounts` (or `v1/debug/signal-accounts`), then restart the bot so it picks up the registered session:
+Confirm again with Signal CLI's `/v1/accounts` (above), then restart the bot so it picks up the registered session:
 
 ```bash
 docker compose -f docker/compose.yaml --env-file docker/.env \

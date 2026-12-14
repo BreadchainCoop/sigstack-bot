@@ -4,8 +4,12 @@ use crate::error::DstackError;
 use crate::types::*;
 use hyper::{Body, Client, Method, Request};
 use hyperlocal::{UnixClientExt, Uri};
+use sha2::{Digest, Sha256};
 use std::path::Path;
 use tracing::{debug, instrument, warn};
+
+/// Domain label for [`DstackClient::get_encryption_key`]. Changing it changes every key.
+const ENCRYPTION_KEY_DOMAIN: &[u8] = b"dstack-client/aes-256-gcm/v1\0";
 
 /// Client for Dstack guest agent.
 #[derive(Clone, Debug)]
@@ -56,23 +60,47 @@ impl DstackClient {
         Ok(quote)
     }
 
-    /// Derive a key from TEE root of trust.
+    /// Deterministic 32-byte secret from the app's KMS root key (`POST /GetKey`).
+    ///
+    /// dstack derives it as HKDF-SHA256 over the app root key with `path` as info. It depends
+    /// only on the app (its KMS-issued root key) and `path`, so it survives restarts and
+    /// in-place compose upgrades, and only code running in this app's TEE can obtain it.
+    /// (The old Tappd `DeriveKey` method does not exist on the dstack 0.5 socket.)
     #[instrument(skip(self))]
-    pub async fn derive_key(
+    pub async fn get_key(
         &self,
         path: &str,
-        subject: Option<&str>,
-    ) -> Result<Vec<u8>, DstackError> {
-        let request = DeriveKeyRequest {
+        purpose: Option<&str>,
+    ) -> Result<[u8; 32], DstackError> {
+        let request = GetKeyRequest {
             path: path.to_string(),
-            subject: subject.map(String::from),
+            purpose: purpose.map(String::from),
         };
 
         let body = serde_json::to_vec(&request)?;
-        let response = self.request(Method::POST, "/DeriveKey", Some(body)).await?;
-        let result: DeriveKeyResponse = serde_json::from_slice(&response)?;
+        let response = self.request(Method::POST, "/GetKey", Some(body)).await?;
+        let result: GetKeyResponse = serde_json::from_slice(&response)?;
 
-        hex::decode(&result.key).map_err(|e| DstackError::KeyDerivation(e.to_string()))
+        let hex_key = result.key.strip_prefix("0x").unwrap_or(&result.key);
+        let bytes = hex::decode(hex_key).map_err(|e| DstackError::KeyDerivation(e.to_string()))?;
+        <[u8; 32]>::try_from(bytes.as_slice()).map_err(|_| {
+            DstackError::KeyDerivation(format!(
+                "GetKey returned {} bytes, expected 32",
+                bytes.len()
+            ))
+        })
+    }
+
+    /// 32-byte symmetric key for at-rest encryption, bound to this app's TEE.
+    ///
+    /// SHA-256 over a fixed domain label and the [`Self::get_key`] secret for `path`, so it
+    /// never equals the raw (signing) key that `GetKey` returns for the same path.
+    pub async fn get_encryption_key(&self, path: &str) -> Result<[u8; 32], DstackError> {
+        let secret = self.get_key(path, None).await?;
+        let mut hasher = Sha256::new();
+        hasher.update(ENCRYPTION_KEY_DOMAIN);
+        hasher.update(secret);
+        Ok(hasher.finalize().into())
     }
 
     /// Get RA-TLS certificate.

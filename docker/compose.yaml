@@ -8,7 +8,8 @@ name: sigstack-translation
 
 services:
   signal-api:
-    image: bbernhard/signal-cli-rest-api@sha256:2399d449123cdad56c4d859277e3b9127e1a00c4d2ab4601c239882609286cf8
+    # 0.102 (signal-cli 0.14.10; security fixes). Keep in step with docker/phala.yaml.
+    image: bbernhard/signal-cli-rest-api@sha256:6b35b3527459aec9c459398de33f4f229239b3f17b0989d4bceb5191ad71fca9
     environment:
       - MODE=normal
       - AUTO_RECEIVE_SCHEDULE=

@@ -41,13 +41,14 @@ cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml --env-file docker/.env up -d
 ```
 
-Register the number against this stack’s `signal-api` (or the registration proxy on host port `8081`).
+Register the number against this stack’s `signal-api` (or the registration proxy on host port `8081`; local compose only, see [Registration proxy on demand](#registration-proxy-on-demand) for prod).
 
 ## Phala (prod)
 
 | Compose | CVM | Contents |
 |---------|-----|----------|
-| [`docker/phala.yaml`](../docker/phala.yaml) | 4 GB (`tdx.medium`) | `signal-api` + `signal-bot` + proxy `:8081` + commerce `:8082`. **No Whisper sidecar.** |
+| [`docker/phala.yaml`](../docker/phala.yaml) | 4 GB (`tdx.medium`) | `signal-api` + `signal-bot` + commerce `:8082`. **No Whisper sidecar, no registration proxy.** Day-to-day prod. |
+| [`docker/phala-register.yaml`](../docker/phala-register.yaml) | same CVM | `phala.yaml` + registration proxy `:8081`. Ops jobs only; switch back when done. |
 
 Live CVM: `sigstack-translation` **`0e82fa77-8b15-4dbd-89c4-9045ab911353`** (app `9adac7636fe255182f699940ffd1924960415507`). The former transcription CVM `eba19afc-0c26-4409-b026-f757928d2ef8` was deleted (idle Whisper bill). The retired second number is not re-registered; groups that still list it can remove that contact.
 
@@ -55,12 +56,37 @@ Upgrade **in place** only:
 
 ```bash
 phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
-  -c docker/phala.yaml -e docker/.phala.env --wait
+  -c docker/phala.yaml -e docker/.phala.env \
+  --image dstack-0.5.15 --no-public-logs --wait
 ```
+
+Always pass both flags (`scripts/deploy_phala.sh` does):
+
+- `--image dstack-0.5.15`: without it `phala deploy` picks the newest release. Never use a `dstack-dev-*` image in prod: dev images run sshd, which means root inside the TEE, so anyone holding an authorized key can read plaintext. Prod moved off `dstack-dev-0.5.15` on 2026-12-10.
+- `--no-public-logs`: `phala deploy` defaults to public logs, and the bot currently logs Signal group names and ids. Private logs are hidden from the owner's `phala logs` too, so debugging needs a temporary redeploy with logs on.
+
+### Registration proxy on demand
+
+Prod does not run the registration proxy. Its admin API (register, verify, profile, username) would otherwise sit on the public Phala gateway all the time. For an ops job (register or re-link phone B, set the Signal profile or username):
+
+1. Upgrade in place to the maintenance compose: `COMPOSE=docker/phala-register.yaml ./scripts/deploy_phala.sh` (same `--image` / `--no-public-logs` flags as above). Its proxy image digest is pinned in that file.
+2. Do the job against `https://<app-id>-8081.<gateway>/` (same API as local `:8081`). Registration: `scripts/register_phala_phone.sh`.
+3. Upgrade in place back to `docker/phala.yaml`. `deploy_phala.sh` then checks that `:8081` no longer answers and fails if it does.
+
+Both files deploy to the same CVM and declare the same volumes, so the Signal identity, prefs and entitlements survive the switch. Keep every non-proxy service in the two files identical.
+
+**Proxy registry.** The proxy encrypts `registry.enc` with dstack `GetKey`, which does not depend on the compose, so the registry survives switches. Images before the GetKey fix used a key built from the compose hash, so a registry written by them is empty after any compose change. Profile and username jobs need a `Verified` record for the number. If it is missing, re-create it from the already-registered Signal account, without re-registering:
+
+```bash
+curl -sS -X POST "https://<app-id>-8081.<gateway>/v1/accounts/<phone>/adopt" \
+  -H 'Content-Type: application/json' -d '{"ownership_secret":"<secret>"}'
+```
+
+Check with `GET /v1/accounts`.
 
 [`scripts/deploy_phala.sh`](../scripts/deploy_phala.sh) defaults to that `--cvm-id`. Do not `phala deploy -n` against the live CVM.
 
-Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Before the first commerce-bearing upgrade, set `SIGNAL_COMMERCE_IMAGE` (digest-pinned linux/amd64), Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network` (confirm after deploy if the app id changes).
+Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Its image digest is pinned in `docker/phala.yaml`. Before the first commerce-bearing upgrade, set Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network` (confirm after deploy if the app id changes).
 
 ### Signal username → site Message button
 
@@ -87,7 +113,20 @@ Do **not** rename `signal-config-translation` / `group-prefs-translation` / `reg
 | New CVM / `phala cvms delete` / volume rename | Empty | Yes | Yes |
 | Prefs decrypt fail (key mismatch) | File present, unreadable | Yes (bot starts empty) | No (Signal volume is separate) |
 
-Prefs are encrypted with dstack `DeriveKey` (path `signal-bot/group-preferences`), bound to the CVM **app id**, so a compose/image change should still decrypt. Entitlements use the same pattern at path `signal-bot/entitlements` (`/data/entitlements.enc`). If DeriveKey is unavailable the AppInfo fallback is **app-id-only** (stable across compose bumps). Blobs encrypted with the old `compose_hash` mix still decrypt when `GROUP_PREFERENCES_LEGACY_COMPOSE_HASH` / `ENTITLEMENTS_LEGACY_COMPOSE_HASH` is set; the bot then re-saves with the stable key. After upgrade, logs should show `Loaded group preferences for N groups` and `Loaded N entitlement records`, not `starting fresh` or `TEE deployment may have changed`. Confirm Signal accounts still listed on `signal-api`.
+Prefs are encrypted with a key from dstack `GetKey` (path `signal-bot/group-preferences`). dstack derives it from this app's KMS root key, so only code in this app's TEE can get it, and it does not change with restarts or compose/image upgrades. Entitlements use the same pattern at path `signal-bot/entitlements` (`/data/entitlements.enc`); the bot and commerce derive the same key.
+
+Older images used the dstack `DeriveKey` call, which does not exist on dstack 0.5, so they fell back to an **AppInfo key** built from the public app id (earlier still, mixed with the compose hash). The current code still decrypts those files. On the first load it keeps the old file as `<file>.appinfo-bak` and re-encrypts with the GetKey key. Blobs from the old `compose_hash` mix decrypt when the current compose hash matches or `GROUP_PREFERENCES_LEGACY_COMPOSE_HASH` / `ENTITLEMENTS_LEGACY_COMPOSE_HASH` names it.
+
+Writes only ever use the GetKey key. If GetKey is unavailable, saves fail (`not saving … without the TEE key`, logged as an error) rather than fall back to the public AppInfo key, and the next save asks GetKey again.
+
+If a file exists but no key decrypts it, saves to it are blocked, so the data on disk is never replaced by an empty store:
+- While GetKey does not answer (the guest agent can be slow after a reboot), boot retries for a few seconds. A file that does not decrypt even with the GetKey key fails at once, without stalling startup.
+- After boot, prefs retry the load every minute and unblock when it succeeds; the file on disk wins over anything changed while blocked. Entitlements unblock at their next periodic reload.
+- The registration proxy exits instead of serving a registry it cannot save; Docker restarts it.
+
+**Rolling back** to an image older than the GetKey fix needs `<file>.appinfo-bak` copied over the main file first; that image cannot read GetKey-encrypted files. The backup is rewritten on every migration (so it holds the newest pre-GetKey data) and deleted automatically 30 days after it was written, once the main file loads with the GetKey key. It is encrypted with the old public-derived key, like the files it replaces.
+
+After upgrade, logs should show `Loaded group preferences for N groups` and `Loaded N entitlement records`, not `starting fresh` or `blocked`. Confirm Signal accounts still listed on `signal-api`.
 
 #### Entitlement plan composition
 

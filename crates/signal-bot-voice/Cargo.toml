@@ -2,6 +2,7 @@
 name = "signal-bot-voice"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 signal-bot-core = { path = "../signal-bot-core" }

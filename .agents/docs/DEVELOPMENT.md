@@ -89,7 +89,8 @@ docker buildx build --platform linux/amd64 -t YOUR/signal-registration-proxy:lat
 docker buildx build --platform linux/amd64 -t YOUR/signal-commerce:latest -f docker/Dockerfile.commerce --push .
 
 phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
-  -c docker/phala.yaml -e docker/.phala.env --wait
+  -c docker/phala.yaml -e docker/.phala.env \
+  --image dstack-0.5.15 --no-public-logs --wait
 ```
 
 Do **not** `phala deploy -n` against the live CVM. Env template: `docker/.phala.env.example`.
@@ -98,7 +99,7 @@ Encrypted secrets: `SIGNAL_PHONE` (phone B), `NEAR_AI_API_KEY`.
 
 Health: Signal CLI `GET /v1/health` on `signal-api`. Attestation: `!verify <challenge>` (this CVM’s compose, not remote Whisper; one reply).
 
-Do not re-register phone A. Proxy **:8081** only.
+Do not re-register phone A. Registration proxy **:8081** only via `docker/phala-register.yaml`, for the length of the job (see [Registration proxy](#registration-proxy)).
 
 ### Signal username → site Message button
 
@@ -128,7 +129,7 @@ The marketing site is static GitHub Pages. It does **not** discover the bot user
 
 Use `phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353`. Do **not** `phala cvms delete` this CVM, create a replacement, rename those volumes, or `down -v` for an image bump. [`scripts/deploy_phala.sh`](../../scripts/deploy_phala.sh) defaults to that `--cvm-id`.
 
-After upgrade, logs should show `Loaded group preferences for N groups` (not `starting fresh` / `TEE deployment may have changed`), and `signal-api` should still list its account. If DeriveKey is missing, set `GROUP_PREFERENCES_LEGACY_COMPOSE_HASH` to the previous compose hash so AppInfo-encrypted prefs still decrypt; the bot then re-saves with an app-id-only key.
+After upgrade, logs should show `Loaded group preferences for N groups` (not `starting fresh` / `TEE deployment may have changed`), and `signal-api` should still list its account. Prefs and entitlements use dstack `GetKey` keys, which survive compose changes; older AppInfo-encrypted files are migrated once (old file kept as `.appinfo-bak`). Key handling, the write guard and rollback: [docs/one-cvm-architecture.md — CVM storage](../../docs/one-cvm-architecture.md#cvm-storage-keep-intact).
 
 Canonical table: [`docs/one-cvm-architecture.md` — CVM storage](../../docs/one-cvm-architecture.md#cvm-storage-keep-intact). Agent rule: [`AGENTS.md` — CVM storage](../../AGENTS.md#cvm-storage-do-not-wipe).
 
@@ -155,7 +156,7 @@ Before finishing Rust work: `npm run ci` / `pnpm run ci` (never bare `pnpm ci`).
 
 ## Registration proxy
 
-Ops helper on the one CVM: **:8081** (phone B). Multi-tenant “create your personal AI bot” web UX is out of scope; Stripe checkout for the product storefront is a separate workstream.
+Ops helper for phone B on **:8081**. Not in day-to-day prod (`docker/phala.yaml`): upgrade in place to `docker/phala-register.yaml` for a registration or profile job, then back. Steps: [docs/one-cvm-architecture.md — Registration proxy on demand](../../docs/one-cvm-architecture.md#registration-proxy-on-demand). Multi-tenant “create your personal AI bot” web UX is out of scope; Stripe checkout for the product storefront is a separate workstream.
 
 ## Website
 

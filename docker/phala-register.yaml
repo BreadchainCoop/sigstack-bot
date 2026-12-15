@@ -33,8 +33,8 @@ services:
     restart: unless-stopped
 
   signal-bot:
-    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main fbc2645.
-    image: ghcr.io/breadchaincoop/signal-bot-tee@sha256:141f5fa91e38d4694592fee00832bf0f3e7ee7e38e631ebaf65fe7cf57feb0ca
+    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main a22fb6f.
+    image: ghcr.io/breadchaincoop/signal-bot-tee@sha256:66ad6648db3b42ad6770394aa0681f78a3eb4c57c85f32f8e3aa1615aa861ed6
     environment:
       - SIGNAL__SERVICE_URL=http://signal-api:8080
       - SIGNAL__PHONE_NUMBER=${SIGNAL_PHONE}
@@ -68,8 +68,8 @@ services:
     restart: unless-stopped
 
   signal-registration-proxy:
-    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main fbc2645.
-    image: ghcr.io/breadchaincoop/signal-registration-proxy@sha256:60ace865e48c365d4e63d60259abac72d7482d9d687c1ba8a3db9c15f9c1f484
+    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main a22fb6f.
+    image: ghcr.io/breadchaincoop/signal-registration-proxy@sha256:31bd1a800fb811bdb428df4090e089f48ee1de3837d3bdf1bfb0884dc4795269
     environment:
       - SIGNAL__API_URL=http://signal-api:8080
       - REGISTRY__PATH=/data/registry.enc
@@ -91,8 +91,8 @@ services:
     restart: unless-stopped
 
   signal-commerce:
-    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main fbc2645.
-    image: ghcr.io/breadchaincoop/signal-commerce@sha256:230b4bfb03f80a1f2b1736bb4a439f0fec1e01664b94b6320d6852b30901e34f
+    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main a22fb6f.
+    image: ghcr.io/breadchaincoop/signal-commerce@sha256:fafcc2d4e4cf81e60d868a431fc5c0673bbee5e3fff68eab9628fa78acd1e29d
     environment:
       - SERVER__LISTEN_ADDR=0.0.0.0
       - SERVER__PORT=8082

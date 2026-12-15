@@ -51,7 +51,7 @@ impl SignalClient {
         let entries: Vec<AccountEntry> = response.json().await?;
         let accounts: Vec<String> = entries
             .into_iter()
-            .filter_map(AccountEntry::into_number)
+            .filter_map(AccountEntry::into_id)
             .collect();
         debug!("Found {} registered accounts", accounts.len());
         Ok(accounts)

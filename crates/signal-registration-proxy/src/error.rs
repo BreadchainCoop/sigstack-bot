@@ -39,6 +39,12 @@ pub enum ProxyError {
     #[error("Rate limit exceeded")]
     RateLimitExceeded,
 
+    #[error("Invalid request: {0}")]
+    InvalidRequest(String),
+
+    #[error("Missing or wrong operator token")]
+    Unauthorized,
+
     #[error("Internal error: {0}")]
     Internal(String),
 }
@@ -65,6 +71,8 @@ impl IntoResponse for ProxyError {
                 (StatusCode::SERVICE_UNAVAILABLE, "TEE_NOT_AVAILABLE")
             }
             ProxyError::RateLimitExceeded => (StatusCode::TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED"),
+            ProxyError::InvalidRequest(_) => (StatusCode::BAD_REQUEST, "INVALID_REQUEST"),
+            ProxyError::Unauthorized => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED"),
             ProxyError::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR"),
         };
 
@@ -128,6 +136,11 @@ mod tests {
             (ProxyError::PendingVerification, StatusCode::CONFLICT),
             (ProxyError::SignalApi("x".into()), StatusCode::BAD_GATEWAY),
             (ProxyError::RateLimitExceeded, StatusCode::TOO_MANY_REQUESTS),
+            (
+                ProxyError::InvalidRequest("x".into()),
+                StatusCode::BAD_REQUEST,
+            ),
+            (ProxyError::Unauthorized, StatusCode::UNAUTHORIZED),
             (
                 ProxyError::Internal("x".into()),
                 StatusCode::INTERNAL_SERVER_ERROR,

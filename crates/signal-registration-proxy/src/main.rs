@@ -69,7 +69,11 @@ async fn main() {
     };
 
     // Create application state
-    let state = AppState::new(registry, store, signal_client);
+    let state =
+        AppState::new(registry, store, signal_client).with_link_token(config.link.token.clone());
+    if state.link_token.is_some() {
+        info!("Device link endpoint enabled (LINK__TOKEN set)");
+    }
 
     // Create rate limiter from config
     let rate_limit = RateLimitState::new(config.rate_limit.global_per_minute);

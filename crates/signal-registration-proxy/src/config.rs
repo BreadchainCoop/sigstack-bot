@@ -30,6 +30,19 @@ pub struct Config {
     /// Logging configuration
     #[serde(default)]
     pub log: LogConfig,
+
+    /// Device linking (secondary-device QR code)
+    #[serde(default)]
+    pub link: LinkConfig,
+}
+
+/// Device linking. `GET /v1/link/qrcode` is off unless `LINK__TOKEN` is set, and
+/// then requires `Authorization: Bearer <token>`.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct LinkConfig {
+    /// Operator token for the link endpoint
+    #[serde(default)]
+    pub token: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -219,6 +232,8 @@ mod tests {
 
         let log = LogConfig::default();
         assert_eq!(log.level, "info");
+
+        assert!(LinkConfig::default().token.is_none());
     }
 
     #[test]

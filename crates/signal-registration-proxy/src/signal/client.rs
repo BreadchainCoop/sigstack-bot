@@ -8,8 +8,9 @@ use tracing::{debug, instrument, warn};
 use urlencoding::encode;
 
 /// One `GET /v1/accounts` entry. signal-cli-rest-api returned bare numbers
-/// (`["+1…"]`) and now returns objects (`[{"number": "+1…", "aci": "…"}]`, with
-/// `number` null for numberless accounts). Accept both.
+/// (`["+1…"]`) and now returns objects (`[{"number": "+1…", "aci": "…"}]`). A
+/// phone-numberless account has an empty or null `number` and is addressed by
+/// its ACI, which the API accepts wherever it takes a number. Accept both shapes.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum AccountEntry {
@@ -19,15 +20,19 @@ pub enum AccountEntry {
         /// change) fails to parse loudly instead of silently yielding no accounts.
         #[serde(deserialize_with = "Option::deserialize")]
         number: Option<String>,
+        #[serde(default)]
+        aci: Option<String>,
     },
 }
 
 impl AccountEntry {
-    /// The phone number, if the account has one.
-    pub fn into_number(self) -> Option<String> {
+    /// The identifier to address the account by: its phone number, or its ACI
+    /// when it has no number. `None` when the entry carries neither.
+    pub fn into_id(self) -> Option<String> {
+        let non_empty = |s: Option<String>| s.filter(|s| !s.trim().is_empty());
         match self {
-            Self::Number(n) | Self::Object { number: Some(n) } => Some(n),
-            Self::Object { number: None } => None,
+            Self::Number(n) => non_empty(Some(n)),
+            Self::Object { number, aci } => non_empty(number).or_else(|| non_empty(aci)),
         }
     }
 }
@@ -61,6 +66,41 @@ impl SignalRegistrationClient {
             .await
             .map(|r| r.status().is_success())
             .unwrap_or(false)
+    }
+
+    /// Start linking signal-cli as a secondary device of an existing account and
+    /// return the QR code to scan, as PNG bytes. signal-cli finishes the link in the
+    /// background once the primary device scans it.
+    #[instrument(skip(self))]
+    pub async fn qrcode_link(&self, device_name: &str) -> Result<Vec<u8>, ProxyError> {
+        let url = format!(
+            "{}/v1/qrcodelink?device_name={}",
+            self.base_url,
+            encode(device_name)
+        );
+        let response = self
+            .client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| ProxyError::SignalApi(format!("Request failed: {}", e)))?;
+
+        let status = response.status();
+        if !status.is_success() {
+            let error_text = response.text().await.unwrap_or_default();
+            warn!(status = %status, error = %error_text, "QR code link request failed");
+            return Err(ProxyError::SignalApi(format!(
+                "QR code link failed ({}): {}",
+                status, error_text
+            )));
+        }
+
+        let bytes = response
+            .bytes()
+            .await
+            .map_err(|e| ProxyError::SignalApi(format!("Failed to read QR code: {}", e)))?;
+        debug!(bytes = bytes.len(), "QR code link generated");
+        Ok(bytes.to_vec())
     }
 
     /// Initiate registration for a phone number.
@@ -224,7 +264,7 @@ impl SignalRegistrationClient {
 
         Ok(entries
             .into_iter()
-            .filter_map(AccountEntry::into_number)
+            .filter_map(AccountEntry::into_id)
             .collect())
     }
 
@@ -564,14 +604,18 @@ mod tests {
             .and(path("/v1/accounts"))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!([
                 {"number": PHONE, "aci": "11111111-1111-4111-8111-111111111111"},
-                {"number": null, "aci": "22222222-2222-4222-8222-222222222222"}
+                {"number": "", "aci": "22222222-2222-4222-8222-222222222222"},
+                {"number": null}
             ])))
             .mount(&server)
             .await;
         let client = client_on(&server).await;
         assert_eq!(
             client.list_accounts().await.unwrap(),
-            vec![PHONE.to_string()]
+            vec![
+                PHONE.to_string(),
+                "22222222-2222-4222-8222-222222222222".to_string()
+            ]
         );
     }
 

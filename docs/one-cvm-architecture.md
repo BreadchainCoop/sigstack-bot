@@ -88,6 +88,31 @@ Check with `GET /v1/accounts`.
 
 Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Its image digest is pinned in `docker/phala.yaml`. Before the first commerce-bearing upgrade, set Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network` (confirm after deploy if the app id changes).
 
+### Link a phone-numberless account
+
+Signal sells accounts with no phone number. Such an account has an Account ID (ACI) and a Recovery Key instead. signal-cli-rest-api 0.102 can link to one as a secondary device by QR code, with the Android app staying the primary device. The bot lists the account by its ACI and polls it like a numbered one.
+
+**Image requirement:** the link endpoint and ACI account listing need the bot and proxy images built from the commit that added them. Pin those digests in `docker/phala.yaml` and `docker/phala-register.yaml` before following these steps; older images return 404 for the link endpoint and ignore the numberless account.
+
+1. Set a long random `LINK_TOKEN` in `docker/.phala.env` and deploy the registration compose (see [Registration proxy on demand](#registration-proxy-on-demand)). The link endpoint is off when the token is empty.
+2. Fetch the QR code and open it:
+   ```bash
+   curl -sSf -H "Authorization: Bearer $LINK_TOKEN" \
+     "https://<app-id>-8081.<gateway>/v1/link/qrcode?device_name=sigstack-bot" -o link.png
+   ```
+3. The account holder scans it from Signal → Settings → Linked devices within about a minute. Fetch a new code if it expires.
+4. Set `SIGNAL_PHONE` to the Account ID shown in the app, as a lowercase UUID with dashes (8-4-4-4-12 characters). Leave it empty only on a fresh CVM where this is the only Signal account: with it empty, the bot accepts group invites for the first account signal-cli lists and polls every listed account.
+5. Clear `LINK_TOKEN`, switch back to `docker/phala.yaml`, and confirm the bot replies to a DM and to a group message.
+
+Trade-offs while the app stays primary:
+
+- **The primary phone sees every message the bot sees,** in plaintext and outside the TEE.
+- **The phone must stay active.** Signal unlinks a linked device after about 30 days without activity, and losing the phone loses the account. Keep the Account ID and Recovery Key in the team password manager.
+- **The proxy cannot manage it.** Its adopt, profile and username routes take only E.164 numbers. Set the profile and username in the app.
+- **Only the primary sets the username.** The bot's startup username claim may fail on a linked device; that is logged and not fatal. Set the username in the app, and take the site token from the app's username link (the part after `#eu/`).
+
+Moving the account into signal-cli as the primary device, with the Recovery Key, removes these trade-offs. It is tracked in the [GitHub work index](../.agents/docs/github-work-index.md).
+
 ### Signal username → site Message button
 
 After deploy (or re-register), read CVM logs for `Signal username ready` / `username_token` (or DM `!bot-username`), set GitHub Actions variable `PUBLIC_SIGNAL_USERNAME_TOKEN`, and redeploy Pages so alpha / checkout **Message Sigstack** works. Discriminator and token can change after re-register; routine in-place upgrades that keep `signal-config-translation` usually keep the username. Full checklist: [`.agents/docs/DEVELOPMENT.md` — Signal username → site Message button](../.agents/docs/DEVELOPMENT.md#signal-username-site-message-button).

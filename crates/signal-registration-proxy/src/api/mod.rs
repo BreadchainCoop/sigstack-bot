@@ -30,6 +30,8 @@ pub struct AppState {
     pub store: Arc<Store>,
     /// Signal CLI client
     pub signal_client: Arc<SignalRegistrationClient>,
+    /// Operator token for device linking; `None` turns the link endpoint off
+    pub link_token: Option<Arc<str>>,
 }
 
 impl AppState {
@@ -39,7 +41,17 @@ impl AppState {
             registry: Arc::new(RwLock::new(registry)),
             store: Arc::new(store),
             signal_client: Arc::new(signal_client),
+            link_token: None,
         }
+    }
+
+    /// Turn on the device link endpoint behind `token`. An empty or blank token
+    /// leaves it off.
+    pub fn with_link_token(mut self, token: Option<String>) -> Self {
+        self.link_token = token
+            .filter(|t| !t.trim().is_empty())
+            .map(|t| Arc::from(t.trim()));
+        self
     }
 }
 
@@ -74,6 +86,8 @@ pub fn create_router_with_rate_limit(state: AppState, rate_limit: RateLimitState
         )
         // Adopt existing Signal CLI account into registry
         .route("/v1/accounts/:number/adopt", post(handlers::adopt_account))
+        // Link signal-cli as a secondary device (operator token required)
+        .route("/v1/link/qrcode", get(handlers::link_qrcode))
         // Bot configuration management
         .route("/v1/bots", get(handlers::list_bots))
         .route("/v1/bots/:number", get(handlers::get_bot_config))

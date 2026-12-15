@@ -2,17 +2,20 @@
 
 use super::types::{
     AccountInfo, AccountsResponse, AdoptAccountRequest, BotConfigResponse, BotInfo,
-    DeleteUsernameRequest, HealthResponse, ProfileResponse, RegisterRequest, RegisterResponse,
-    SetUsernameRequest, StatusResponse, UnregisterRequest, UpdateBotConfigRequest,
-    UpdateProfileRequest, UsernameResponse, VerifyRequest, VerifyResponse,
+    DeleteUsernameRequest, HealthResponse, LinkQuery, ProfileResponse, RegisterRequest,
+    RegisterResponse, SetUsernameRequest, StatusResponse, UnregisterRequest,
+    UpdateBotConfigRequest, UpdateProfileRequest, UsernameResponse, VerifyRequest, VerifyResponse,
 };
 use super::AppState;
 use crate::error::ProxyError;
 use crate::registry::{normalize_phone_number, PhoneNumberRecord, RegistrationStatus};
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
+    http::{header, HeaderMap},
+    response::{IntoResponse, Response},
     Json,
 };
+use sha2::{Digest, Sha256};
 use tracing::{info, warn};
 
 /// Health check endpoint.
@@ -25,6 +28,69 @@ pub async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
         registry_count: registry.count(),
         signal_api_healthy: signal_healthy,
     })
+}
+
+/// Default device name shown in the primary's Linked devices list.
+const DEFAULT_LINK_DEVICE_NAME: &str = "sigstack-bot";
+
+/// True when `headers` carry `Authorization: Bearer <expected>`. Compares SHA-256
+/// digests so the comparison does not leak the token's length or prefix.
+fn bearer_matches(headers: &HeaderMap, expected: &str) -> bool {
+    let Some(given) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+    else {
+        return false;
+    };
+    let a = Sha256::digest(given.trim().as_bytes());
+    let b = Sha256::digest(expected.as_bytes());
+    a.iter()
+        .zip(b.iter())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+        == 0
+}
+
+/// Start linking signal-cli as a secondary device and return the QR code (PNG).
+///
+/// Off (404) unless the proxy was started with `LINK__TOKEN`; then the request must
+/// carry that token as a bearer token. Scan the code from the primary device:
+/// Signal → Settings → Linked devices.
+pub async fn link_qrcode(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<LinkQuery>,
+) -> Result<Response, ProxyError> {
+    let Some(token) = state.link_token.as_deref() else {
+        return Err(ProxyError::NotFound("device linking is disabled".into()));
+    };
+    if !bearer_matches(&headers, token) {
+        warn!("Device link request rejected: missing or wrong operator token");
+        return Err(ProxyError::Unauthorized);
+    }
+
+    let device_name = query
+        .device_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .unwrap_or(DEFAULT_LINK_DEVICE_NAME);
+    if device_name.len() > 64 || device_name.chars().any(char::is_control) {
+        return Err(ProxyError::InvalidRequest(
+            "device_name must be at most 64 characters, without control characters".into(),
+        ));
+    }
+
+    info!(device_name = %device_name, "Device link QR code requested");
+    let png = state.signal_client.qrcode_link(device_name).await?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "image/png"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        png,
+    )
+        .into_response())
 }
 
 /// Initiate registration for a phone number.

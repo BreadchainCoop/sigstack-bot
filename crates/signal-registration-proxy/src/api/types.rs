@@ -200,3 +200,10 @@ pub struct BotsResponse {
     pub bots: Vec<BotInfo>,
     pub total: usize,
 }
+
+/// Query for `GET /v1/link/qrcode`.
+#[derive(Debug, Default, Deserialize)]
+pub struct LinkQuery {
+    /// Name shown in the primary device's Linked devices list
+    pub device_name: Option<String>,
+}

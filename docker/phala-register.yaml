@@ -78,6 +78,8 @@ services:
       - DSTACK__SOCKET_PATH=/var/run/dstack.sock
       - RATE_LIMIT__GLOBAL_PER_MINUTE=${RATE_LIMIT_GLOBAL_PER_MINUTE:-60}
       - RATE_LIMIT__PER_NUMBER_PER_HOUR=${RATE_LIMIT_PER_NUMBER_PER_HOUR:-10}
+      # Device-link QR endpoint (GET /v1/link/qrcode). Off unless set; sent as a bearer token.
+      - LINK__TOKEN=${LINK_TOKEN:-}
       - LOG__LEVEL=${LOG_LEVEL:-info}
     volumes:
       - /var/run/dstack.sock:/var/run/dstack.sock:ro

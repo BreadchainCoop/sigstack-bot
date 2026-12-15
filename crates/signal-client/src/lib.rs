@@ -72,10 +72,13 @@ mod tests {
     #[tokio::test]
     async fn test_list_accounts_object_format() {
         let mock_server = MockServer::start().await;
-        // signal-cli-rest-api 0.102: objects, `number` null for numberless accounts.
+        // signal-cli-rest-api 0.102: objects. A numberless account has an empty or
+        // null `number` and is listed by its ACI; an entry with neither is skipped.
         let accounts = serde_json::json!([
             {"number": "+15555555555", "aci": "11111111-1111-4111-8111-111111111111"},
-            {"number": null, "aci": "22222222-2222-4222-8222-222222222222"}
+            {"number": null, "aci": "22222222-2222-4222-8222-222222222222"},
+            {"number": "", "aci": "33333333-3333-4333-8333-333333333333"},
+            {"number": null}
         ]);
         Mock::given(method("GET"))
             .and(path("/v1/accounts"))
@@ -84,7 +87,14 @@ mod tests {
             .await;
 
         let client = create_test_client(&mock_server).await;
-        assert_eq!(client.list_accounts().await.unwrap(), vec!["+15555555555"]);
+        assert_eq!(
+            client.list_accounts().await.unwrap(),
+            vec![
+                "+15555555555",
+                "22222222-2222-4222-8222-222222222222",
+                "33333333-3333-4333-8333-333333333333"
+            ]
+        );
     }
 
     #[tokio::test]

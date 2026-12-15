@@ -70,6 +70,7 @@ When adding work, update **this file**—do not sprinkle `#N` into other paths.
 | [15](https://github.com/BreadchainCoop/sigstack-bot/issues/15) | Product: Parallel Translation | Closed / retired into Language Threads |
 | [16](https://github.com/BreadchainCoop/sigstack-bot/issues/16) | Product: Language Threads | Closed |
 | [36](https://github.com/BreadchainCoop/sigstack-bot/issues/36) | feat: bilingual threads | Closed |
+| [106](https://github.com/BreadchainCoop/sigstack-bot/issues/106) | feat: move the numberless bot account into the cvm as primary via recovery key | Open; follow-up to linking the phone-numberless account as a secondary device. Waits on upstream signal-cli-rest-api recovery-key support |
 
 ## Site / menus / i18n
 

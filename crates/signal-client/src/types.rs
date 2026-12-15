@@ -3,8 +3,9 @@
 use serde::{Deserialize, Serialize};
 
 /// One `GET /v1/accounts` entry. signal-cli-rest-api returned bare numbers
-/// (`["+1…"]`) and now returns objects (`[{"number": "+1…", "aci": "…"}]`, with
-/// `number` null for numberless accounts). Accept both.
+/// (`["+1…"]`) and now returns objects (`[{"number": "+1…", "aci": "…"}]`). A
+/// phone-numberless account has an empty or null `number` and is addressed by
+/// its ACI, which the API accepts wherever it takes a number. Accept both shapes.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum AccountEntry {
@@ -14,15 +15,19 @@ pub enum AccountEntry {
         /// change) fails to parse loudly instead of silently yielding no accounts.
         #[serde(deserialize_with = "Option::deserialize")]
         number: Option<String>,
+        #[serde(default)]
+        aci: Option<String>,
     },
 }
 
 impl AccountEntry {
-    /// The phone number, if the account has one.
-    pub fn into_number(self) -> Option<String> {
+    /// The identifier to address the account by: its phone number, or its ACI
+    /// when it has no number. `None` when the entry carries neither.
+    pub fn into_id(self) -> Option<String> {
+        let non_empty = |s: Option<String>| s.filter(|s| !s.trim().is_empty());
         match self {
-            Self::Number(n) | Self::Object { number: Some(n) } => Some(n),
-            Self::Object { number: None } => None,
+            Self::Number(n) => non_empty(Some(n)),
+            Self::Object { number, aci } => non_empty(number).or_else(|| non_empty(aci)),
         }
     }
 }

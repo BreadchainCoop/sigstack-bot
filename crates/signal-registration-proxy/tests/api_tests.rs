@@ -11,7 +11,7 @@ use signal_registration_proxy::{
     SignalRegistrationClient,
 };
 use tower::ServiceExt;
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const PHONE: &str = "+14155551234";
@@ -638,4 +638,133 @@ async fn profile_requires_verified_account() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+// --- Device linking (GET /v1/link/qrcode) -----------------------------------
+
+const LINK_TOKEN: &str = "link-operator-token";
+const PNG: &[u8] = b"\x89PNG fake";
+
+fn link_request(auth: Option<&str>, query: &str) -> Request<Body> {
+    let mut builder = Request::builder().uri(format!("/v1/link/qrcode{query}"));
+    if let Some(auth) = auth {
+        builder = builder.header("authorization", auth);
+    }
+    builder.body(Body::empty()).unwrap()
+}
+
+#[tokio::test]
+async fn link_qrcode_is_off_without_a_token() {
+    for token in [None, Some(String::new()), Some("   ".to_string())] {
+        let (state, _mock) = state_with_mock().await;
+        let state = state.with_link_token(token);
+        assert!(state.link_token.is_none());
+        let response = app(state)
+            .oneshot(link_request(Some("Bearer anything"), ""))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+}
+
+#[tokio::test]
+async fn link_qrcode_rejects_missing_or_wrong_token() {
+    for auth in [
+        None,
+        Some("Bearer wrong"),
+        Some(LINK_TOKEN),
+        Some("Basic link-operator-token"),
+    ] {
+        let (state, _mock) = state_with_mock().await;
+        let state = state.with_link_token(Some(LINK_TOKEN.into()));
+        let response = app(state).oneshot(link_request(auth, "")).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "auth {auth:?}");
+    }
+}
+
+#[tokio::test]
+async fn link_qrcode_returns_png_from_signal_api() {
+    let (state, mock) = state_with_mock().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/qrcodelink"))
+        .and(query_param("device_name", "bot one"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(PNG))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let state = state.with_link_token(Some(format!(" {LINK_TOKEN} ")));
+
+    let response = app(state)
+        .oneshot(link_request(
+            Some(&format!("Bearer {LINK_TOKEN}")),
+            "?device_name=bot%20one",
+        ))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["content-type"], "image/png");
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    assert_eq!(&body[..], PNG);
+}
+
+#[tokio::test]
+async fn link_qrcode_uses_default_device_name() {
+    let (state, mock) = state_with_mock().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/qrcodelink"))
+        .and(query_param("device_name", "sigstack-bot"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(PNG))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let state = state.with_link_token(Some(LINK_TOKEN.into()));
+
+    let response = app(state)
+        .oneshot(link_request(
+            Some(&format!("Bearer {LINK_TOKEN}")),
+            "?device_name=%20%20",
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn link_qrcode_rejects_bad_device_name() {
+    let long = "a".repeat(65);
+    for query in [
+        format!("?device_name={long}"),
+        "?device_name=a%0Ab".to_string(),
+    ] {
+        let (state, _mock) = state_with_mock().await;
+        let state = state.with_link_token(Some(LINK_TOKEN.into()));
+        let response = app(state)
+            .oneshot(link_request(Some(&format!("Bearer {LINK_TOKEN}")), &query))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "query {query}");
+    }
+}
+
+#[tokio::test]
+async fn link_qrcode_maps_signal_api_failure_to_bad_gateway() {
+    let (state, mock) = state_with_mock().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/qrcodelink"))
+        .respond_with(ResponseTemplate::new(400).set_body_string("already linked"))
+        .mount(&mock)
+        .await;
+    let state = state.with_link_token(Some(LINK_TOKEN.into()));
+
+    let response = app(state)
+        .oneshot(link_request(Some(&format!("Bearer {LINK_TOKEN}")), ""))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    let json = json_body(response).await;
+    assert_eq!(json["code"], "SIGNAL_API_ERROR");
 }

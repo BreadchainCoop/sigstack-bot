@@ -27,13 +27,13 @@ Related: [2026-08-05-dual-cvm-phala-deploy.md](./2026-08-05-dual-cvm-phala-deplo
 | Name | Role | App ID | Dashboard |
 |------|------|--------|-----------|
 | `sigstack-transcription` | Whisper + phone A | `c5df154154e8c61105fefe84d43515e69b0e2537` | https://cloud.phala.com/dashboard/cvms/eba19afc-0c26-4409-b026-f757928d2ef8 |
-| `sigstack-translation` | Hub + phone B | `9adac7636fe255182f699940ffd1924960415507` | https://cloud.phala.com/dashboard/cvms/0e82fa77-8b15-4dbd-89c4-9045ab911353 |
+| `sigstack-translation` | Hub + phone B | `30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e` | https://cloud.phala.com/dashboard/cvms/02d70145-fac1-4831-8fe8-1abd9450e7ef |
 
 **Registration proxies (Phala gateway):**
 
 ```text
 TX: https://c5df154154e8c61105fefe84d43515e69b0e2537-8081.dstack-pha-prod9.phala.network
-TR: https://9adac7636fe255182f699940ffd1924960415507-8081.dstack-pha-prod9.phala.network
+TR: https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8081.dstack-pha1-prod9.phala.network
 ```
 
 **SSH (ops key you created):**
@@ -51,7 +51,7 @@ phala ps --cvm-id sigstack-transcription
 phala ps --cvm-id sigstack-translation
 
 curl -sfS https://c5df154154e8c61105fefe84d43515e69b0e2537-8081.dstack-pha-prod9.phala.network/health
-curl -sfS https://9adac7636fe255182f699940ffd1924960415507-8081.dstack-pha-prod9.phala.network/health
+curl -sfS https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8081.dstack-pha1-prod9.phala.network/health
 ```
 
 Expect JSON `{"status":"ok",...,"signal_api_healthy":true}` and containers including `signal-api`, `signal-bot`, `signal-registration-proxy` (plus `whisper-api` on transcription).
@@ -77,7 +77,7 @@ docker compose -f docker/compose.translation.yaml --env-file docker/translation.
 
 ```bash
 TX_PROXY=https://c5df154154e8c61105fefe84d43515e69b0e2537-8081.dstack-pha-prod9.phala.network
-TR_PROXY=https://9adac7636fe255182f699940ffd1924960415507-8081.dstack-pha-prod9.phala.network
+TR_PROXY=https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8081.dstack-pha1-prod9.phala.network
 PHONE_TX=+573103479014
 PHONE_TR=+573107677679
 

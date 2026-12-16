@@ -75,7 +75,7 @@ More thorough local setup (Signal captcha registration, verify SMS/voice codes, 
 
 ```bash
 # In-place upgrade of the surviving CVM (phone B stays; do not create a replacement)
-phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
+phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef \
   -c docker/phala.yaml -e docker/.phala.env \
   --image dstack-0.5.15 --no-public-logs --wait
 ```

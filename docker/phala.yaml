@@ -8,7 +8,7 @@
 # on merge to main; pin the digests from its run summary in docker/.phala.env.
 #
 # First create: `phala deploy -n sigstack-translation …`
-# Later upgrades MUST use `--cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353` (or the live app id)
+# Later upgrades MUST use `--cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef` (or the live app id)
 # so volumes stay (Signal phone session + group prefs). Do not rename volumes below.
 # See docs/one-cvm-architecture.md#cvm-storage-keep-intact
 #   ./scripts/deploy_phala.sh

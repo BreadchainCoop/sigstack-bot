@@ -4,7 +4,7 @@ Manual + ops checklist before setting `ENTITLEMENTS_ENFORCE=true` on the live Ph
 
 Architecture: [`docs/plans/2026-09-22-stripe-cvm-commerce-sidecar.md`](../plans/2026-09-22-stripe-cvm-commerce-sidecar.md). Price IDs: [`docs/commerce/stripe-catalog.md`](stripe-catalog.md).
 
-**Do not wipe** `signal-config-translation` or `group-prefs-translation`. Upgrades: `phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353` only.
+**Do not wipe** `signal-config-translation` or `group-prefs-translation`. Upgrades: `phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef` only.
 
 ## Fixtures (Stripe test mode)
 
@@ -16,7 +16,7 @@ Architecture: [`docs/plans/2026-09-22-stripe-cvm-commerce-sidecar.md`](../plans/
 | Success URL shape | `{SITE_PUBLIC_BASE_URL}/checkout/success/?code={link_token}&plan={plan_sku}` |
 | Cancel URL | `{SITE_PUBLIC_BASE_URL}/checkout/cancel/` |
 | Local webhook forward | `stripe listen --forward-to localhost:8082/v1/webhooks/stripe` → put printed `whsec_…` in `STRIPE_WEBHOOK_SECRET` |
-| Phala webhook | Dashboard endpoint → `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network/v1/webhooks/stripe` (confirm app id after deploy) |
+| Phala webhook | Dashboard endpoint → `https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8082.dstack-pha1-prod9.phala.network/v1/webhooks/stripe` (confirm app id after deploy) |
 | Pages commerce base | Actions var `PUBLIC_COMMERCE_API_BASE_URL` = same host, **no** path / trailing slash |
 | CORS | `SITE_CORS_ORIGIN=https://breadchaincoop.github.io` (origin only). Local Vite must match exactly (`localhost` ≠ `127.0.0.1`) |
 
@@ -57,9 +57,9 @@ Prereq: same compose stack with bot; shared volume only when persist=true **insi
 
 ## L3 — Phala CVM smoke (enforce still false, then rehearsal)
 
-Live CVM: `0e82fa77-8b15-4dbd-89c4-9045ab911353`. Public commerce base (confirm if app id changes):
+Live CVM: `02d70145-fac1-4831-8fe8-1abd9450e7ef`. Public commerce base (confirm if app id changes):
 
-`https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network`
+`https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8082.dstack-pha1-prod9.phala.network`
 
 - [x] `phala ps` shows `signal-commerce` **healthy** on pinned digest (verified 2026-09-29)
 - [x] `GET …/health` → 200

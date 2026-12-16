@@ -50,12 +50,12 @@ Register the number against this stack’s `signal-api` (or the registration pro
 | [`docker/phala.yaml`](../docker/phala.yaml) | 4 GB (`tdx.medium`) | `signal-api` + `signal-bot` + commerce `:8082`. **No Whisper sidecar, no registration proxy.** Day-to-day prod. |
 | [`docker/phala-register.yaml`](../docker/phala-register.yaml) | same CVM | `phala.yaml` + registration proxy `:8081`. Ops jobs only; switch back when done. |
 
-Live CVM: `sigstack-translation` **`0e82fa77-8b15-4dbd-89c4-9045ab911353`** (app `9adac7636fe255182f699940ffd1924960415507`). The former transcription CVM `eba19afc-0c26-4409-b026-f757928d2ef8` was deleted (idle Whisper bill). The retired second number is not re-registered; groups that still list it can remove that contact.
+Live CVM: `sigstack-translation` **`02d70145-fac1-4831-8fe8-1abd9450e7ef`** (app `30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e`, gateway `dstack-pha1-prod9.phala.network`) in the Phala workspace `bread`. The bot's Signal identity is a phone-numberless account linked as a secondary device (see [Link a phone-numberless account](#link-a-phone-numberless-account)). The former transcription CVM `eba19afc-0c26-4409-b026-f757928d2ef8` was deleted (idle Whisper bill). The retired second number is not re-registered; groups that still list it can remove that contact.
 
 Upgrade **in place** only:
 
 ```bash
-phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
+phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef \
   -c docker/phala.yaml -e docker/.phala.env \
   --image dstack-0.5.15 --no-public-logs --wait
 ```
@@ -86,7 +86,7 @@ Check with `GET /v1/accounts`.
 
 [`scripts/deploy_phala.sh`](../scripts/deploy_phala.sh) defaults to that `--cvm-id`. Do not `phala deploy -n` against the live CVM.
 
-Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Its image digest is pinned in `docker/phala.yaml`. Before the first commerce-bearing upgrade, set Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://9adac7636fe255182f699940ffd1924960415507-8082.dstack-pha-prod9.phala.network` (confirm after deploy if the app id changes).
+Commerce (`signal-commerce` `:8082`) shares `group-prefs-translation` with the bot. Its image digest is pinned in `docker/phala.yaml`. Before the first commerce-bearing upgrade, set Stripe test secrets, Price IDs, and prod `SITE_*` in `docker/.phala.env`. Keep `ENTITLEMENTS_ENFORCE=false` until the commerce E2E checklist is green; then set `true` and redeploy in place. Public checkout base for Pages: `https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8082.dstack-pha1-prod9.phala.network` (confirm after deploy if the app id changes).
 
 ### Link a phone-numberless account
 
@@ -129,7 +129,7 @@ The suite stays cohesive only if the live CVM keeps disk state. **TEE RAM is wip
 
 Do **not** rename `signal-config-translation` / `group-prefs-translation` / `registry-data`. Do not migrate `group-prefs-transcription` (`!transcribe-on` default off is the product). Unused transcription volumes from the old two-phone compose may remain on disk; they are not attached. Do **not** add a separate entitlements volume — both encrypted files share `group-prefs-translation` → `/data`.
 
-**Upgrade the live CVM in place** (`phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353` or the dashboard compose update). Do **not** create a replacement CVM or `down -v` for a routine image bump. First bring-up of a **new** CVM is the exception (empty volumes; register the phone there).
+**Upgrade the live CVM in place** (`phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef` or the dashboard compose update). Do **not** create a replacement CVM or `down -v` for a routine image bump. First bring-up of a **new** CVM is the exception (empty volumes; register the phone there).
 
 | Event | Volumes | Users re-enable prefs? | Re-register phone? |
 |-------|---------|------------------------|---------------------|

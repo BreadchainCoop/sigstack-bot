@@ -146,7 +146,7 @@ Whisper / voice run in the same bot process (NEAR AI Whisper) — after STT, spo
 ## Phala / TEE
 
 - One CVM on Phala (`tdx.medium` = 2 vCPU / 4 GB RAM): [`docker/phala.yaml`](../docker/phala.yaml) — one Signal number (phone B). No Whisper sidecar; STT is NEAR AI. See [CPU TEE Whisper does not scale](solutions/architecture-patterns/2026-08-13-cpu-tee-whisper-does-not-scale.md).
-- Deploy uses **Docker images** (digest-pinned in env), not a public git clone. Upgrade in place: `phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353`.
+- Deploy uses **Docker images** (digest-pinned in env), not a public git clone. Upgrade in place: `phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef`.
 - Env template: [`docker/.phala.env.example`](../docker/.phala.env.example) (secrets; do not commit filled env).
 - Registration proxy on this CVM: `:8081` phone B.
 

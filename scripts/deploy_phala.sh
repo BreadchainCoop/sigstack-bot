@@ -2,7 +2,7 @@
 # Deploy the one-CVM product suite (one Signal number, no local Whisper).
 #
 # Live upgrades MUST use --cvm-id so volumes stay (registered phone + group prefs):
-#   CVM_ID=0e82fa77-8b15-4dbd-89c4-9045ab911353 ./scripts/deploy_phala.sh
+#   CVM_ID=02d70145-fac1-4831-8fe8-1abd9450e7ef ./scripts/deploy_phala.sh
 #
 # Do NOT `phala deploy -n` against the live CVM — that can create a
 # replacement with empty volumes (lost Signal session + user prefs).
@@ -27,7 +27,7 @@ NAME="${NAME:-sigstack-translation}"
 INSTANCE_TYPE="${INSTANCE_TYPE:-tdx.medium}"
 DISK_SIZE="${DISK_SIZE:-40G}"
 # Surviving prod CVM.
-CVM_ID="${CVM_ID:-0e82fa77-8b15-4dbd-89c4-9045ab911353}"
+CVM_ID="${CVM_ID:-02d70145-fac1-4831-8fe8-1abd9450e7ef}"
 FIRST_CREATE="${FIRST_CREATE:-0}"
 # Pin the PRODUCTION OS image. `phala deploy` without --image picks the newest
 # release, and dev images (dstack-dev-*) run sshd, which gives root inside the TEE.
@@ -76,8 +76,8 @@ fi
 # Removing the proxy service from the compose only stops its container if the
 # upgrade removes orphans. Fail loudly if its admin API still answers.
 if [[ "$FIRST_CREATE" != "1" ]] && ! grep -q 'signal-registration-proxy' "$COMPOSE"; then
-  APP_ID="${APP_ID:-9adac7636fe255182f699940ffd1924960415507}"
-  GATEWAY="${GATEWAY:-dstack-pha-prod9.phala.network}"
+  APP_ID="${APP_ID:-30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e}"
+  GATEWAY="${GATEWAY:-dstack-pha1-prod9.phala.network}"
   PROXY_URL="https://${APP_ID}-8081.${GATEWAY}/health"
   echo "Checking that the registration proxy is gone ($PROXY_URL)..."
   closed=0

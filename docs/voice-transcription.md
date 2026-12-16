@@ -62,7 +62,7 @@ docker compose -f docker/compose.yaml exec signal-api curl -sf http://localhost:
 In-place upgrade of the **surviving** CVM (do not re-register a second number):
 
 ```bash
-phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
+phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef \
   -c docker/phala.yaml -e docker/.phala.env \
   --image dstack-0.5.15 --no-public-logs --wait
 ```

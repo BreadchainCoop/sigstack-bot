@@ -37,8 +37,8 @@ if [[ -z "${SIGNAL_PHONE_FROM_ENV}" ]]; then
   exit 1
 fi
 
-APP_ID="${APP_ID:-9adac7636fe255182f699940ffd1924960415507}"
-GATEWAY="${GATEWAY:-dstack-pha-prod9.phala.network}"
+APP_ID="${APP_ID:-30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e}"
+GATEWAY="${GATEWAY:-dstack-pha1-prod9.phala.network}"
 TR_PROXY="${TR_PROXY:-https://${APP_ID}-8081.${GATEWAY}}"
 # Prefer explicit PHONE_TR; otherwise always use docker/.phala.env SIGNAL_PHONE.
 PHONE_TR="${PHONE_TR:-$SIGNAL_PHONE_FROM_ENV}"

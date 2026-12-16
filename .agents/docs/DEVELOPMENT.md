@@ -88,7 +88,7 @@ docker buildx build --platform linux/amd64 -t YOUR/signal-bot-tee:latest -f dock
 docker buildx build --platform linux/amd64 -t YOUR/signal-registration-proxy:latest -f docker/Dockerfile.proxy --push .
 docker buildx build --platform linux/amd64 -t YOUR/signal-commerce:latest -f docker/Dockerfile.commerce --push .
 
-phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353 \
+phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef \
   -c docker/phala.yaml -e docker/.phala.env \
   --image dstack-0.5.15 --no-public-logs --wait
 ```
@@ -107,7 +107,7 @@ The marketing site is static GitHub Pages. It does **not** discover the bot user
 
 1. Pull logs (or DM the bot `!bot-username`):
    ```bash
-   phala logs --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353
+   phala logs --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef
    ```
 2. Find `Signal username ready` with `username=` (e.g. `sigstack.57`) and `username_token=…`, **or** take the second line of the `!bot-username` reply (token only — not a URL).
 3. Set the repo GitHub Actions **variable** `PUBLIC_SIGNAL_USERNAME_TOKEN` to that token (never the E.164; the assembled link is public by design). Remove any leftover `PUBLIC_SIGNAL_USERNAME_LINK` var.
@@ -127,7 +127,7 @@ The marketing site is static GitHub Pages. It does **not** discover the bot user
 | Signal session (phone B) | `signal-config-translation` | Bot gone from groups until re-register |
 | User prefs (`!translate-me-on`, Language Threads) | `group-prefs-translation` → `/data/group_prefs.enc` | Users must re-enable; suite looks broken |
 
-Use `phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353`. Do **not** `phala cvms delete` this CVM, create a replacement, rename those volumes, or `down -v` for an image bump. [`scripts/deploy_phala.sh`](../../scripts/deploy_phala.sh) defaults to that `--cvm-id`.
+Use `phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef`. Do **not** `phala cvms delete` this CVM, create a replacement, rename those volumes, or `down -v` for an image bump. [`scripts/deploy_phala.sh`](../../scripts/deploy_phala.sh) defaults to that `--cvm-id`.
 
 After upgrade, logs should show `Loaded group preferences for N groups` (not `starting fresh` / `TEE deployment may have changed`), and `signal-api` should still list its account. Prefs and entitlements use dstack `GetKey` keys, which survive compose changes; older AppInfo-encrypted files are migrated once (old file kept as `.appinfo-bak`). Key handling, the write guard and rollback: [docs/one-cvm-architecture.md — CVM storage](../../docs/one-cvm-architecture.md#cvm-storage-keep-intact).
 

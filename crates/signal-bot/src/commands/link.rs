@@ -207,20 +207,24 @@ impl LinkHandler {
             return Ok(NO_ENTITLEMENT_MSG.into());
         }
 
-        match self
+        let outcome = match self
             .entitlements
             .enable_sigstack(&owner, group_id.to_string())
         {
-            Ok(_) => Ok(match linked_plan {
-                Some((sku, source)) => format!(
-                    "Linked. Plan: {} ({}).\n\n{ENABLE_SUCCESS}",
-                    Self::plan_label(sku),
-                    Self::source_label(source)
-                ),
-                None => ENABLE_SUCCESS.into(),
-            }),
-            Err(e) => Ok(format!("Could not enable Sigstack in this group: {e}")),
-        }
+            Ok(_) => ENABLE_SUCCESS.to_string(),
+            Err(e) => format!("Could not enable Sigstack in this group: {e}"),
+        };
+
+        // The code is spent once linked, so say so even when enabling failed; otherwise a
+        // retry reports "already-used code" and the user thinks the code was bad.
+        Ok(match linked_plan {
+            Some((sku, source)) => format!(
+                "Linked. Plan: {} ({}).\n\n{outcome}",
+                Self::plan_label(sku),
+                Self::source_label(source)
+            ),
+            None => outcome,
+        })
     }
 }
 
@@ -586,6 +590,44 @@ mod tests {
             .unwrap();
         assert_eq!(reply, STRIPE_WAIT_CHECKOUT);
         assert!(store.get_group("group.main").is_empty());
+    }
+
+    #[tokio::test]
+    async fn enable_with_code_reports_link_when_enable_fails() {
+        let store = EntitlementsStore::new_in_memory();
+        store
+            .create_pending(
+                "tok-three".into(),
+                PlanSku::AllAccess3,
+                EntitlementSource::Stripe,
+                Some(Utc::now() + Duration::hours(48)),
+                Some("cus_a".into()),
+                Some("sub_a".into()),
+            )
+            .unwrap();
+        store
+            .bind_link_token("tok-three", "uuid-ada".into())
+            .unwrap();
+        for g in ["g1", "g2", "g3"] {
+            store.enable_sigstack("uuid-ada", g.into()).unwrap();
+        }
+        let handler = handler(store.clone());
+
+        // The alpha code links, but enabling still hits the full 3-group plan.
+        let reply = handler
+            .execute(&group_msg(
+                &format!("!enable-sigstack {REUSABLE_ALPHA_CODE}"),
+                "uuid-ada",
+                "g4",
+            ))
+            .await
+            .unwrap();
+        assert!(
+            reply.starts_with("Linked. Plan: Alpha all-access"),
+            "{reply}"
+        );
+        assert!(reply.contains("Could not enable Sigstack"), "{reply}");
+        assert!(store.get_group("g4").is_empty());
     }
 
     #[tokio::test]

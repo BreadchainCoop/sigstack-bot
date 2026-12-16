@@ -7,14 +7,14 @@
 | CVM | Instance | Compose | Role | Live |
 |-----|----------|---------|------|------|
 | `sigstack-transcription` | `tdx.medium` | [`docker/phala.transcription.yaml`](../../docker/phala.transcription.yaml) | Phone A + Whisper + `BOT__ROLE=transcription` | running — app `c5df154154e8c61105fefe84d43515e69b0e2537` |
-| `sigstack-translation` | `tdx.medium` | [`docker/phala.translation.yaml`](../../docker/phala.translation.yaml) | Phone B + NEAR AI + `BOT__ROLE=translation` + registration proxy | running — app `9adac7636fe255182f699940ffd1924960415507` |
+| `sigstack-translation` | `tdx.medium` | [`docker/phala.translation.yaml`](../../docker/phala.translation.yaml) | Phone B + NEAR AI + `BOT__ROLE=translation` + registration proxy | running — app `30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e` |
 
 **Cost:** ~$0.232/hr combined (~$167/mo if always on).  
 **Auth:** Phala CLI / workspace **Bread Coop**. Images digest-pinned in gitignored `docker/phala.*.env`.
 
 **Registration proxies:**
 - TX: `https://c5df154154e8c61105fefe84d43515e69b0e2537-8081.dstack-pha-prod9.phala.network`
-- TR: `https://9adac7636fe255182f699940ffd1924960415507-8081.dstack-pha-prod9.phala.network`
+- TR: `https://30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e-8081.dstack-pha1-prod9.phala.network`
 
 ---
 

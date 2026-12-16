@@ -103,9 +103,9 @@ Ops:
 
 ## CVM storage (non-negotiable)
 
-- Live CVM: `0e82fa77-8b15-4dbd-89c4-9045ab911353`
+- Live CVM: `02d70145-fac1-4831-8fe8-1abd9450e7ef`
 - Entitlements stay on **`group-prefs-translation` → `/data/entitlements.enc`** (same volume as group prefs). Do **not** add a separate entitlements volume.
-- Upgrades: `phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353` only. Do not wipe volumes or replace the CVM for a routine image bump. Details: [`docs/one-cvm-architecture.md` — CVM storage](../one-cvm-architecture.md#cvm-storage-keep-intact).
+- Upgrades: `phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef` only. Do not wipe volumes or replace the CVM for a routine image bump. Details: [`docs/one-cvm-architecture.md` — CVM storage](../one-cvm-architecture.md#cvm-storage-keep-intact).
 
 **Naming:** This is a **commerce HTTP sidecar**, not an in-CVM Whisper sidecar. STT remains NEAR AI Whisper Large V3.
 

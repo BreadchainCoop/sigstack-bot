@@ -45,7 +45,7 @@ Two processes used to matter because each bot awaited `dispatch_message` inside 
 
 - `WHISPER__SERVICE_URL=https://cloud-api.near.ai/v1` with `NEAR_AI__API_KEY`
 - One compose: [`docker/phala.yaml`](../../../docker/phala.yaml) — one `signal-api` + one `signal-bot`
-- In-place upgrades: `phala deploy --cvm-id 0e82fa77-8b15-4dbd-89c4-9045ab911353`
+- In-place upgrades: `phala deploy --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef`
 
 **Do not**
 

@@ -50,7 +50,7 @@ Register the number against this stack’s `signal-api` (or the registration pro
 | [`docker/phala.yaml`](../docker/phala.yaml) | 4 GB (`tdx.medium`) | `signal-api` + `signal-bot` + commerce `:8082`. **No Whisper sidecar, no registration proxy.** Day-to-day prod. |
 | [`docker/phala-register.yaml`](../docker/phala-register.yaml) | same CVM | `phala.yaml` + registration proxy `:8081`. Ops jobs only; switch back when done. |
 
-Live CVM: `sigstack-translation` **`02d70145-fac1-4831-8fe8-1abd9450e7ef`** (app `30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e`, gateway `dstack-pha1-prod9.phala.network`) in the Phala workspace `bread`. It replaced CVM `0e82fa77-8b15-4dbd-89c4-9045ab911353` in the old `bread-coop` workspace, because Phala cannot move a CVM between workspaces; the bot's Signal identity is a phone-numberless account linked as a secondary device (see [Link a phone-numberless account](#link-a-phone-numberless-account)). The former transcription CVM `eba19afc-0c26-4409-b026-f757928d2ef8` was deleted (idle Whisper bill). The retired second number is not re-registered; groups that still list it can remove that contact.
+Live CVM: `sigstack-translation` **`02d70145-fac1-4831-8fe8-1abd9450e7ef`** (app `30c8c7f650c9e8a96d83ef0bdfd951e68b97a61e`, gateway `dstack-pha1-prod9.phala.network`) in the Phala workspace `bread`. The bot's Signal identity is a phone-numberless account linked as a secondary device (see [Link a phone-numberless account](#link-a-phone-numberless-account)). The former transcription CVM `eba19afc-0c26-4409-b026-f757928d2ef8` was deleted (idle Whisper bill). The retired second number is not re-registered; groups that still list it can remove that contact.
 
 Upgrade **in place** only:
 

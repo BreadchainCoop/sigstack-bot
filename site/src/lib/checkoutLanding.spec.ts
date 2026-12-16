@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getContent } from '$lib/content';
 import {
 	LINK_CODE_MAX_LENGTH,
-	copyLinkCommand,
+	copyCommand,
+	enableCommand,
 	linkCommand,
 	planLabelFromSku,
 	readLinkCode
@@ -60,15 +61,21 @@ describe('linkCommand', () => {
 	});
 });
 
-describe('copyLinkCommand', () => {
+describe('enableCommand', () => {
+	it('prefixes !enable-sigstack', () => {
+		expect(enableCommand('abc')).toBe('!enable-sigstack abc');
+	});
+});
+
+describe('copyCommand', () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
 
-	it('writes the link command and returns true', async () => {
+	it('writes the command and returns true', async () => {
 		const writeText = vi.fn().mockResolvedValue(undefined);
 		vi.stubGlobal('navigator', { clipboard: { writeText } });
-		await expect(copyLinkCommand('abc')).resolves.toBe(true);
+		await expect(copyCommand('!link abc')).resolves.toBe(true);
 		expect(writeText).toHaveBeenCalledWith('!link abc');
 	});
 
@@ -76,11 +83,11 @@ describe('copyLinkCommand', () => {
 		vi.stubGlobal('navigator', {
 			clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }
 		});
-		await expect(copyLinkCommand('abc')).resolves.toBe(false);
+		await expect(copyCommand('!link abc')).resolves.toBe(false);
 	});
 
 	it('returns false when clipboard API is missing', async () => {
 		vi.stubGlobal('navigator', {});
-		await expect(copyLinkCommand('abc')).resolves.toBe(false);
+		await expect(copyCommand('!link abc')).resolves.toBe(false);
 	});
 });

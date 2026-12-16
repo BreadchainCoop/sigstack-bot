@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { copyLinkCommand, linkCommand } from '$lib/checkoutLanding';
+	import { copyCommand } from '$lib/checkoutLanding';
 	import Button from '$lib/components/Button.svelte';
 
 	let {
-		code,
+		command,
 		heading,
 		body,
 		copyLabel,
@@ -13,7 +13,8 @@
 		signalUsernameLink,
 		nextStep
 	}: {
-		code: string;
+		/** The full Signal command to show and copy. */
+		command: string;
 		heading: string;
 		body: string;
 		copyLabel: string;
@@ -28,7 +29,7 @@
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	async function onCopy() {
-		const ok = await copyLinkCommand(code);
+		const ok = await copyCommand(command);
 		if (!ok) return;
 		copied = true;
 		clearTimeout(copyTimer);
@@ -42,7 +43,7 @@
 	<h2 id="link-heading">{heading}</h2>
 	<p>{body}</p>
 	<div class="cmd-row">
-		<code class="cmd">{linkCommand(code)}</code>
+		<code class="cmd">{command}</code>
 		<button
 			type="button"
 			class="copy-icon"
@@ -52,10 +53,7 @@
 		>
 			{#if copied}
 				<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-					<path
-						fill="currentColor"
-						d="M9.55 18.2 4.8 13.45l1.4-1.4 3.35 3.3L17.8 7.1l1.4 1.4z"
-					/>
+					<path fill="currentColor" d="M9.55 18.2 4.8 13.45l1.4-1.4 3.35 3.3L17.8 7.1l1.4 1.4z" />
 				</svg>
 			{:else}
 				<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

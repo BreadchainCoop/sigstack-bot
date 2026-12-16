@@ -240,7 +240,7 @@ export const en: SiteContent = {
 			alphaBand: {
 				eyebrow: 'Alpha',
 				title: 'Try Sigstack free with an alpha code',
-				lead: 'Full all-access for 90 days—no checkout. Redeem your code, open a Signal DM, send `!link`, then `!enable-sigstack` in each group.',
+				lead: 'Full all-access for 90 days, with no checkout. Redeem your code, add Sigstack to a Signal group, then send `!enable-sigstack <code>` there.',
 				ctaLabel: 'Redeem alpha code'
 			},
 			paid: {
@@ -366,21 +366,23 @@ export const en: SiteContent = {
 		},
 		alpha: {
 			title: 'Alpha',
-			lead: 'Enter your code, then message Sigstack in Signal.',
+			lead: 'Enter your code, add Sigstack to a Signal group, then turn it on with one command.',
 			eyebrow: 'Alpha',
 			codeLabel: 'Alpha code',
 			codePlaceholder: 'Enter your code',
 			submitLabel: 'Continue',
 			errorEmpty: 'Enter an alpha code to continue.',
 			errorTooLong: 'That code is too long. Check the code you were given and try again.',
-			linkHeading: 'Link in Signal',
-			linkBody: 'Copy the command, open Sigstack, paste and send in a DM.',
+			linkHeading: 'Turn on Sigstack in your group',
+			linkBody:
+				'Open Sigstack in Signal, tap its name, then Add to a group. In that group, paste and send this command.',
 			copyLabel: 'Copy command',
 			copyDoneLabel: 'Copied',
-			messageCta: 'Message Sigstack',
-			signalLinkMissing: 'Signal link not configured yet—ask your organizer how to DM Sigstack.',
+			messageCta: 'Open Sigstack in Signal',
+			signalLinkMissing:
+				'In Signal, find Sigstack by its username and add it to a group. Then paste and send this command in that group.',
 			enableNext:
-				'After you link, create or open a Signal group, invite Sigstack, then run !enable-sigstack so everyone in that chat can use Sigstack.'
+				'Everyone in that group can then use Sigstack. To turn it on in another group, add Sigstack there and send the same command.'
 		}
 	},
 	ui: {

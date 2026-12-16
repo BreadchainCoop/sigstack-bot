@@ -33,21 +33,26 @@ export function planLabelFromSku(sku: string | null, content: SiteContent): stri
 	return yearly ? `${offer.name} · ${plans.paid.billing.yearly}` : offer.name;
 }
 
-/** Format the Signal command shown on success / alpha landings. */
+/** Format the Signal command shown on the checkout success landing. */
 export function linkCommand(code: string): string {
 	return `!link ${code}`;
 }
 
+/** Format the one-step group command shown on the alpha landing: links the code and enables the group. */
+export function enableCommand(code: string): string {
+	return `!enable-sigstack ${code}`;
+}
+
 /**
- * Copy `!link <code>` to the clipboard.
+ * Copy a Signal command to the clipboard.
  * Returns false when Clipboard API is unavailable or write fails.
  */
-export async function copyLinkCommand(code: string): Promise<boolean> {
+export async function copyCommand(command: string): Promise<boolean> {
 	if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
 		return false;
 	}
 	try {
-		await navigator.clipboard.writeText(linkCommand(code));
+		await navigator.clipboard.writeText(command);
 		return true;
 	} catch {
 		return false;

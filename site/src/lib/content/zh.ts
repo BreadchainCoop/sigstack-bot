@@ -238,7 +238,7 @@ export const zh: SiteContent = {
 			alphaBand: {
 				eyebrow: '内测',
 				title: '用内测码免费试用 Sigstack',
-				lead: '90 天全功能使用，无需付款。兑换你的内测码，打开 Signal 私聊发送 `!link`，然后在每个群组中发送 `!enable-sigstack`。',
+				lead: '90 天全功能使用，无需付款。兑换你的内测码，把 Sigstack 加入一个 Signal 群组，然后在群里发送 `!enable-sigstack <代码>`。',
 				ctaLabel: '兑换内测码'
 			},
 			paid: {
@@ -359,21 +359,23 @@ export const zh: SiteContent = {
 		},
 		alpha: {
 			title: '内测',
-			lead: '输入你的代码，然后在 Signal 中给 Sigstack 发消息。',
+			lead: '输入你的代码，把 Sigstack 加入一个 Signal 群组，然后用一条命令开启。',
 			eyebrow: '内测',
 			codeLabel: '内测码',
 			codePlaceholder: '输入你的代码',
 			submitLabel: '继续',
 			errorEmpty: '请输入内测码以继续。',
 			errorTooLong: '这个代码太长了。请核对你收到的代码后重试。',
-			linkHeading: '在 Signal 中关联',
-			linkBody: '复制命令，打开 Sigstack，在私聊中粘贴并发送。',
+			linkHeading: '在你的群组中开启 Sigstack',
+			linkBody:
+				'在 Signal 中打开 Sigstack，点按它的名字，然后选择“添加到群组”。在该群组中粘贴并发送这条命令。',
 			copyLabel: '复制命令',
 			copyDoneLabel: '已复制',
-			messageCta: '给 Sigstack 发消息',
-			signalLinkMissing: 'Signal 链接尚未配置，请向你的组织者询问如何私聊 Sigstack。',
+			messageCta: '在 Signal 中打开 Sigstack',
+			signalLinkMissing:
+				'在 Signal 中通过用户名找到 Sigstack 并把它加入群组，然后在该群组中粘贴并发送这条命令。',
 			enableNext:
-				'关联完成后，创建或打开一个 Signal 群组，邀请 Sigstack，然后运行 !enable-sigstack，让群里的每个人都能使用 Sigstack。'
+				'之后群里的每个人都能使用 Sigstack。要在其他群组开启，把 Sigstack 加入那个群组并发送同一条命令。'
 		}
 	},
 	ui: {

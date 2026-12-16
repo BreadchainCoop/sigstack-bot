@@ -2,13 +2,14 @@
 //!
 //! # Coarse MVP (this module)
 //!
-//! When `enforce` is true, every matched handler (except `!link`) must pass a
+//! When `enforce` is true, every matched handler (except code redemption) must pass a
 //! binary check before `execute` runs in [`crate::dispatch::dispatch_message`]:
 //!
 //! - **DM:** caller needs an active individual entitlement (`has_active_individual`).
 //! - **Group:** the Signal group must be enabled (`is_group_enabled`) via
 //!   `!enable-sigstack` by a linked owner.
-//! - **`!enable-sigstack`:** requires an active individual entitlement first.
+//! - **`!enable-sigstack`:** requires an active individual entitlement first, unless it
+//!   carries a code (`!enable-sigstack <code>` links and enables in one step).
 //!
 //! Local/dev: `ENTITLEMENTS__ENFORCE=false` (compose default). Phala may set
 //! `true`; flip prod only after commerce E2E.
@@ -22,16 +23,16 @@
 
 use crate::entitlements_store::EntitlementsStore;
 use chrono::Utc;
-use signal_bot_core::starts_with_word;
+use signal_bot_core::{starts_with_word, strip_word_prefix};
 use signal_client::BotMessage;
 use std::sync::Arc;
 
-pub const DENY_NEED_LINK: &str = "Complete linking: DM this bot with !link <code> from your checkout success page or alpha redeem. Subscribe or redeem: https://breadchaincoop.github.io/sigstack-bot/sigstack/plans/";
+pub const DENY_NEED_LINK: &str = "Add your code: in a group with this bot, run !enable-sigstack <code> with your checkout or alpha code. Subscribe or redeem: https://breadchaincoop.github.io/sigstack-bot/sigstack/plans/";
 
 pub const DENY_NEED_SUBSCRIBE: &str = "Your access ended (expired or canceled). Subscribe to continue: https://breadchaincoop.github.io/sigstack-bot/sigstack/plans/ — or redeem a new alpha code.";
 
 pub const DENY_NEED_ENABLE: &str =
-    "Sigstack is not enabled in this group yet. A linked member must run !enable-sigstack.";
+    "Sigstack is not enabled in this group yet. Run !enable-sigstack <code> here with your checkout or alpha code.";
 
 /// Why access was denied (for reply copy).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +67,10 @@ fn deny_for_unentitled(store: &EntitlementsStore, owner: &str) -> GateDeny {
     }
 }
 
+fn enable_with_code(text: &str) -> bool {
+    strip_word_prefix(text, "!enable-sigstack").is_some_and(|rest| !rest.trim().is_empty())
+}
+
 fn owner_key(message: &BotMessage) -> String {
     message.source.trim().to_string()
 }
@@ -75,7 +80,9 @@ fn owner_key(message: &BotMessage) -> String {
 /// Returns `Ok(())` when allowed, or `Err(GateDeny)` with user-facing copy.
 pub fn check_access(store: &EntitlementsStore, message: &BotMessage) -> Result<(), GateDeny> {
     let text = message.text.as_str();
-    if starts_with_word(text, "!link") {
+    // `!link <code>` and `!enable-sigstack <code>` redeem a code, so they must reach the
+    // handler before the sender has an entitlement; the handler validates the code.
+    if starts_with_word(text, "!link") || enable_with_code(text) {
         return Ok(());
     }
 
@@ -310,6 +317,16 @@ mod tests {
         assert!(check_access(&store, &group("!enable-sigstack", "ada", "g1")).is_ok());
     }
 
+    #[test]
+    fn enable_with_code_reaches_handler_before_entitlement() {
+        let store = EntitlementsStore::new_in_memory();
+        assert!(check_access(&store, &group("!enable-sigstack bread", "bob", "g1")).is_ok());
+        assert_eq!(
+            check_access(&store, &group("!enable-sigstack   ", "bob", "g1")).unwrap_err(),
+            GateDeny::NeedLink
+        );
+    }
+
     #[tokio::test]
     async fn gate_enforce_false_always_allows() {
         let store = EntitlementsStore::new_in_memory();
@@ -331,7 +348,8 @@ mod tests {
 
     #[test]
     fn deny_copy_mentions_checkout_or_alpha() {
-        assert!(DENY_NEED_LINK.contains("!link"));
+        assert!(DENY_NEED_LINK.contains("!enable-sigstack <code>"));
+        assert!(!DENY_NEED_LINK.contains("DM"));
         assert!(DENY_NEED_LINK.contains("/plans/"));
         assert!(DENY_NEED_SUBSCRIBE.contains("Subscribe") || DENY_NEED_SUBSCRIBE.contains("alpha"));
         assert!(DENY_NEED_ENABLE.contains("!enable-sigstack"));

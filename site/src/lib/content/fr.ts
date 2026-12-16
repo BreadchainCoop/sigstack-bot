@@ -249,7 +249,7 @@ export const fr: SiteContent = {
 			alphaBand: {
 				eyebrow: 'Alpha',
 				title: 'Essayez Sigstack gratuitement avec un code alpha',
-				lead: 'Accès complet pendant 90 jours, sans paiement. Utilisez votre code, ouvrez une conversation privée dans Signal, envoyez `!link`, puis `!enable-sigstack` dans chaque groupe.',
+				lead: 'Accès complet pendant 90 jours, sans paiement. Utilisez votre code, ajoutez Sigstack à un groupe Signal, puis envoyez-y `!enable-sigstack <code>`.',
 				ctaLabel: 'Utiliser un code alpha'
 			},
 			paid: {
@@ -379,23 +379,23 @@ export const fr: SiteContent = {
 		},
 		alpha: {
 			title: 'Alpha',
-			lead: 'Saisissez votre code, puis écrivez à Sigstack dans Signal.',
+			lead: 'Saisissez votre code, ajoutez Sigstack à un groupe Signal, puis activez-le en une seule commande.',
 			eyebrow: 'Alpha',
 			codeLabel: 'Code alpha',
 			codePlaceholder: 'Saisissez votre code',
 			submitLabel: 'Continuer',
 			errorEmpty: 'Saisissez un code alpha pour continuer.',
 			errorTooLong: 'Ce code est trop long. Vérifiez le code que vous avez reçu et réessayez.',
-			linkHeading: 'Associez votre compte dans Signal',
+			linkHeading: 'Activez Sigstack dans votre groupe',
 			linkBody:
-				'Copiez la commande, ouvrez Sigstack, puis collez-la et envoyez-la en message privé.',
+				'Ouvrez Sigstack dans Signal, touchez son nom, puis Ajouter à un groupe. Dans ce groupe, collez et envoyez cette commande.',
 			copyLabel: 'Copier la commande',
 			copyDoneLabel: 'Copiée',
-			messageCta: 'Écrire à Sigstack',
+			messageCta: 'Ouvrir Sigstack dans Signal',
 			signalLinkMissing:
-				'Le lien Signal n’est pas encore configuré. Demandez à la personne qui organise votre groupe comment écrire à Sigstack en privé.',
+				'Dans Signal, trouvez Sigstack grâce à son nom d’utilisateur et ajoutez-le à un groupe. Collez et envoyez ensuite cette commande dans ce groupe.',
 			enableNext:
-				'Une fois votre compte associé, créez ou ouvrez un groupe Signal, invitez Sigstack, puis lancez !enable-sigstack pour que tous les membres de cette conversation puissent utiliser Sigstack.'
+				'Tous les membres de ce groupe peuvent ensuite utiliser Sigstack. Pour l’activer dans un autre groupe, ajoutez-y Sigstack et envoyez la même commande.'
 		}
 	},
 	ui: {

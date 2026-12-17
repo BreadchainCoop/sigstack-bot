@@ -214,7 +214,7 @@ test.describe('smoke', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Plans' })).toBeVisible();
 	});
 
-	test('alpha claim page accepts code and shows link instructions', async ({ page }) => {
+	test('alpha claim page accepts code and shows the one-step group command', async ({ page }) => {
 		await page.goto('./alpha/');
 		await expect(page.getByRole('heading', { level: 1, name: 'Alpha' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'See paid plans' })).toHaveCount(0);
@@ -223,23 +223,26 @@ test.describe('smoke', () => {
 		await expect(page).toHaveURL(/\/alpha\/?$/);
 		await expect(page).not.toHaveURL(/code=/);
 		await expect(page.getByLabel('Alpha code')).toBeVisible();
-		await expect(page.getByText('!link alpha-demo-9')).toBeVisible();
+		await expect(page.getByText('!enable-sigstack alpha-demo-9')).toBeVisible();
+		await expect(page.getByText('!link', { exact: false })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Copy command' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Copy command' })).not.toHaveText(/Copy command/);
-		await expect(page.getByRole('link', { name: 'Message Sigstack' })).toHaveAttribute(
+		await expect(page.getByRole('link', { name: 'Open Sigstack in Signal' })).toHaveAttribute(
 			'href',
 			E2E_SIGNAL_USERNAME_LINK
 		);
 		await expect(page.getByRole('link', { name: 'Full setup steps' })).toHaveCount(0);
-		await expect(page.getByRole('heading', { name: 'Link in Signal' })).toBeVisible();
-		await expect(page.getByText('!enable-sigstack', { exact: false })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: 'Turn on Sigstack in your group' })
+		).toBeVisible();
+		await expect(page.getByText('DM', { exact: false })).toHaveCount(0);
 		await expect(page.locator('.link-steps')).toHaveCount(0);
 	});
 
 	test('alpha shared ?code= hydrates link instructions', async ({ page }) => {
 		await page.goto('./alpha/?code=shared-token');
 		await expect(page.getByLabel('Alpha code')).toHaveValue('shared-token');
-		await expect(page.getByText('!link shared-token')).toBeVisible();
+		await expect(page.getByText('!enable-sigstack shared-token')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Copy command' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'See paid plans' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Full setup steps' })).toHaveCount(0);

@@ -48,7 +48,7 @@ Prereq: same compose stack with bot; shared volume only when persist=true **insi
 - [ ] In a group (bot invited): `!enable-sigstack` → group enabled under pack `max_groups`
 - [ ] `!translate-all-on` (or another gated product command) works for the linked owner / enabled group
 - [ ] Unlinked user invites bot → helpful denial; no NEAR spend on gated translate/transcribe paths
-- [ ] Alpha code → `!link` → full bundle for ~90 days; features work under enforce
+- [ ] Alpha code → `!enable-sigstack <code>` in a group, no DM → linked and group on; full bundle for ~90 days; features work under enforce
 - [ ] Alpha still works when a separate unpaid Stripe pending row exists (coexistence)
 - [ ] Alpha then Stripe paid `!link` on same owner → paid pack takes over where it overlaps
 - [ ] Stripe test clock / Dashboard: mark subscription `past_due` → access remains during 7-day grace; after grace, gated commands deny

@@ -4,7 +4,7 @@
 	import { env } from '$env/dynamic/public';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
-	import { LINK_CODE_MAX_LENGTH, readLinkCode } from '$lib/checkoutLanding';
+	import { LINK_CODE_MAX_LENGTH, enableCommand, readLinkCode } from '$lib/checkoutLanding';
 	import { resolveSignalUsernameLink } from '$lib/signalUsernameLink';
 	import LinkInSignal from '$lib/components/LinkInSignal.svelte';
 
@@ -13,9 +13,7 @@
 
 	// Query params are client-only (static prerender cannot vary by searchParams).
 	const codeFromUrl = $derived(browser ? readLinkCode(page.url) : null);
-	const signalUsernameLink = $derived(
-		resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN)
-	);
+	const signalUsernameLink = $derived(resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN));
 	let draft = $state('');
 	let revealedCode = $state<string | null>(null);
 	let error = $state<string | null>(null);
@@ -77,7 +75,7 @@
 {#if revealedCode}
 	<div class="link-reveal">
 		<LinkInSignal
-			code={revealedCode}
+			command={enableCommand(revealedCode)}
 			heading={copy.linkHeading}
 			body={copy.linkBody}
 			copyLabel={copy.copyLabel}

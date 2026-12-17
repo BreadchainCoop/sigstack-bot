@@ -46,7 +46,7 @@ Example distribution URL shape (site):
 https://breadchaincoop.github.io/sigstack-bot/sigstack/alpha/?code=<token>
 ```
 
-User then DMs Sigstack: `!link <token>`, then `!enable-sigstack` in each group.
+The page tells the user to add Sigstack to a Signal group and send `!enable-sigstack <token>` there. That one command links the code to their Signal account and turns Sigstack on in the group, with no DM. In more groups, the same command (or bare `!enable-sigstack`) turns it on again. `!link <token>` in a DM still works.
 
 ## Revoke behavior
 

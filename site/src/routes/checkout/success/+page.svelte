@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
-	import { planLabelFromSku, readLinkCode } from '$lib/checkoutLanding';
+	import { linkCommand, planLabelFromSku, readLinkCode } from '$lib/checkoutLanding';
 	import { resolveSignalUsernameLink } from '$lib/signalUsernameLink';
 	import Button from '$lib/components/Button.svelte';
 	import LinkInSignal from '$lib/components/LinkInSignal.svelte';
@@ -20,14 +20,10 @@
 	const planSku = $derived(browser ? page.url.searchParams.get('plan') : null);
 	const planLabel = $derived(planLabelFromSku(planSku, content));
 	const planLine = $derived(
-		planLabel
-			? copy.planPurchased.replace('{plan}', planLabel)
-			: copy.planPurchasedGeneric
+		planLabel ? copy.planPurchased.replace('{plan}', planLabel) : copy.planPurchasedGeneric
 	);
 	const portalUrl = $derived(env.PUBLIC_STRIPE_PORTAL_URL?.trim() || '');
-	const signalUsernameLink = $derived(
-		resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN)
-	);
+	const signalUsernameLink = $derived(resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN));
 </script>
 
 <svelte:head>
@@ -43,7 +39,7 @@
 {#if browser}
 	{#if code}
 		<LinkInSignal
-			{code}
+			command={linkCommand(code)}
 			heading={copy.linkHeading}
 			body={copy.linkBody}
 			copyLabel={copy.copyLabel}
@@ -63,7 +59,8 @@
 	{:else}
 		<span class="portal-stub muted">{copy.portalComingSoon}</span>
 	{/if}
-	<Button href="/get-started" variant={portalUrl ? 'ghost' : 'primary'}>{copy.getStartedCta}</Button>
+	<Button href="/get-started" variant={portalUrl ? 'ghost' : 'primary'}>{copy.getStartedCta}</Button
+	>
 </div>
 
 <style>

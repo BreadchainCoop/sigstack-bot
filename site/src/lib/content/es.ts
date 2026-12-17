@@ -261,7 +261,7 @@ export const es: SiteContent = {
 			alphaBand: {
 				eyebrow: 'Alfa',
 				title: 'Prueba Sigstack gratis con un código alfa',
-				lead: 'Acceso total durante 90 días, sin pagar. Canjea tu código, abre un mensaje directo en Signal, manda `!link` y luego `!enable-sigstack` en cada grupo.',
+				lead: 'Acceso total durante 90 días, sin pagar. Canjea tu código, agrega Sigstack a un grupo de Signal y manda allí `!enable-sigstack <código>`.',
 				ctaLabel: 'Canjear código alfa'
 			},
 			paid: {
@@ -390,7 +390,7 @@ export const es: SiteContent = {
 		},
 		alpha: {
 			title: 'Alfa',
-			lead: 'Escribe tu código y luego mándale un mensaje a Sigstack en Signal.',
+			lead: 'Escribe tu código, agrega Sigstack a un grupo de Signal y actívalo con un solo comando.',
 			eyebrow: 'Alfa',
 			codeLabel: 'Código alfa',
 			codePlaceholder: 'Escribe tu código',
@@ -398,15 +398,16 @@ export const es: SiteContent = {
 			errorEmpty: 'Escribe un código alfa para continuar.',
 			errorTooLong:
 				'Ese código es demasiado largo. Revisa el código que te dieron e inténtalo de nuevo.',
-			linkHeading: 'Vincula en Signal',
-			linkBody: 'Copia el comando, abre Sigstack, pégalo y envíalo en un mensaje directo.',
+			linkHeading: 'Activa Sigstack en tu grupo',
+			linkBody:
+				'Abre Sigstack en Signal, toca su nombre y luego Añadir a un grupo. En ese grupo, pega y envía este comando.',
 			copyLabel: 'Copiar comando',
 			copyDoneLabel: 'Copiado',
-			messageCta: 'Escribir a Sigstack',
+			messageCta: 'Abrir Sigstack en Signal',
 			signalLinkMissing:
-				'El enlace de Signal todavía no está configurado. Pregúntale a quien organiza tu grupo cómo escribirle a Sigstack por mensaje directo.',
+				'En Signal, busca Sigstack por su nombre de usuario y agrégalo a un grupo. Luego pega y envía este comando en ese grupo.',
 			enableNext:
-				'Después de vincular, crea o abre un grupo de Signal, invita a Sigstack y luego manda !enable-sigstack para que todas las personas de ese chat puedan usar Sigstack.'
+				'Después, todas las personas de ese grupo pueden usar Sigstack. Para activarlo en otro grupo, agrega Sigstack allí y envía el mismo comando.'
 		}
 	},
 	ui: {

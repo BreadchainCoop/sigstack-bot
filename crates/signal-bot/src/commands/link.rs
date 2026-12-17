@@ -21,6 +21,9 @@ const ALREADY_ACTIVE_MSG: &str = "You already have an active entitlement linked 
 const STRIPE_WAIT_CHECKOUT: &str = "Checkout is not finished yet. Complete payment on the Stripe page, wait a few seconds, then try !link again.";
 const UNKNOWN_CODE_MSG: &str =
     "Unknown or already-used code. Check the code from your checkout or alpha email and try again.";
+const NO_IDENTITY_MSG: &str = "Could not determine your Signal identity. Try again from Signal.";
+const NO_ENTITLEMENT_MSG: &str =
+    "No plan found. Run !enable-sigstack <code> in this group with your alpha or checkout code.";
 const ENABLE_SUCCESS: &str =
     "Sigstack is on in this group. Anyone here can use !help and the product commands.";
 
@@ -48,7 +51,7 @@ impl LinkHandler {
 
     fn enable_usage(&self) -> String {
         format!(
-            "Run !enable-sigstack in a Signal group after inviting this bot (username: {}).",
+            "Invite this bot to a Signal group (username: {}), then run !enable-sigstack <code> there.",
             self.bot_username
         )
     }
@@ -103,45 +106,27 @@ impl LinkHandler {
         self.entitlements.has_active_individual(owner, Utc::now())
     }
 
-    async fn handle_link(&self, message: &BotMessage) -> AppResult<String> {
-        if let Err(e) = self.entitlements.reload_if_stale().await {
-            tracing::warn!("entitlements reload before !link failed: {e}");
-        }
-        let Some(code) = Self::parse_link_code(&message.text) else {
-            return Ok(LINK_USAGE.into());
-        };
-        if code.is_empty() {
-            return Ok(format!("Code cannot be empty.\n{LINK_USAGE}"));
-        }
-
-        let owner = Self::owner_key(message);
-        if owner.is_empty() {
-            return Ok("Could not determine your Signal identity. Try again from Signal.".into());
-        }
-
+    /// Bind `code` to `owner`. Shared by `!link <code>` and `!enable-sigstack <code>`.
+    /// `Err` carries the reply to send when the code cannot be linked.
+    fn link_code(&self, owner: &str, code: &str) -> Result<LinkOutcome, String> {
         if is_reusable_alpha_code(code) {
-            return match self.entitlements.redeem_reusable_alpha(owner) {
-                Ok(bound) => Ok(self.linked_reply(bound.plan_sku, bound.source, message.is_group)),
-                Err(RedeemReuseError::AlreadyActive) => Ok(ALREADY_ACTIVE_MSG.into()),
-                Err(RedeemReuseError::EmptyOwner) => {
-                    Ok("Could not determine your Signal identity. Try again from Signal.".into())
-                }
+            return match self.entitlements.redeem_reusable_alpha(owner.to_string()) {
+                Ok(bound) => Ok(LinkOutcome::Bound(bound.plan_sku, bound.source)),
+                Err(RedeemReuseError::AlreadyActive) => Ok(LinkOutcome::AlreadyActive),
+                Err(RedeemReuseError::EmptyOwner) => Err(NO_IDENTITY_MSG.into()),
             };
         }
 
-        let pending = match self.entitlements.get_pending(code) {
-            Some(p) => p,
-            None => {
-                if self.owner_has_active_entitlement(&owner) {
-                    return Ok(ALREADY_ACTIVE_MSG.into());
-                }
-                return Ok(UNKNOWN_CODE_MSG.into());
+        let Some(pending) = self.entitlements.get_pending(code) else {
+            if self.owner_has_active_entitlement(owner) {
+                return Ok(LinkOutcome::AlreadyActive);
             }
+            return Err(UNKNOWN_CODE_MSG.into());
         };
 
         if !pending.is_granting_at(Utc::now()) {
             let _ = self.entitlements.expire_due(Utc::now());
-            return Ok(match pending.source {
+            return Err(match pending.source {
                 EntitlementSource::Stripe => {
                     "That checkout code has expired. Start checkout again from the Plans page."
                         .into()
@@ -160,15 +145,40 @@ impl LinkHandler {
                 .unwrap_or("")
                 .is_empty()
         {
-            return Ok(STRIPE_WAIT_CHECKOUT.into());
+            return Err(STRIPE_WAIT_CHECKOUT.into());
         }
 
-        match self.entitlements.bind_link_token(code, owner.clone()) {
-            Ok(bound) => Ok(self.linked_reply(bound.plan_sku, bound.source, message.is_group)),
-            Err(e) => Ok(format!("Could not link that code: {e}")),
+        match self.entitlements.bind_link_token(code, owner.to_string()) {
+            Ok(bound) => Ok(LinkOutcome::Bound(bound.plan_sku, bound.source)),
+            Err(e) => Err(format!("Could not link that code: {e}")),
         }
     }
 
+    async fn handle_link(&self, message: &BotMessage) -> AppResult<String> {
+        if let Err(e) = self.entitlements.reload_if_stale().await {
+            tracing::warn!("entitlements reload before !link failed: {e}");
+        }
+        let Some(code) = Self::parse_link_code(&message.text) else {
+            return Ok(LINK_USAGE.into());
+        };
+        if code.is_empty() {
+            return Ok(format!("Code cannot be empty.\n{LINK_USAGE}"));
+        }
+
+        let owner = Self::owner_key(message);
+        if owner.is_empty() {
+            return Ok(NO_IDENTITY_MSG.into());
+        }
+
+        Ok(match self.link_code(&owner, code) {
+            Ok(LinkOutcome::Bound(sku, source)) => self.linked_reply(sku, source, message.is_group),
+            Ok(LinkOutcome::AlreadyActive) => ALREADY_ACTIVE_MSG.into(),
+            Err(reply) => reply,
+        })
+    }
+
+    /// `!enable-sigstack` or `!enable-sigstack <code>` in a group. With a code, links it
+    /// first, so a new user needs no DM.
     async fn handle_enable_sigstack(&self, message: &BotMessage) -> AppResult<String> {
         if let Err(e) = self.entitlements.reload_if_stale().await {
             tracing::warn!("entitlements reload before !enable-sigstack failed: {e}");
@@ -178,24 +188,50 @@ impl LinkHandler {
         };
         let owner = Self::owner_key(message);
         if owner.is_empty() {
-            return Ok("Could not determine your Signal identity.".into());
+            return Ok(NO_IDENTITY_MSG.into());
+        }
+
+        let code = strip_word_prefix(&message.text, "!enable-sigstack")
+            .map(str::trim)
+            .filter(|c| !c.is_empty());
+        let mut linked_plan = None;
+        if let Some(code) = code {
+            match self.link_code(&owner, code) {
+                Ok(LinkOutcome::Bound(sku, source)) => linked_plan = Some((sku, source)),
+                Ok(LinkOutcome::AlreadyActive) => {}
+                Err(reply) => return Ok(reply),
+            }
         }
 
         if !self.entitlements.has_active_individual(&owner, Utc::now()) {
-            return Ok(
-                "No entitlement found. Link a plan with !link <code> first (checkout code or alpha)."
-                    .into(),
-            );
+            return Ok(NO_ENTITLEMENT_MSG.into());
         }
 
-        match self
+        let outcome = match self
             .entitlements
             .enable_sigstack(&owner, group_id.to_string())
         {
-            Ok(_) => Ok(ENABLE_SUCCESS.into()),
-            Err(e) => Ok(format!("Could not enable Sigstack in this group: {e}")),
-        }
+            Ok(_) => ENABLE_SUCCESS.to_string(),
+            Err(e) => format!("Could not enable Sigstack in this group: {e}"),
+        };
+
+        // The code is spent once linked, so say so even when enabling failed; otherwise a
+        // retry reports "already-used code" and the user thinks the code was bad.
+        Ok(match linked_plan {
+            Some((sku, source)) => format!(
+                "Linked. Plan: {} ({}).\n\n{outcome}",
+                Self::plan_label(sku),
+                Self::source_label(source)
+            ),
+            None => outcome,
+        })
     }
+}
+
+/// Result of binding a code to a Signal owner.
+enum LinkOutcome {
+    Bound(PlanSku, EntitlementSource),
+    AlreadyActive,
 }
 
 #[async_trait]
@@ -460,12 +496,164 @@ mod tests {
     #[tokio::test]
     async fn enable_sigstack_requires_link() {
         let store = EntitlementsStore::new_in_memory();
-        let handler = handler(store);
+        let handler = handler(store.clone());
         let reply = handler
             .execute(&group_msg("!enable-sigstack", "uuid-bob", "group.main"))
             .await
             .unwrap();
-        assert!(reply.contains("!link"), "{reply}");
+        assert!(reply.contains("!enable-sigstack <code>"), "{reply}");
+        assert!(store.get_group("group.main").is_empty());
+    }
+
+    #[tokio::test]
+    async fn enable_with_alpha_code_links_and_enables_without_dm() {
+        let store = EntitlementsStore::new_in_memory();
+        let codes = store.mint_alpha_codes(1, 90).unwrap();
+        let handler = handler(store.clone());
+
+        let reply = handler
+            .execute(&group_msg(
+                &format!("!enable-sigstack {}", codes[0]),
+                "uuid-ada",
+                "group.main",
+            ))
+            .await
+            .unwrap();
+        assert!(reply.contains("Linked"), "{reply}");
+        assert!(reply.contains("Alpha all-access"), "{reply}");
+        assert!(reply.contains("Sigstack is on"), "{reply}");
+        assert!(!reply.contains("prefer DMing"), "{reply}");
+        assert_eq!(store.get_individual("uuid-ada").len(), 1);
+        assert_eq!(store.get_group("group.main").len(), 1);
+        assert!(store.get_pending(&codes[0]).is_none());
+    }
+
+    #[tokio::test]
+    async fn enable_with_reusable_code_then_again_in_second_group() {
+        let store = EntitlementsStore::new_in_memory();
+        let handler = handler(store.clone());
+        let cmd = format!("!enable-sigstack {REUSABLE_ALPHA_CODE}");
+
+        let first = handler
+            .execute(&group_msg(&cmd, "uuid-ada", "group.a"))
+            .await
+            .unwrap();
+        assert!(first.contains("Linked"), "{first}");
+
+        // Already linked: the code is accepted again and just enables the group.
+        let second = handler
+            .execute(&group_msg(&cmd, "uuid-ada", "group.b"))
+            .await
+            .unwrap();
+        assert_eq!(second, ENABLE_SUCCESS);
+        assert_eq!(store.get_group("group.a").len(), 1);
+        assert_eq!(store.get_group("group.b").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn enable_with_unknown_code_does_not_enable() {
+        let store = EntitlementsStore::new_in_memory();
+        let handler = handler(store.clone());
+        let reply = handler
+            .execute(&group_msg(
+                "!enable-sigstack not-a-real-code",
+                "uuid-bob",
+                "group.main",
+            ))
+            .await
+            .unwrap();
+        assert_eq!(reply, UNKNOWN_CODE_MSG);
+        assert!(store.get_group("group.main").is_empty());
+    }
+
+    #[tokio::test]
+    async fn enable_with_unfinished_stripe_code_waits() {
+        let store = EntitlementsStore::new_in_memory();
+        store
+            .create_pending(
+                "tok-unpaid".into(),
+                PlanSku::AllAccess3,
+                EntitlementSource::Stripe,
+                Some(Utc::now() + Duration::hours(48)),
+                Some("cus_a".into()),
+                None,
+            )
+            .unwrap();
+        let handler = handler(store.clone());
+        let reply = handler
+            .execute(&group_msg(
+                "!enable-sigstack tok-unpaid",
+                "uuid-ada",
+                "group.main",
+            ))
+            .await
+            .unwrap();
+        assert_eq!(reply, STRIPE_WAIT_CHECKOUT);
+        assert!(store.get_group("group.main").is_empty());
+    }
+
+    #[tokio::test]
+    async fn enable_with_code_reports_link_when_enable_fails() {
+        let store = EntitlementsStore::new_in_memory();
+        store
+            .create_pending(
+                "tok-three".into(),
+                PlanSku::AllAccess3,
+                EntitlementSource::Stripe,
+                Some(Utc::now() + Duration::hours(48)),
+                Some("cus_a".into()),
+                Some("sub_a".into()),
+            )
+            .unwrap();
+        store
+            .bind_link_token("tok-three", "uuid-ada".into())
+            .unwrap();
+        for g in ["g1", "g2", "g3"] {
+            store.enable_sigstack("uuid-ada", g.into()).unwrap();
+        }
+        let handler = handler(store.clone());
+
+        // The alpha code links, but enabling still hits the full 3-group plan.
+        let reply = handler
+            .execute(&group_msg(
+                &format!("!enable-sigstack {REUSABLE_ALPHA_CODE}"),
+                "uuid-ada",
+                "g4",
+            ))
+            .await
+            .unwrap();
+        assert!(
+            reply.starts_with("Linked. Plan: Alpha all-access"),
+            "{reply}"
+        );
+        assert!(reply.contains("Could not enable Sigstack"), "{reply}");
+        assert!(store.get_group("g4").is_empty());
+    }
+
+    #[tokio::test]
+    async fn enable_with_paid_code_links_and_enables() {
+        let store = EntitlementsStore::new_in_memory();
+        store
+            .create_pending(
+                "tok-paid".into(),
+                PlanSku::AllAccess3,
+                EntitlementSource::Stripe,
+                Some(Utc::now() + Duration::hours(48)),
+                Some("cus_a".into()),
+                Some("sub_a".into()),
+            )
+            .unwrap();
+        let handler = handler(store.clone());
+        let reply = handler
+            .execute(&group_msg(
+                "!enable-sigstack tok-paid",
+                "uuid-ada",
+                "group.main",
+            ))
+            .await
+            .unwrap();
+        assert!(reply.contains("All-access · 3 groups (Stripe)"), "{reply}");
+        assert_eq!(store.get_group("group.main").len(), 1);
     }
 
     #[tokio::test]

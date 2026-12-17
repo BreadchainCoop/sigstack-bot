@@ -248,7 +248,7 @@ export const ja: SiteContent = {
 			alphaBand: {
 				eyebrow: 'アルファ版',
 				title: 'アルファ版のコードで Sigstack を無料で試す',
-				lead: '90日間、すべての機能を使えます。決済は不要です。コードを引き換えたら Signal で DM を開いて `!link` を送り、各グループで `!enable-sigstack` を送ります。',
+				lead: '90日間、すべての機能を使えます。決済は不要です。コードを引き換えたら Sigstack を Signal グループに追加し、そこで `!enable-sigstack <コード>` を送ります。',
 				ctaLabel: 'アルファ版のコードを引き換える'
 			},
 			paid: {
@@ -377,22 +377,23 @@ export const ja: SiteContent = {
 		},
 		alpha: {
 			title: 'アルファ版',
-			lead: 'コードを入力してから、Signal で Sigstack にメッセージを送ってください。',
+			lead: 'コードを入力し、Sigstack を Signal グループに追加して、コマンド 1 つで有効にしてください。',
 			eyebrow: 'アルファ版',
 			codeLabel: 'アルファ版のコード',
 			codePlaceholder: 'コードを入力',
 			submitLabel: '続ける',
 			errorEmpty: '続けるには、アルファ版のコードを入力してください。',
 			errorTooLong: 'コードが長すぎます。受け取ったコードを確認して、もう一度お試しください。',
-			linkHeading: 'Signal でリンクする',
-			linkBody: 'コマンドをコピーし、Sigstack を開いて、DM に貼り付けて送信してください。',
+			linkHeading: 'グループで Sigstack を有効にする',
+			linkBody:
+				'Signal で Sigstack を開き、名前をタップして「グループに追加」を選びます。そのグループで、このコマンドを貼り付けて送信してください。',
 			copyLabel: 'コマンドをコピー',
 			copyDoneLabel: 'コピーしました',
-			messageCta: 'Sigstack にメッセージを送る',
+			messageCta: 'Signal で Sigstack を開く',
 			signalLinkMissing:
-				'Signal のリンクはまだ設定されていません。Sigstack に DM を送る方法は、オーガナイザーに確認してください。',
+				'Signal でユーザー名から Sigstack を探し、グループに追加してください。そのあと、そのグループでこのコマンドを貼り付けて送信してください。',
 			enableNext:
-				'リンクしたら、Signal グループを作成するか開いて Sigstack を招待し、!enable-sigstack を実行してください。そのチャットの全員が Sigstack を使えるようになります。'
+				'これで、そのグループの全員が Sigstack を使えます。別のグループで有効にするには、そこに Sigstack を追加して同じコマンドを送信してください。'
 		}
 	},
 	ui: {

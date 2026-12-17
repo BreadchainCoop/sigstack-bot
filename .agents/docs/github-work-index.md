@@ -35,7 +35,7 @@ When adding work, update **this file**—do not sprinkle `#N` into other paths.
 |---|--------|--------|
 | [111](https://github.com/BreadchainCoop/sigstack-bot/issues/111) | fix: enable a group against a plan with free slots, not the first plan | `enable_sigstack` picks the first claimable record even when full |
 | [112](https://github.com/BreadchainCoop/sigstack-bot/issues/112) | fix: reserve an unpaid checkout code for the first sender | Pending Stripe code posted in a group can be claimed by another member |
-| [113](https://github.com/BreadchainCoop/sigstack-bot/issues/113) | fix: say when a code is ignored because a plan is already active | `!enable-sigstack <typo>` succeeds silently for active owners |
+| [113](https://github.com/BreadchainCoop/sigstack-bot/issues/113) | fix: say when a code is ignored or expired because a plan is already active | `!enable-sigstack <typo>` succeeds silently; an expired code blocks the enable, for active owners |
 | [52](https://github.com/BreadchainCoop/sigstack-bot/issues/52) | decision: stripe checkout and webhook hosting architecture | **Accepted Option A** — [`docs/plans/2026-09-22-stripe-cvm-commerce-sidecar.md`](../../docs/plans/2026-09-22-stripe-cvm-commerce-sidecar.md) |
 | [54](https://github.com/BreadchainCoop/sigstack-bot/issues/54) | ops: stripe products and prices for cipherslate plans | Closed; SKUs + seed script. Remaining run → #79 |
 | [77](https://github.com/BreadchainCoop/sigstack-bot/issues/77) | ops: subscriber backup and wipe recovery for paid entitlements | Rebuild from Stripe and/or cancel+notify if `entitlements.enc` wiped |

@@ -364,6 +364,7 @@ export const fr: SiteContent = {
 			messageCta: 'Écrire à Sigstack',
 			signalLinkMissing:
 				'Le lien Signal n’est pas encore configuré. Demandez à la personne qui organise votre groupe comment écrire à Sigstack en privé.',
+			signalSearchUsername: 'Pour ouvrir Sigstack dans Signal, recherchez {username}.',
 			missingCode:
 				'Nous n’avons pas trouvé de code d’association dans l’adresse de cette page. Cherchez `!link <code>` dans l’e-mail de reçu Stripe, puis envoyez cette commande en message privé à Sigstack.',
 			portalCta: 'Gérer la facturation',
@@ -394,6 +395,7 @@ export const fr: SiteContent = {
 			messageCta: 'Ouvrir Sigstack dans Signal',
 			signalLinkMissing:
 				'Dans Signal, trouvez Sigstack grâce à son nom d’utilisateur et ajoutez-le à un groupe. Collez et envoyez ensuite cette commande dans ce groupe.',
+			signalSearchUsername: 'Pour ouvrir Sigstack dans Signal, recherchez {username}.',
 			enableNext:
 				'Tous les membres de ce groupe peuvent ensuite utiliser Sigstack. Pour l’activer dans un autre groupe, ajoutez-y Sigstack et envoyez la même commande.'
 		}

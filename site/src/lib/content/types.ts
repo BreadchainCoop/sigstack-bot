@@ -104,6 +104,8 @@ export type SiteContent = {
 			copyDoneLabel: string;
 			messageCta: string;
 			signalLinkMissing: string;
+			/** Shown instead of the Message button when only the username is configured; `{username}` is replaced. */
+			signalSearchUsername: string;
 			missingCode: string;
 			portalCta: string;
 			portalComingSoon: string;
@@ -131,6 +133,8 @@ export type SiteContent = {
 			copyDoneLabel: string;
 			messageCta: string;
 			signalLinkMissing: string;
+			/** Shown instead of the Message button when only the username is configured; `{username}` is replaced. */
+			signalSearchUsername: string;
 			enableNext: string;
 		};
 	};

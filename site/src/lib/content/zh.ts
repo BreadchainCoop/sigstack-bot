@@ -344,6 +344,7 @@ export const zh: SiteContent = {
 			copyDoneLabel: '已复制',
 			messageCta: '给 Sigstack 发消息',
 			signalLinkMissing: 'Signal 链接尚未配置，请向你的组织者询问如何私聊 Sigstack。',
+			signalSearchUsername: '要在 Signal 中打开 Sigstack，请搜索 {username}。',
 			missingCode:
 				'在此页面的网址中找不到关联码。请在 Stripe 收据邮件中查找 `!link <code>`，然后在与 Sigstack 的私聊中发送该命令。',
 			portalCta: '管理账单',
@@ -374,6 +375,7 @@ export const zh: SiteContent = {
 			messageCta: '在 Signal 中打开 Sigstack',
 			signalLinkMissing:
 				'在 Signal 中通过用户名找到 Sigstack 并把它加入群组，然后在该群组中粘贴并发送这条命令。',
+			signalSearchUsername: '要在 Signal 中打开 Sigstack，请搜索 {username}。',
 			enableNext:
 				'之后群里的每个人都能使用 Sigstack。要在其他群组开启，把 Sigstack 加入那个群组并发送同一条命令。'
 		}

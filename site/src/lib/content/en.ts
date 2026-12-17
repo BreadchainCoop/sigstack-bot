@@ -351,6 +351,7 @@ export const en: SiteContent = {
 			copyDoneLabel: 'Copied',
 			messageCta: 'Message Sigstack',
 			signalLinkMissing: 'Signal link not configured yet—ask your organizer how to DM Sigstack.',
+			signalSearchUsername: 'To open Sigstack in Signal, search for {username}.',
 			missingCode:
 				'We could not find a link code in this page URL. Check your Stripe receipt email for `!link <code>`, then send that command in a DM with Sigstack.',
 			portalCta: 'Manage billing',
@@ -381,6 +382,7 @@ export const en: SiteContent = {
 			messageCta: 'Open Sigstack in Signal',
 			signalLinkMissing:
 				'In Signal, find Sigstack by its username and add it to a group. Then paste and send this command in that group.',
+			signalSearchUsername: 'To open Sigstack in Signal, search for {username}.',
 			enableNext:
 				'Everyone in that group can then use Sigstack. To turn it on in another group, add Sigstack there and send the same command.'
 		}

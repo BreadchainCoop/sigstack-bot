@@ -110,9 +110,11 @@ The marketing site is static GitHub Pages. It does **not** discover the bot user
    phala logs --cvm-id 02d70145-fac1-4831-8fe8-1abd9450e7ef
    ```
 2. Find `Signal username ready` with `username=` (e.g. `sigstack.57`) and `username_token=…`, **or** take the second line of the `!bot-username` reply (token only — not a URL).
-3. Set the repo GitHub Actions **variable** `PUBLIC_SIGNAL_USERNAME_TOKEN` to that token (never the E.164; the assembled link is public by design). Remove any leftover `PUBLIC_SIGNAL_USERNAME_LINK` var.
-4. Redeploy Pages (`workflow_dispatch` on **Pages**, or any `site/**` push). The workflow already passes `vars.PUBLIC_SIGNAL_USERNAME_TOKEN` into the site build.
-5. Verify: [sigstack `_app/env.js`](https://breadchaincoop.github.io/sigstack-bot/sigstack/_app/env.js) shows a non-empty `PUBLIC_SIGNAL_USERNAME_TOKEN`.
+3. Set the repo GitHub Actions **variable** `PUBLIC_SIGNAL_USERNAME` to the username (e.g. `sigstack.99`). It is required: the Pages and Vercel builds fail without it. Then set `PUBLIC_SIGNAL_USERNAME_TOKEN` to that token (never the E.164; the assembled link is public by design). Remove any leftover `PUBLIC_SIGNAL_USERNAME_LINK` var.
+4. Redeploy Pages (`workflow_dispatch` on **Pages**, or any `site/**` push). The workflow passes both variables into the site build. On Vercel, set the same two as project environment variables.
+5. Verify: [sigstack `_app/env.js`](https://breadchaincoop.github.io/sigstack-bot/sigstack/_app/env.js) shows the username and, once set, a non-empty `PUBLIC_SIGNAL_USERNAME_TOKEN`. Without the token, alpha and checkout success tell people to search for the username instead of showing the Message button.
+
+For a phone-numberless account linked as a secondary device, only the primary phone can manage the username. If `!bot-username` returns no token, the account holder copies the share link from Signal → Settings → profile → Username → QR code & link; the token is the part after `#eu/`.
 
 **When to re-do:** required after Signal **re-register** or a forced username re-claim (discriminator / share token can change). Not required on routine in-place CVM image upgrades that keep `signal-config-translation` (session + username usually persist); confirm via logs if unsure.
 

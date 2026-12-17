@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { copyCommand } from '$lib/checkoutLanding';
 	import Button from '$lib/components/Button.svelte';
+	import { splitUsernameCopy } from '$lib/signalUsernameLink';
 
 	let {
 		command,
@@ -10,6 +11,8 @@
 		copyDoneLabel,
 		messageCta,
 		signalLinkMissing,
+		signalSearchUsername,
+		signalUsername,
 		signalUsernameLink,
 		nextStep
 	}: {
@@ -21,10 +24,15 @@
 		copyDoneLabel: string;
 		messageCta: string;
 		signalLinkMissing: string;
+		/** Fallback copy with a `{username}` placeholder, used when there is no share link. */
+		signalSearchUsername: string;
+		/** The bot's username (e.g. `sigstack.99`); empty when not configured. */
+		signalUsername: string;
 		signalUsernameLink: string;
 		nextStep?: string;
 	} = $props();
 
+	const searchCopy = $derived(splitUsernameCopy(signalSearchUsername));
 	let copied = $state(false);
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -69,6 +77,10 @@
 	<div class="cta-row link-actions">
 		{#if signalUsernameLink}
 			<Button href={signalUsernameLink} external>{messageCta}</Button>
+		{:else if signalUsername}
+			<p class="search-username" role="status">
+				{searchCopy[0]}<strong class="username">{signalUsername}</strong>{searchCopy[1]}
+			</p>
 		{:else}
 			<p class="missing-link muted" role="status">{signalLinkMissing}</p>
 		{/if}

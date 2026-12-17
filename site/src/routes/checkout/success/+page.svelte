@@ -4,7 +4,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
 	import { linkCommand, planLabelFromSku, readLinkCode } from '$lib/checkoutLanding';
-	import { resolveSignalUsernameLink } from '$lib/signalUsernameLink';
+	import { resolveSignalUsername, resolveSignalUsernameLink } from '$lib/signalUsernameLink';
 	import Button from '$lib/components/Button.svelte';
 	import LinkInSignal from '$lib/components/LinkInSignal.svelte';
 	import { env } from '$env/dynamic/public';
@@ -24,6 +24,7 @@
 	);
 	const portalUrl = $derived(env.PUBLIC_STRIPE_PORTAL_URL?.trim() || '');
 	const signalUsernameLink = $derived(resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN));
+	const signalUsername = $derived(resolveSignalUsername(env.PUBLIC_SIGNAL_USERNAME));
 </script>
 
 <svelte:head>
@@ -46,6 +47,8 @@
 			copyDoneLabel={copy.copyDoneLabel}
 			messageCta={copy.messageCta}
 			signalLinkMissing={copy.signalLinkMissing}
+			signalSearchUsername={copy.signalSearchUsername}
+			{signalUsername}
 			{signalUsernameLink}
 		/>
 	{:else}

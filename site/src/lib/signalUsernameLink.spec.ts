@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	E2E_SIGNAL_USERNAME_LINK,
 	E2E_SIGNAL_USERNAME_TOKEN,
+	E2E_SIGNAL_USERNAME,
+	resolveSignalUsername,
 	resolveSignalUsernameLink,
+	splitUsernameCopy,
 	SIGNAL_USERNAME_LINK_PREFIX
 } from './signalUsernameLink';
 
@@ -32,5 +35,36 @@ describe('resolveSignalUsernameLink', () => {
 			`${SIGNAL_USERNAME_LINK_PREFIX}${E2E_SIGNAL_USERNAME_TOKEN}`
 		);
 		expect(resolveSignalUsernameLink(E2E_SIGNAL_USERNAME_TOKEN)).toBe(E2E_SIGNAL_USERNAME_LINK);
+	});
+});
+
+describe('resolveSignalUsername', () => {
+	it('accepts a Signal username, trimmed, without a leading @', () => {
+		expect(resolveSignalUsername('sigstack.99')).toBe('sigstack.99');
+		expect(resolveSignalUsername('  @sigstack.99 ')).toBe('sigstack.99');
+		expect(resolveSignalUsername(E2E_SIGNAL_USERNAME)).toBe(E2E_SIGNAL_USERNAME);
+	});
+
+	it('returns empty when missing or not a username', () => {
+		expect(resolveSignalUsername(undefined)).toBe('');
+		expect(resolveSignalUsername(null)).toBe('');
+		expect(resolveSignalUsername('   ')).toBe('');
+		expect(resolveSignalUsername('sigstack')).toBe('');
+		expect(resolveSignalUsername('sigstack.9')).toBe('');
+		expect(resolveSignalUsername('+15551234567')).toBe('');
+		expect(resolveSignalUsername('https://signal.me/#eu/abc')).toBe('');
+	});
+});
+
+describe('splitUsernameCopy', () => {
+	it('splits around the placeholder', () => {
+		expect(splitUsernameCopy('Search for {username}, then add it.')).toEqual([
+			'Search for ',
+			', then add it.'
+		]);
+	});
+
+	it('appends the username when the placeholder is missing', () => {
+		expect(splitUsernameCopy('Search for')).toEqual(['Search for ', '']);
 	});
 });

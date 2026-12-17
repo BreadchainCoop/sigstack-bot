@@ -362,6 +362,7 @@ export const ja: SiteContent = {
 			messageCta: 'Sigstack にメッセージを送る',
 			signalLinkMissing:
 				'Signal のリンクはまだ設定されていません。Sigstack に DM を送る方法は、オーガナイザーに確認してください。',
+			signalSearchUsername: 'Signal で Sigstack を開くには、{username} を検索してください。',
 			missingCode:
 				'このページの URL にリンクコードが見つかりませんでした。Stripe から届いた領収書のメールで `!link <code>` を確認し、そのコマンドを Sigstack との DM で送ってください。',
 			portalCta: '支払いを管理',
@@ -392,6 +393,7 @@ export const ja: SiteContent = {
 			messageCta: 'Signal で Sigstack を開く',
 			signalLinkMissing:
 				'Signal でユーザー名から Sigstack を探し、グループに追加してください。そのあと、そのグループでこのコマンドを貼り付けて送信してください。',
+			signalSearchUsername: 'Signal で Sigstack を開くには、{username} を検索してください。',
 			enableNext:
 				'これで、そのグループの全員が Sigstack を使えます。別のグループで有効にするには、そこに Sigstack を追加して同じコマンドを送信してください。'
 		}

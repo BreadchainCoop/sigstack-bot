@@ -5,7 +5,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getContent } from '$lib/content';
 	import { LINK_CODE_MAX_LENGTH, enableCommand, readLinkCode } from '$lib/checkoutLanding';
-	import { resolveSignalUsernameLink } from '$lib/signalUsernameLink';
+	import { resolveSignalUsername, resolveSignalUsernameLink } from '$lib/signalUsernameLink';
 	import LinkInSignal from '$lib/components/LinkInSignal.svelte';
 
 	const { pages, meta } = $derived(getContent(getLocale()));
@@ -14,6 +14,7 @@
 	// Query params are client-only (static prerender cannot vary by searchParams).
 	const codeFromUrl = $derived(browser ? readLinkCode(page.url) : null);
 	const signalUsernameLink = $derived(resolveSignalUsernameLink(env.PUBLIC_SIGNAL_USERNAME_TOKEN));
+	const signalUsername = $derived(resolveSignalUsername(env.PUBLIC_SIGNAL_USERNAME));
 	let draft = $state('');
 	let revealedCode = $state<string | null>(null);
 	let error = $state<string | null>(null);
@@ -82,6 +83,8 @@
 			copyDoneLabel={copy.copyDoneLabel}
 			messageCta={copy.messageCta}
 			signalLinkMissing={copy.signalLinkMissing}
+			signalSearchUsername={copy.signalSearchUsername}
+			{signalUsername}
 			{signalUsernameLink}
 			nextStep={copy.enableNext}
 		/>

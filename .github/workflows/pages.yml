@@ -31,9 +31,14 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
+      - run: node scripts/check-public-env.mjs
+        env:
+          PUBLIC_SIGNAL_USERNAME: ${{ vars.PUBLIC_SIGNAL_USERNAME }}
+          PUBLIC_SIGNAL_USERNAME_TOKEN: ${{ vars.PUBLIC_SIGNAL_USERNAME_TOKEN }}
       - run: npm run build
         env:
           BASE_PATH: /sigstack-bot/sigstack
+          PUBLIC_SIGNAL_USERNAME: ${{ vars.PUBLIC_SIGNAL_USERNAME }}
           PUBLIC_SIGNAL_USERNAME_TOKEN: ${{ vars.PUBLIC_SIGNAL_USERNAME_TOKEN }}
           PUBLIC_STRIPE_PORTAL_URL: ${{ vars.PUBLIC_STRIPE_PORTAL_URL }}
           PUBLIC_COMMERCE_API_BASE_URL: ${{ vars.PUBLIC_COMMERCE_API_BASE_URL }}

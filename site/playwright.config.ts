@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { E2E_SIGNAL_USERNAME_TOKEN } from './src/lib/signalUsernameLink';
+import { E2E_SIGNAL_USERNAME, E2E_SIGNAL_USERNAME_TOKEN } from './src/lib/signalUsernameLink';
 
 const basePath = process.env.BASE_PATH ?? '/sigstack-bot/sigstack';
 const origin = 'http://127.0.0.1:4173';
@@ -12,6 +12,7 @@ export default defineConfig({
 		timeout: 180_000,
 		env: {
 			...process.env,
+			PUBLIC_SIGNAL_USERNAME: process.env.PUBLIC_SIGNAL_USERNAME || E2E_SIGNAL_USERNAME,
 			PUBLIC_SIGNAL_USERNAME_TOKEN:
 				process.env.PUBLIC_SIGNAL_USERNAME_TOKEN || E2E_SIGNAL_USERNAME_TOKEN
 		}

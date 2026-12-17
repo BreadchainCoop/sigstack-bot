@@ -1,5 +1,5 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
-	"buildCommand": "BASE_PATH= pnpm run build",
+	"buildCommand": "node scripts/check-public-env.mjs && BASE_PATH= pnpm run build",
 	"outputDirectory": "build"
 }

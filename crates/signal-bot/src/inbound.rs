@@ -29,18 +29,15 @@ pub const RECENT_MESSAGE_CAPACITY: usize = 2048;
 pub const QUEUE_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// How long the queue waits for one item before moving on (the item keeps running).
-pub const QUEUE_MAX_WAIT: Duration = Duration::from_secs(30);
+pub const QUEUE_MAX_WAIT: Duration = Duration::from_secs(15);
 
 /// Whether a message goes through the ordered queue.
 ///
-/// Voice notes, and commands that quote one (manual transcribe), wait on Whisper for
-/// up to minutes, which would hold back every later message in the group.
+/// Only plain group text needs its reply in order. Voice notes wait on Whisper for up
+/// to minutes, and `!` commands (including transcribe on a quoted voice note) must not
+/// sit behind a backlog: `!translate-all-off` has to work while NEAR is slow.
 pub fn needs_ordering(message: &BotMessage) -> bool {
-    !message.is_voice_note()
-        && !message
-            .quote
-            .as_ref()
-            .is_some_and(|q| q.audio_attachment.is_some())
+    !message.is_voice_note() && !message.text.trim_start().starts_with('!')
 }
 
 /// Ordering key: the group for group messages, otherwise the sender.
@@ -317,7 +314,7 @@ mod tests {
     }
 
     #[test]
-    fn voice_work_skips_the_queue() {
+    fn only_plain_text_is_queued() {
         use signal_client::{Attachment, QuotedMessage};
         let audio: Attachment = serde_json::from_value(serde_json::json!({
             "id": "a1",
@@ -333,24 +330,27 @@ mod tests {
         voice.attachments = vec![audio.clone()];
         assert!(!needs_ordering(&voice));
 
-        let mut transcribe = text.clone();
-        transcribe.text = "!transcribe".into();
-        transcribe.quote = Some(QuotedMessage {
+        let quoted_voice = Some(QuotedMessage {
             id: 1,
             author_number: None,
             text: None,
             audio_attachment: Some(audio),
         });
+        let mut transcribe = text.clone();
+        transcribe.text = "!transcribe".into();
+        transcribe.quote = quoted_voice.clone();
         assert!(!needs_ordering(&transcribe));
 
-        let mut quoted_text = text;
-        quoted_text.quote = Some(QuotedMessage {
-            id: 1,
-            author_number: None,
-            text: Some("hi".into()),
-            audio_attachment: None,
-        });
-        assert!(needs_ordering(&quoted_text));
+        // A plain reply to a voice note is ordinary text: keep it in order.
+        let mut reply_to_voice = text.clone();
+        reply_to_voice.text = "haha yes".into();
+        reply_to_voice.quote = quoted_voice;
+        assert!(needs_ordering(&reply_to_voice));
+
+        // Commands never wait behind a backlog.
+        let mut off = text;
+        off.text = " !translate-all-off".into();
+        assert!(!needs_ordering(&off));
     }
 
     #[tokio::test]

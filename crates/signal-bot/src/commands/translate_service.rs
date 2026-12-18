@@ -270,7 +270,8 @@ pub async fn near_ai_identify_language(
             ],
             Some(0.0),
             Some(16),
-            Some(1),
+            // No retry: the caller caps this check and falls back to local detection.
+            Some(0),
         )
         .await?;
     Ok(parse_language_code(&reply))

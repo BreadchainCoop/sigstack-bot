@@ -45,6 +45,10 @@ pub(crate) const ENABLE_THREADS: &[&str] = &[
     "!enable threads",
 ];
 
+/// Cap on the model language check; past it, local detection decides. It runs inside
+/// the per-group queue, so a slow check must not hold the group.
+const IDENTIFY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 const BARE_ALL_MSG: &str = "Please specify two languages. Example: !translate-all-on es en";
 const BARE_ME_MSG: &str = "Please specify two languages. Example: !translate-me-on es en";
 const GROUP_ONLY_MSG: &str = "In-chat auto-translate is only available in group chats";
@@ -91,6 +95,7 @@ pub struct TranslateAllHandler {
     signal: Arc<SignalClient>,
     bot_identity: Option<Arc<BotIdentity>>,
     transcript_prefix: String,
+    identify_timeout: std::time::Duration,
 }
 
 impl TranslateAllHandler {
@@ -114,6 +119,7 @@ impl TranslateAllHandler {
             signal,
             bot_identity: None,
             transcript_prefix: transcript_prefix.into(),
+            identify_timeout: IDENTIFY_TIMEOUT,
         }
     }
 
@@ -468,7 +474,19 @@ impl TranslateAllHandler {
         if !open_guess_outside_pair(mode, spoken) {
             return Some(local);
         }
-        match near_ai_identify_language(&self.near_ai, spoken).await {
+        let check = tokio::time::timeout(
+            self.identify_timeout,
+            near_ai_identify_language(&self.near_ai, spoken),
+        )
+        .await;
+        let Ok(check) = check else {
+            warn!(
+                "translate-all language check timed out after {:?}; using local detection",
+                self.identify_timeout
+            );
+            return Some(local);
+        };
+        match check {
             Ok(Some(code)) => {
                 let pair = pair_for_identified_language(mode, &code);
                 info!(
@@ -1323,6 +1341,15 @@ mod tests {
         id_reply: wiremock::ResponseTemplate,
         translations: u64,
     ) -> (wiremock::MockServer, wiremock::MockServer) {
+        short_message_case_with_timeout(text, id_reply, translations, IDENTIFY_TIMEOUT).await
+    }
+
+    async fn short_message_case_with_timeout(
+        text: &str,
+        id_reply: wiremock::ResponseTemplate,
+        translations: u64,
+        identify_timeout: std::time::Duration,
+    ) -> (wiremock::MockServer, wiremock::MockServer) {
         use wiremock::matchers::{body_string_contains, method, path};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -1357,7 +1384,7 @@ mod tests {
                 resolve_language("zh").unwrap(),
             ),
         );
-        let handler = TranslateAllHandler::new(
+        let mut handler = TranslateAllHandler::new(
             store,
             Arc::new(
                 NearAiClient::new("key", near.uri(), "m", std::time::Duration::from_secs(5))
@@ -1365,6 +1392,7 @@ mod tests {
             ),
             Arc::new(SignalClient::new(signal.uri()).unwrap()),
         );
+        handler.identify_timeout = identify_timeout;
         let msg = BotMessage {
             source: "+josh".into(),
             source_number: Some("+josh".into()),
@@ -1407,6 +1435,17 @@ mod tests {
     #[tokio::test]
     async fn unusable_model_check_reply_falls_back_to_local_detection() {
         short_message_case("lol yes", chat_reply("eng"), 1).await;
+    }
+
+    #[tokio::test]
+    async fn slow_model_check_falls_back_to_local_detection() {
+        short_message_case_with_timeout(
+            "That was in french",
+            chat_reply("fr").set_delay(std::time::Duration::from_millis(500)),
+            1,
+            std::time::Duration::from_millis(50),
+        )
+        .await;
     }
 
     #[tokio::test]

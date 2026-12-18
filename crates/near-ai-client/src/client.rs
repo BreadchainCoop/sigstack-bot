@@ -58,6 +58,42 @@ impl NearAiClient {
         temperature: Option<f32>,
         max_tokens: Option<u32>,
     ) -> Result<String, NearAiError> {
+        self.send_chat(messages, temperature, max_tokens, None)
+            .await
+    }
+
+    /// One chat call that asks the model to answer without reasoning first.
+    ///
+    /// For short answers (a language code): a reasoning model otherwise spends a small
+    /// `max_tokens` budget on thinking and returns no content. If the server rejects the
+    /// setting (HTTP 400 or 422, e.g. after a model switch), retries once without it.
+    #[instrument(skip(self, messages), fields(message_count = messages.len()))]
+    pub async fn chat_without_reasoning(
+        &self,
+        messages: Vec<Message>,
+        temperature: Option<f32>,
+        max_tokens: Option<u32>,
+    ) -> Result<String, NearAiError> {
+        match self
+            .send_chat(messages.clone(), temperature, max_tokens, Some("none"))
+            .await
+        {
+            Err(NearAiError::Api { status, message }) if status == 400 || status == 422 => {
+                warn!(status, %message, "Model rejected reasoning_effort; retrying without it");
+                self.send_chat(messages, temperature, max_tokens, None)
+                    .await
+            }
+            other => other,
+        }
+    }
+
+    async fn send_chat(
+        &self,
+        messages: Vec<Message>,
+        temperature: Option<f32>,
+        max_tokens: Option<u32>,
+        reasoning_effort: Option<&str>,
+    ) -> Result<String, NearAiError> {
         let request = ChatRequest {
             model: self.model.clone(),
             messages,
@@ -66,6 +102,7 @@ impl NearAiClient {
             stream: Some(false),
             tools: None,
             tool_choice: None,
+            reasoning_effort: reasoning_effort.map(str::to_string),
         };
 
         let response = self
@@ -149,6 +186,7 @@ impl NearAiClient {
             stream: Some(false),
             tools: tools.map(|t| t.to_vec()),
             tool_choice: tools.map(|_| "auto".to_string()),
+            reasoning_effort: None,
         };
 
         let url = format!("{}/chat/completions", self.base_url);
@@ -210,6 +248,7 @@ impl NearAiClient {
             stream: Some(true),
             tools: None,
             tool_choice: None,
+            reasoning_effort: None,
         };
 
         let response = self
@@ -363,6 +402,7 @@ impl NearAiClient {
             stream: Some(false),
             tools: None,
             tool_choice: None,
+            reasoning_effort: None,
         };
 
         match self

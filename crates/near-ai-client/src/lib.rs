@@ -426,4 +426,103 @@ mod tests {
         let client = create_test_client(&mock_server).await;
         assert!(!client.health_check().await);
     }
+
+    fn chat_body(content: &str) -> serde_json::Value {
+        serde_json::json!({
+            "id": "1",
+            "object": "chat.completion",
+            "created": 1,
+            "model": "test-model",
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": content},
+                "finish_reason": "stop"
+            }]
+        })
+    }
+
+    #[tokio::test]
+    async fn chat_without_reasoning_sends_reasoning_effort_none() {
+        use wiremock::matchers::body_partial_json;
+        let mock_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_partial_json(
+                serde_json::json!({"reasoning_effort": "none"}),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_json(chat_body("fr")))
+            .expect(1)
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        let reply = client
+            .chat_without_reasoning(vec![Message::user("Bonjour")], Some(0.0), Some(64))
+            .await
+            .unwrap();
+        assert_eq!(reply, "fr");
+    }
+
+    #[tokio::test]
+    async fn chat_without_reasoning_retries_without_the_setting_when_rejected() {
+        use wiremock::matchers::body_partial_json;
+        let mock_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_partial_json(
+                serde_json::json!({"reasoning_effort": "none"}),
+            ))
+            .respond_with(ResponseTemplate::new(400).set_body_string("unknown field"))
+            .with_priority(1)
+            .expect(1)
+            .mount(&mock_server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(chat_body("en")))
+            .expect(1)
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        let reply = client
+            .chat_without_reasoning(vec![Message::user("hi")], None, Some(64))
+            .await
+            .unwrap();
+        assert_eq!(reply, "en");
+    }
+
+    #[tokio::test]
+    async fn chat_without_reasoning_does_not_retry_other_errors() {
+        let mock_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(500).set_body_string("boom"))
+            .expect(1)
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        let err = client
+            .chat_without_reasoning(vec![Message::user("hi")], None, Some(64))
+            .await
+            .unwrap_err();
+        assert!(matches!(err, NearAiError::Api { status: 500, .. }));
+    }
+
+    #[test]
+    fn plain_chat_request_omits_reasoning_effort() {
+        let request = ChatRequest {
+            model: "m".into(),
+            messages: vec![Message::user("hi")],
+            temperature: None,
+            max_tokens: None,
+            stream: None,
+            tools: None,
+            tool_choice: None,
+            reasoning_effort: None,
+        };
+        let json = serde_json::to_string(&request).unwrap();
+        assert!(!json.contains("reasoning_effort"));
+    }
 }

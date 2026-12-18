@@ -64,7 +64,7 @@ Skip when language is undetected or not in the pair. Rate-limited per group (`TR
 
 Short messages are where local detection fails: "That was in french" (English) and "No sé si se pueden hacer" (Spanish) both read as a third language at the same low confidence. So a message is skipped locally only when open detection is **confident** it is outside the pair. When the text fits the pair only through the pair-restricted detector but open detection's best guess is another language, the bot asks NEAR AI for the language (one short extra call) and skips if the answer is outside the pair. If that check fails, it falls back to the local pair result. Skips are logged at `info`.
 
-Messages in one group are handled one at a time in arrival order, so replies keep the order of the messages (different groups run in parallel). A redelivered message (same sender and timestamp) is answered once.
+Text messages in one group are handled one at a time in arrival order, so replies keep the order of the messages (different groups run in parallel). Voice notes, and commands that quote one, skip that queue because they wait on Whisper. A queued message slower than 30 s keeps running while the next one starts, and a crash while handling one message does not affect the others. A redelivered message (same sender and timestamp) is answered once.
 
 Voice notes: after STT this bot quote-replies `📝 Transcript:` then fans out spoken text in-process (one number does not receive its own posts). With `!translate-all-on` (or personal auto for the speaker), intercept uses the **original speaker**. The `📝 Transcript:` label is stripped before detect/translate (same as manual quote `!translate`). Bot translation replies are not re-translated.
 

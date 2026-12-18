@@ -38,8 +38,8 @@ services:
     restart: unless-stopped
 
   signal-bot:
-    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main ce2759c.
-    image: ghcr.io/breadchaincoop/signal-bot-tee@sha256:9d03d400e63c45ab308ac8142e2f1ea793bc3c1767dfdd17e7a9222183b1c15f
+    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main 8361d7d.
+    image: ghcr.io/breadchaincoop/signal-bot-tee@sha256:1fcfd28c37234e4c31aee133450ed7c4101de06a8b80f1b4f1cdf3b67f736b83
     environment:
       - SIGNAL__SERVICE_URL=http://signal-api:8080
       - SIGNAL__PHONE_NUMBER=${SIGNAL_PHONE}
@@ -73,8 +73,8 @@ services:
     restart: unless-stopped
 
   signal-commerce:
-    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main ce2759c.
-    image: ghcr.io/breadchaincoop/signal-commerce@sha256:91c79a4bb09f0efb029fa380f9f1db99bf846ec787b9134abbbf6790bd997d9d
+    # Pinned in the compose (not env) so the attested compose hash fixes the code. Built by .github/workflows/images.yml from main 8361d7d.
+    image: ghcr.io/breadchaincoop/signal-commerce@sha256:5d9b2e69d145d6f92318d63c947d60b7e97abc74506a790a94b98bb0c2264c07
     environment:
       - SERVER__LISTEN_ADDR=0.0.0.0
       - SERVER__PORT=8082

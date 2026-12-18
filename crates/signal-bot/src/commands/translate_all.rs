@@ -1350,7 +1350,7 @@ mod tests {
         translations: u64,
         identify_timeout: std::time::Duration,
     ) -> (wiremock::MockServer, wiremock::MockServer) {
-        use wiremock::matchers::{body_string_contains, method, path};
+        use wiremock::matchers::{body_partial_json, body_string_contains, method, path};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
         let signal = MockServer::start().await;
@@ -1364,6 +1364,10 @@ mod tests {
         Mock::given(method("POST"))
             .and(path("/chat/completions"))
             .and(body_string_contains("Which language"))
+            // Reasoning models spend the answer budget thinking without this (Dec 2026).
+            .and(body_partial_json(
+                serde_json::json!({"reasoning_effort": "none"}),
+            ))
             .respond_with(id_reply)
             .expect(1..)
             .mount(&near)

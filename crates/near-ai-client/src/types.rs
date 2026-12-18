@@ -118,6 +118,9 @@ pub struct ChatRequest {
     pub tools: Option<Vec<ToolDefinition>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_choice: Option<String>,
+    /// OpenAI-style reasoning control (`"none"` asks a reasoning model to answer directly).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
 }
 
 /// Chat completion response.

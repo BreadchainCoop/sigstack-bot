@@ -253,7 +253,7 @@ pub async fn near_ai_identify_language(
          most commonly written in.\n\n{text}"
     );
     let reply = near_ai
-        .chat_with_retry(
+        .chat_without_reasoning(
             vec![
                 Message {
                     role: Role::System,
@@ -269,9 +269,9 @@ pub async fn near_ai_identify_language(
                 },
             ],
             Some(0.0),
-            Some(16),
-            // No retry: the caller caps this check and falls back to local detection.
-            Some(0),
+            // Room for a little thinking if a model ignores reasoning_effort; the
+            // caller's 5 s cap still bounds the wait.
+            Some(256),
         )
         .await?;
     Ok(parse_language_code(&reply))

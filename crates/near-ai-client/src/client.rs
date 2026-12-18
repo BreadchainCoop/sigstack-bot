@@ -5,6 +5,8 @@ use crate::types::*;
 use futures::StreamExt;
 use reqwest::{Client, StatusCode};
 use secrecy::{ExposeSecret, SecretString};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::sleep;
 use tokio_stream::Stream;
@@ -25,6 +27,9 @@ pub struct NearAiClient {
     base_url: String,
     api_key: SecretString,
     model: String,
+    /// Set once the server rejects `reasoning_effort`, so later calls skip it instead of
+    /// paying for a rejected call every time. Shared by clones; reset on restart.
+    reasoning_effort_rejected: Arc<AtomicBool>,
 }
 
 impl NearAiClient {
@@ -42,6 +47,7 @@ impl NearAiClient {
             base_url: base_url.into(),
             api_key: SecretString::new(api_key.into()),
             model: model.into(),
+            reasoning_effort_rejected: Arc::new(AtomicBool::new(false)),
         })
     }
 
@@ -66,7 +72,8 @@ impl NearAiClient {
     ///
     /// For short answers (a language code): a reasoning model otherwise spends a small
     /// `max_tokens` budget on thinking and returns no content. If the server rejects the
-    /// setting (HTTP 400 or 422, e.g. after a model switch), retries once without it.
+    /// setting (HTTP 400 or 422, e.g. after a model switch), retries once without it and
+    /// leaves it out of later calls.
     #[instrument(skip(self, messages), fields(message_count = messages.len()))]
     pub async fn chat_without_reasoning(
         &self,
@@ -74,12 +81,23 @@ impl NearAiClient {
         temperature: Option<f32>,
         max_tokens: Option<u32>,
     ) -> Result<String, NearAiError> {
+        if self.reasoning_effort_rejected.load(Ordering::Relaxed) {
+            return self
+                .send_chat(messages, temperature, max_tokens, None)
+                .await;
+        }
         match self
             .send_chat(messages.clone(), temperature, max_tokens, Some("none"))
             .await
         {
             Err(NearAiError::Api { status, message }) if status == 400 || status == 422 => {
-                warn!(status, %message, "Model rejected reasoning_effort; retrying without it");
+                warn!(
+                    status,
+                    %message,
+                    "Model rejected reasoning_effort; retrying without it and leaving it out from now on"
+                );
+                self.reasoning_effort_rejected
+                    .store(true, Ordering::Relaxed);
                 self.send_chat(messages, temperature, max_tokens, None)
                     .await
             }

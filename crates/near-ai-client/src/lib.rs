@@ -493,6 +493,39 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn chat_without_reasoning_remembers_a_rejection() {
+        use wiremock::matchers::body_partial_json;
+        let mock_server = MockServer::start().await;
+        // One rejected call in total, though there are three checks (one from a clone).
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_partial_json(
+                serde_json::json!({"reasoning_effort": "none"}),
+            ))
+            .respond_with(ResponseTemplate::new(422).set_body_string("unsupported value"))
+            .with_priority(1)
+            .expect(1)
+            .mount(&mock_server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(chat_body("en")))
+            .expect(3)
+            .mount(&mock_server)
+            .await;
+
+        let client = create_test_client(&mock_server).await;
+        let clone = client.clone();
+        for c in [&client, &client, &clone] {
+            let reply = c
+                .chat_without_reasoning(vec![Message::user("hi")], None, Some(64))
+                .await
+                .unwrap();
+            assert_eq!(reply, "en");
+        }
+    }
+
+    #[tokio::test]
     async fn chat_without_reasoning_does_not_retry_other_errors() {
         let mock_server = MockServer::start().await;
         Mock::given(method("POST"))

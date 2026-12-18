@@ -219,13 +219,27 @@ pub fn open_guess_outside_pair(mode: &GroupTranslateMode, text: &str) -> bool {
     }
 }
 
-/// Parse a model's language-id reply ("en", "EN.", "Language: fr") into a lowercase code.
+/// Read a model's language-id reply as an ISO 639-1 code, or `None` when unusable.
+///
+/// Accepts a bare answer of one or two words: a code (`en`), a tagged code (`zh-CN` →
+/// `zh`; tags always put the language first), a name (`French` → `fr`) or a labelled
+/// code (`Language: es`). Longer replies are prose, where words like "is" and "it"
+/// would read as language codes, so they count as unusable. Three-letter codes (`eng`)
+/// do not match the pair's two-letter codes, so they count as unusable too.
 fn parse_language_code(reply: &str) -> Option<String> {
-    reply
-        .split(|c: char| !c.is_ascii_alphabetic())
-        .rfind(|w| !w.is_empty())
-        .filter(|w| (2..=3).contains(&w.len()))
-        .map(str::to_ascii_lowercase)
+    let words: Vec<&str> = reply
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .collect();
+    if words.len() > 2 {
+        return None;
+    }
+    words.iter().find_map(|word| {
+        if let Some(lang) = crate::commands::translate_lang::resolve_language(word) {
+            return Some(lang.code.to_string());
+        }
+        (word.len() == 2 && word.is_ascii()).then(|| word.to_ascii_lowercase())
+    })
 }
 
 /// Ask NEAR AI which language `text` is in; returns an ISO 639-1 code.
@@ -533,8 +547,27 @@ mod tests {
         assert_eq!(parse_language_code("en").as_deref(), Some("en"));
         assert_eq!(parse_language_code(" FR.\n").as_deref(), Some("fr"));
         assert_eq!(parse_language_code("Language: es").as_deref(), Some("es"));
-        assert_eq!(parse_language_code("").as_deref(), None);
-        assert_eq!(parse_language_code("English").as_deref(), None);
+        // Region tags put the language first.
+        assert_eq!(parse_language_code("zh-CN").as_deref(), Some("zh"));
+        assert_eq!(parse_language_code("pt_BR").as_deref(), Some("pt"));
+        // Names, including native spellings.
+        assert_eq!(parse_language_code("French").as_deref(), Some("fr"));
+        assert_eq!(parse_language_code("Español").as_deref(), Some("es"));
+        assert_eq!(
+            parse_language_code("Mandarin Chinese").as_deref(),
+            Some("zh")
+        );
+        // Codes outside the catalog still read as codes (a third language).
+        assert_eq!(parse_language_code("uz").as_deref(), Some("uz"));
+    }
+
+    #[test]
+    fn parse_language_code_rejects_unusable_replies() {
+        assert_eq!(parse_language_code(""), None);
+        // Three-letter codes never match the pair's two-letter codes.
+        assert_eq!(parse_language_code("eng"), None);
+        // Prose: "is" would otherwise read as Icelandic.
+        assert_eq!(parse_language_code("The language is French"), None);
     }
 
     #[test]

@@ -1406,6 +1406,11 @@ mod tests {
 
     #[tokio::test]
     async fn unusable_model_check_reply_falls_back_to_local_detection() {
-        short_message_case("lol yes", chat_reply("English"), 1).await;
+        short_message_case("lol yes", chat_reply("eng"), 1).await;
+    }
+
+    #[tokio::test]
+    async fn language_name_reply_outside_pair_is_skipped() {
+        short_message_case("Bonjour", chat_reply("French"), 0).await;
     }
 }

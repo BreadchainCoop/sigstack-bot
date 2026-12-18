@@ -9,6 +9,7 @@ pub mod error;
 pub mod group_invite_acceptor;
 pub mod group_preferences_store;
 pub mod handlers_setup;
+pub mod inbound;
 pub mod menu_language;
 pub mod transcribe_prefs;
 pub mod transcript_fanout;

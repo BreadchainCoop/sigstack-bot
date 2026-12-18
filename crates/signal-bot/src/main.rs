@@ -12,7 +12,11 @@ use signal_bot::group_invite_acceptor::{
     run_invite_acceptor, InvitePolicy, DEFAULT_INVITE_POLL_INTERVAL,
 };
 use signal_bot::handlers_setup::build_handlers;
-use signal_client::{MessageReceiver, SignalClient};
+use signal_bot::inbound::{
+    needs_ordering, order_key, KeyedSerialQueue, RecentMessages, QUEUE_IDLE_TIMEOUT,
+    QUEUE_MAX_WAIT, RECENT_MESSAGE_CAPACITY,
+};
+use signal_client::{BotMessage, MessageReceiver, SignalClient};
 use std::sync::Arc;
 use tokio::signal;
 use tokio_stream::StreamExt;
@@ -122,14 +126,19 @@ async fn main() -> AppResult<()> {
     let receiver = MessageReceiver::new((*signal).clone(), config.signal.poll_interval);
     let mut stream = Box::pin(receiver.stream());
 
-    loop {
-        tokio::select! {
-            Some(message) = stream.next() => {
+    // One message at a time per group (or DM sender), so replies keep the order the
+    // messages were sent in; different groups still run in parallel.
+    let queue = {
+        let signal = signal.clone();
+        KeyedSerialQueue::new(
+            QUEUE_IDLE_TIMEOUT,
+            QUEUE_MAX_WAIT,
+            move |message: BotMessage| {
                 let handlers = handlers.clone();
                 let signal = signal.clone();
                 let bot_identity = bot_identity.clone();
                 let entitlements = entitlements.clone();
-                tokio::spawn(async move {
+                async move {
                     let _ = dispatch_message(
                         handlers.as_slice(),
                         &signal,
@@ -138,7 +147,29 @@ async fn main() -> AppResult<()> {
                         &entitlements,
                     )
                     .await;
-                });
+                }
+            },
+        )
+    };
+    let mut recent = RecentMessages::new(RECENT_MESSAGE_CAPACITY);
+
+    loop {
+        tokio::select! {
+            Some(message) = stream.next() => {
+                if !recent.first_sighting(&message) {
+                    info!(
+                        source = %message.source,
+                        message_timestamp = message.message_timestamp,
+                        "Dropping redelivered message"
+                    );
+                    continue;
+                }
+                if needs_ordering(&message) {
+                    queue.submit(order_key(&message), message);
+                } else {
+                    // Voice work waits on Whisper; run it beside the queue, not in it.
+                    queue.run_now(message);
+                }
             }
             _ = signal::ctrl_c() => {
                 info!("Shutdown signal received");

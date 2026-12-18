@@ -202,6 +202,90 @@ fn lang_to_iso639_1(lang: Lang) -> Option<&'static str> {
     })
 }
 
+/// Whether unconstrained detection's best guess, at any confidence, is outside the pair.
+///
+/// Short text is where local detection fails: "That was in french" (English) and
+/// "No sé si se pueden hacer" (Spanish) both score 0.17 for a third language, so no
+/// threshold separates them. When this is true, ask the model with
+/// [`near_ai_identify_language`] before translating.
+pub fn open_guess_outside_pair(mode: &GroupTranslateMode, text: &str) -> bool {
+    let Some(info) = whatlang::detect(text) else {
+        return false;
+    };
+    match lang_to_iso639_1(info.lang()) {
+        Some(code) => normalize_for_translate_all_pair(mode, code).is_none(),
+        // A language we have no code for is outside every pair.
+        None => true,
+    }
+}
+
+/// Read a model's language-id reply as an ISO 639-1 code, or `None` when unusable.
+///
+/// Accepts a bare answer of one or two words: a code (`en`), a tagged code (`zh-CN` →
+/// `zh`; tags always put the language first), a name (`French` → `fr`) or a labelled
+/// code (`Language: es`). Longer replies are prose, where words like "is" and "it"
+/// would read as language codes, so they count as unusable. Three-letter codes (`eng`)
+/// do not match the pair's two-letter codes, so they count as unusable too.
+fn parse_language_code(reply: &str) -> Option<String> {
+    let words: Vec<&str> = reply
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .collect();
+    if words.len() > 2 {
+        return None;
+    }
+    words.iter().find_map(|word| {
+        if let Some(lang) = crate::commands::translate_lang::resolve_language(word) {
+            return Some(lang.code.to_string());
+        }
+        (word.len() == 2 && word.is_ascii()).then(|| word.to_ascii_lowercase())
+    })
+}
+
+/// Ask NEAR AI which language `text` is in; returns an ISO 639-1 code.
+pub async fn near_ai_identify_language(
+    near_ai: &NearAiClient,
+    text: &str,
+) -> Result<Option<String>, NearAiError> {
+    let prompt = format!(
+        "Which language is the following message written in? Reply with only its two-letter \
+         ISO 639-1 code. Short greetings and casual phrases count as the language they are \
+         most commonly written in.\n\n{text}"
+    );
+    let reply = near_ai
+        .chat_with_retry(
+            vec![
+                Message {
+                    role: Role::System,
+                    content: Some("You identify languages. Output only an ISO 639-1 code.".into()),
+                    tool_calls: None,
+                    tool_call_id: None,
+                },
+                Message {
+                    role: Role::User,
+                    content: Some(prompt),
+                    tool_calls: None,
+                    tool_call_id: None,
+                },
+            ],
+            Some(0.0),
+            Some(16),
+            // No retry: the caller caps this check and falls back to local detection.
+            Some(0),
+        )
+        .await?;
+    Ok(parse_language_code(&reply))
+}
+
+/// Source/target for a model-identified code, or `None` when it is outside the pair.
+pub fn pair_for_identified_language(
+    mode: &GroupTranslateMode,
+    code: &str,
+) -> Option<(&'static Language, &'static Language)> {
+    let code = normalize_for_translate_all_pair(mode, code)?;
+    Some((mode.source_language(&code)?, mode.target_for_source(&code)?))
+}
+
 /// Translate text via NEAR AI.
 pub async fn near_ai_translate(
     near_ai: &NearAiClient,
@@ -261,8 +345,11 @@ pub fn resolve_translate_all_text_pair(
     // confident the text is a third language, skip rather than forcing it
     // into the pair (e.g. "buenos dias" as Portuguese/Spanish in a fa/en
     // allowlist collapsing to English → Persian).
-    let unconstrained = detect_text_language(text).or_else(|| detect_text_language_voice(text));
-    if let Some(open) = unconstrained {
+    //
+    // Only the strict detector may veto here. The loose one also mislabels short
+    // pair-language text ("That was in french" → German at 0.17), which silently
+    // dropped real messages; [`open_guess_outside_pair`] flags those for a model check.
+    if let Some(open) = detect_text_language(text) {
         normalize_for_translate_all_pair(mode, &open)?;
     }
 
@@ -389,18 +476,116 @@ mod tests {
     }
 
     #[test]
-    fn resolve_text_pair_skips_confident_out_of_pair_language() {
+    fn resolve_text_pair_checks_low_confidence_out_of_pair_language() {
         let mode = GroupTranslateMode::new(
             resolve_language("fa").unwrap(),
             resolve_language("en").unwrap(),
         );
+        // Too short for a confident local skip: the model decides (see translate_all).
         assert!(
-            resolve_translate_all_text_pair(&mode, "buenos dias").is_none(),
-            "Spanish must not collapse to en→fa in a fa/en pair"
+            resolve_translate_all_text_pair(&mode, "buenos dias").is_none()
+                || open_guess_outside_pair(&mode, "buenos dias"),
+            "Spanish must not silently collapse to en→fa in a fa/en pair"
         );
         let pair = resolve_translate_all_text_pair(&mode, "hello good morning")
             .expect("English in fa/en pair should target Persian");
         assert_eq!(pair.0.code, "en");
         assert_eq!(pair.1.code, "fa");
+    }
+
+    fn en_zh() -> GroupTranslateMode {
+        GroupTranslateMode::new(
+            resolve_language("en").unwrap(),
+            resolve_language("zh").unwrap(),
+        )
+    }
+
+    /// Messages from a real en/zh group test (Dec 2026) that local detection got wrong.
+    #[test]
+    fn short_messages_from_group_test_go_to_the_model() {
+        let mode = en_zh();
+        for text in [
+            "That was in french",
+            "lol yes",
+            "Bonjour",
+            "Te conozco",
+            "No sé si se pueden hacer",
+        ] {
+            assert!(
+                resolve_translate_all_text_pair(&mode, text).is_some(),
+                "{text:?} must not be dropped locally"
+            );
+            assert!(
+                open_guess_outside_pair(&mode, text),
+                "{text:?} must be checked by the model"
+            );
+        }
+    }
+
+    #[test]
+    fn clear_messages_skip_the_model_check() {
+        let mode = en_zh();
+        for text in [
+            "Maybe something with the ordering sometimes",
+            "Why did it miss the message?",
+            "天哪，这太疯狂了",
+        ] {
+            assert!(resolve_translate_all_text_pair(&mode, text).is_some());
+            assert!(!open_guess_outside_pair(&mode, text), "{text:?}");
+        }
+        assert!(!open_guess_outside_pair(&mode, "  "));
+    }
+
+    #[test]
+    fn long_third_language_is_still_skipped_locally() {
+        let text =
+            "Hola mi nombre es Josh y vivo en Berlín pero ahora estoy viajando por Vietnam. Has ido?";
+        assert!(resolve_translate_all_text_pair(&en_zh(), text).is_none());
+    }
+
+    #[test]
+    fn parse_language_code_accepts_common_reply_shapes() {
+        assert_eq!(parse_language_code("en").as_deref(), Some("en"));
+        assert_eq!(parse_language_code(" FR.\n").as_deref(), Some("fr"));
+        assert_eq!(parse_language_code("Language: es").as_deref(), Some("es"));
+        // Region tags put the language first.
+        assert_eq!(parse_language_code("zh-CN").as_deref(), Some("zh"));
+        assert_eq!(parse_language_code("pt_BR").as_deref(), Some("pt"));
+        // Names, including native spellings.
+        assert_eq!(parse_language_code("French").as_deref(), Some("fr"));
+        assert_eq!(parse_language_code("Español").as_deref(), Some("es"));
+        assert_eq!(
+            parse_language_code("Mandarin Chinese").as_deref(),
+            Some("zh")
+        );
+        // Codes outside the catalog still read as codes (a third language).
+        assert_eq!(parse_language_code("uz").as_deref(), Some("uz"));
+    }
+
+    #[test]
+    fn parse_language_code_rejects_unusable_replies() {
+        assert_eq!(parse_language_code(""), None);
+        // Three-letter codes never match the pair's two-letter codes.
+        assert_eq!(parse_language_code("eng"), None);
+        // Prose: "is" would otherwise read as Icelandic.
+        assert_eq!(parse_language_code("The language is French"), None);
+    }
+
+    #[test]
+    fn identified_language_maps_into_the_pair() {
+        let mode = en_zh();
+        let (s, t) = pair_for_identified_language(&mode, "en").unwrap();
+        assert_eq!((s.code, t.code), ("en", "zh"));
+        let (s, t) = pair_for_identified_language(&mode, "zh").unwrap();
+        assert_eq!((s.code, t.code), ("zh", "en"));
+        assert!(pair_for_identified_language(&mode, "fr").is_none());
+        assert!(pair_for_identified_language(&mode, "es").is_none());
+
+        let es_en = GroupTranslateMode::new(
+            resolve_language("es").unwrap(),
+            resolve_language("en").unwrap(),
+        );
+        let (s, _) = pair_for_identified_language(&es_en, "pt").unwrap();
+        assert_eq!(s.code, "es");
     }
 }

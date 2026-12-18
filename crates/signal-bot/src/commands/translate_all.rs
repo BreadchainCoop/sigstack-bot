@@ -1,12 +1,14 @@
 //! In-chat auto-translate: `!translate-all-on/off`, `!translate-me-on/off`, `!enable-threads`.
 
 use crate::bot_identity::BotIdentity;
+use crate::commands::translate_lang::Language;
 use crate::commands::translate_lang::{
     in_chat_auto_reject_message, resolve_in_chat_auto_language, resolve_language,
 };
 use crate::commands::translate_me::TranslateMeHandler;
 use crate::commands::translate_service::{
-    format_text_auto_translation, near_ai_translate, strip_transcript_prefix,
+    format_text_auto_translation, near_ai_identify_language, near_ai_translate,
+    open_guess_outside_pair, pair_for_identified_language, strip_transcript_prefix,
     target_for_message_text, DEFAULT_TRANSCRIPT_PREFIX,
 };
 use crate::commands::CommandHandler;
@@ -17,7 +19,7 @@ use near_ai_client::NearAiClient;
 use signal_bot_core::{is_exact_command_any, starts_with_word_any, strip_prefix_list};
 use signal_client::{BotMessage, SignalClient};
 use std::sync::Arc;
-use tracing::{debug, info, instrument, warn};
+use tracing::{info, instrument, warn};
 
 pub(crate) const ALL_ON_PREFIXES: &[&str] = &[
     "!translate-all-on",
@@ -42,6 +44,10 @@ pub(crate) const ENABLE_THREADS: &[&str] = &[
     "!enable thread",
     "!enable threads",
 ];
+
+/// Cap on the model language check; past it, local detection decides. It runs inside
+/// the per-group queue, so a slow check must not hold the group.
+const IDENTIFY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 const BARE_ALL_MSG: &str = "Please specify two languages. Example: !translate-all-on es en";
 const BARE_ME_MSG: &str = "Please specify two languages. Example: !translate-me-on es en";
@@ -89,6 +95,7 @@ pub struct TranslateAllHandler {
     signal: Arc<SignalClient>,
     bot_identity: Option<Arc<BotIdentity>>,
     transcript_prefix: String,
+    identify_timeout: std::time::Duration,
 }
 
 impl TranslateAllHandler {
@@ -112,6 +119,7 @@ impl TranslateAllHandler {
             signal,
             bot_identity: None,
             transcript_prefix: transcript_prefix.into(),
+            identify_timeout: IDENTIFY_TIMEOUT,
         }
     }
 
@@ -452,6 +460,53 @@ impl TranslateAllHandler {
         Ok(parts.join(" "))
     }
 
+    /// Source/target for group text, or `None` to skip it (a language outside the pair).
+    ///
+    /// Local detection decides when it is sure. When the text only fits the pair through
+    /// the pair-restricted detector while open detection guesses another language (short
+    /// messages: "Bonjour", "That was in french"), the model identifies the language.
+    async fn pair_for_text(
+        &self,
+        mode: &GroupTranslateMode,
+        spoken: &str,
+    ) -> Option<(&'static Language, &'static Language)> {
+        let local = target_for_message_text(mode, spoken)?;
+        if !open_guess_outside_pair(mode, spoken) {
+            return Some(local);
+        }
+        let check = tokio::time::timeout(
+            self.identify_timeout,
+            near_ai_identify_language(&self.near_ai, spoken),
+        )
+        .await;
+        let Ok(check) = check else {
+            warn!(
+                "translate-all language check timed out after {:?}; using local detection",
+                self.identify_timeout
+            );
+            return Some(local);
+        };
+        match check {
+            Ok(Some(code)) => {
+                let pair = pair_for_identified_language(mode, &code);
+                info!(
+                    identified = %code,
+                    in_pair = pair.is_some(),
+                    "translate-all asked the model to identify a short message's language"
+                );
+                pair
+            }
+            Ok(None) => {
+                warn!("translate-all language check gave no code; using local detection");
+                Some(local)
+            }
+            Err(e) => {
+                warn!(error = %e, "translate-all language check failed; using local detection");
+                Some(local)
+            }
+        }
+    }
+
     async fn handle_text_intercept(&self, message: &BotMessage) -> AppResult<()> {
         let group_id = match message.group_id.as_deref() {
             Some(id) => id,
@@ -481,16 +536,14 @@ impl TranslateAllHandler {
             return Ok(());
         }
 
-        let (source, target) = match target_for_message_text(&mode, &spoken) {
-            Some(pair) => pair,
-            None => {
-                debug!(
-                    group_id,
-                    text_chars = spoken.len(),
-                    "translate-all skipped text (language not in pair or undetected)"
-                );
-                return Ok(());
-            }
+        let Some((source, target)) = self.pair_for_text(&mode, &spoken).await else {
+            info!(
+                group_id,
+                text_chars = spoken.len(),
+                pair = %mode.display_pair(),
+                "translate-all skipped text (language not in pair or undetected)"
+            );
+            return Ok(());
         };
 
         let translation = match near_ai_translate(&self.near_ai, &spoken, target).await {
@@ -985,7 +1038,12 @@ mod tests {
             attachments: vec![],
             quote: None,
         };
-        handler.fan_out_transcript(&msg, "Hola amigos").await;
+        handler
+            .fan_out_transcript(
+                &msg,
+                "Hola amigos, ¿cómo están todos hoy? Tengo muchas noticias.",
+            )
+            .await;
     }
 
     #[tokio::test]
@@ -1265,5 +1323,133 @@ mod tests {
         };
         assert!(handler.matches(&msg));
         assert!(handler.execute(&msg).await.unwrap().is_empty());
+    }
+
+    fn chat_reply(content: &str) -> wiremock::ResponseTemplate {
+        wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "1",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+            "created": 1,
+            "model": "m",
+            "object": "chat.completion"
+        }))
+    }
+
+    /// en/zh group handler; `id_reply` answers the language check, sends counted.
+    async fn short_message_case(
+        text: &str,
+        id_reply: wiremock::ResponseTemplate,
+        translations: u64,
+    ) -> (wiremock::MockServer, wiremock::MockServer) {
+        short_message_case_with_timeout(text, id_reply, translations, IDENTIFY_TIMEOUT).await
+    }
+
+    async fn short_message_case_with_timeout(
+        text: &str,
+        id_reply: wiremock::ResponseTemplate,
+        translations: u64,
+        identify_timeout: std::time::Duration,
+    ) -> (wiremock::MockServer, wiremock::MockServer) {
+        use wiremock::matchers::{body_string_contains, method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let signal = MockServer::start().await;
+        let near = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v2/send"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+            .expect(translations)
+            .mount(&signal)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_string_contains("Which language"))
+            .respond_with(id_reply)
+            .expect(1..)
+            .mount(&near)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_string_contains("Translate the following"))
+            .respond_with(chat_reply("你好"))
+            .expect(translations)
+            .mount(&near)
+            .await;
+
+        let store = GroupPreferencesStore::new_in_memory(30);
+        store.set(
+            "group.main".to_string(),
+            GroupTranslateMode::new(
+                resolve_language("en").unwrap(),
+                resolve_language("zh").unwrap(),
+            ),
+        );
+        let mut handler = TranslateAllHandler::new(
+            store,
+            Arc::new(
+                NearAiClient::new("key", near.uri(), "m", std::time::Duration::from_secs(5))
+                    .unwrap(),
+            ),
+            Arc::new(SignalClient::new(signal.uri()).unwrap()),
+        );
+        handler.identify_timeout = identify_timeout;
+        let msg = BotMessage {
+            source: "+josh".into(),
+            source_number: Some("+josh".into()),
+            source_name: Some("Josh".into()),
+            text: text.into(),
+            timestamp: 1,
+            message_timestamp: 1,
+            is_group: true,
+            group_id: Some("group.main".into()),
+            group_name: None,
+            receiving_account: "+15550001111".into(),
+            attachments: vec![],
+            quote: None,
+        };
+        assert!(handler.matches(&msg));
+        assert!(handler.execute(&msg).await.unwrap().is_empty());
+        (signal, near)
+    }
+
+    #[tokio::test]
+    async fn short_french_outside_pair_is_skipped_after_model_check() {
+        short_message_case("Bonjour", chat_reply("fr"), 0).await;
+    }
+
+    #[tokio::test]
+    async fn short_english_misread_locally_is_translated_after_model_check() {
+        short_message_case("That was in french", chat_reply("en"), 1).await;
+    }
+
+    #[tokio::test]
+    async fn failed_model_check_falls_back_to_local_detection() {
+        short_message_case(
+            "That was in french",
+            wiremock::ResponseTemplate::new(500),
+            1,
+        )
+        .await;
+    }
+
+    #[tokio::test]
+    async fn unusable_model_check_reply_falls_back_to_local_detection() {
+        short_message_case("lol yes", chat_reply("eng"), 1).await;
+    }
+
+    #[tokio::test]
+    async fn slow_model_check_falls_back_to_local_detection() {
+        short_message_case_with_timeout(
+            "That was in french",
+            chat_reply("fr").set_delay(std::time::Duration::from_millis(500)),
+            1,
+            std::time::Duration::from_millis(50),
+        )
+        .await;
+    }
+
+    #[tokio::test]
+    async fn language_name_reply_outside_pair_is_skipped() {
+        short_message_case("Bonjour", chat_reply("French"), 0).await;
     }
 }
